@@ -2,7 +2,7 @@
 // Strategia "prima la rete" (come nel D&D Tracker): ogni file del sito va in rete con rivalidazione, la copia
 // salvata serve solo se la rete non risponde. SDK di Firebase (versione nell'indirizzo) e caratteri di Google
 // Fonts: prima la copia salvata. Database e accesso Google non passano di qui.
-const CACHE = 'run-tracker-v37';   // alzare a ogni pubblicazione, insieme ad APP_VERSION in app.js
+const CACHE = 'run-tracker-v38';   // alzare a ogni pubblicazione, insieme ad APP_VERSION in app.js
 const STATIC_HOSTS = new Set(['www.gstatic.com', 'fonts.googleapis.com', 'fonts.gstatic.com']);
 
 async function cacheFirst(req) {

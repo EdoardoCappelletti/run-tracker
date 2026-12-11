@@ -690,3 +690,52 @@ export function goalWrite(plans, goal) {
   if (id) return { planId: id, updates: { weekGoal: value } };
   return goal ? { create: { title: 'Impostazioni', kind: 'settings', source: 'settings', weekGoal: value } } : null;
 }
+
+// ── calendario del diario ───────────────────────────────────────
+
+export const MONTH_NAMES = MONTHS;
+
+/** "2026-12" → griglia del mese da lunedì: [[{ iso, d, inMonth }, …7], …] (4–6 settimane). */
+export function monthGrid(ym) {
+  const [y, m] = ym.split('-').map(Number);
+  const first = new Date(y, m - 1, 1, 12);
+  const start = new Date(first); start.setDate(1 - ((first.getDay() + 6) % 7));
+  const last = new Date(y, m, 0, 12);
+  const weeks = [];
+  for (const d = new Date(start); d <= last || weeks.length === 0 || weeks[weeks.length - 1].length < 7;) {
+    if (!weeks.length || weeks[weeks.length - 1].length === 7) { if (d > last) break; weeks.push([]); }
+    weeks[weeks.length - 1].push({ iso: todayIso(d), d: d.getDate(), inMonth: d.getMonth() === m - 1 });
+    d.setDate(d.getDate() + 1);
+  }
+  return weeks;
+}
+
+/** Voci del diario per giorno: Map iso → [voci]. */
+export function entriesByDay(entries) {
+  const m = new Map();
+  for (const e of entries) if (e.date) { if (!m.has(e.date)) m.set(e.date, []); m.get(e.date).push(e); }
+  return m;
+}
+
+/** Totali di un mese ("2026-12") sulle voci date: { sessions, km, min, days }. */
+export function monthTotals(entries, ym) {
+  let sessions = 0, km = 0, min = 0;
+  const days = new Set();
+  for (const e of entries) {
+    if (!e.date || e.date.slice(0, 7) !== ym) continue;
+    sessions++; days.add(e.date);
+    if (e.distance != null) km += e.distance;
+    if (e.duration != null) min += e.duration;
+  }
+  return { sessions, km: Math.round(km * 100) / 100, min, days: days.size };
+}
+
+/** Mese spostato di n: ("2026-12", 1) → "2027-01". */
+export function shiftMonth(ym, n) {
+  const [y, m] = ym.split('-').map(Number);
+  const d = new Date(y, m - 1 + n, 1, 12);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+}
+
+/** Etichetta "Dicembre 2026". */
+export const monthLabel = (ym) => `${MONTHS[+ym.slice(5, 7) - 1].replace(/^./, c => c.toUpperCase())} ${ym.slice(0, 4)}`;

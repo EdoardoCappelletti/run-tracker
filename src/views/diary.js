@@ -4,7 +4,7 @@
 import { state } from '../utils/state.js';
 import { $, esc, icon, toast, download } from '../utils/dom.js';
 import {
-  sortDiary, DIARY_SORTS,
+  sortDiary, DIARY_SORTS, monthGrid, entriesByDay, monthTotals, shiftMonth, monthLabel, todayIso, diaryDay as dayParts,
   diaryEntries, filterDiary, groupDiaryByMonth, diaryDay, typeTone, paceSec, formatPace, fatigueLabel, diaryToCsv, diaryFileName,
   emptyDiaryFilter, applyDiaryFilter, diaryTypes, diaryPlans, diaryFilterChips, removeDiaryFilter, FATIGUE_BANDS, PERIODS, WEEKDAYS,
 } from '../logic/planStats.js';
@@ -15,6 +15,7 @@ import { addExtraSession, editExtraSession } from '../ui/extraSession.js';
 const NOTES_KEY = 'run-tracker:diary-notes';
 let goHome = () => {}, openSession = () => {};
 let query = '', filter = emptyDiaryFilter(), sort = 'recent';
+let calMonth = todayIso().slice(0, 7), selDay = null;   // mese del calendario, giorno scelto (filtra l'elenco)
 let showNotes = (() => { try { return localStorage.getItem(NOTES_KEY) !== '0'; } catch { return true; } })();
 
 export function initDiary(nav) {
@@ -29,13 +30,16 @@ export function initDiary(nav) {
     if (act === 'notes') {
       showNotes = !showNotes;
       try { localStorage.setItem(NOTES_KEY, showNotes ? '1' : '0'); } catch { /* ok */ }
-      renderTools(); renderList();
+      refresh();
     }
     if (act === 'filter') openFilter();
     if (act === 'sort') openSort();
-    if (act === 'unsort') { sort = 'recent'; renderTools(); renderList(); }
-    if (act === 'unfilter') { filter = removeDiaryFilter(filter, b.dataset.key); renderTools(); renderList(); }
-    if (act === 'clear') { query = ''; filter = emptyDiaryFilter(); sort = 'recent'; renderDiary(); }
+    if (act === 'unsort') { sort = 'recent'; refresh(); }
+    if (act === 'unfilter') { filter = removeDiaryFilter(filter, b.dataset.key); refresh(); }
+    if (act === 'clear') { query = ''; filter = emptyDiaryFilter(); sort = 'recent'; selDay = null; renderDiary(); }
+    if (act === 'cal-prev' || act === 'cal-next') { calMonth = shiftMonth(calMonth, act === 'cal-prev' ? -1 : 1); renderCal(); }
+    if (act === 'day') { selDay = selDay === b.dataset.day ? null : b.dataset.day; refresh(); }
+    if (act === 'unday') { selDay = null; refresh(); }
     if (act === 'export') exportCsv();
     if (act === 'add') addExtraSession();
     if (act === 'entry') { if (b.dataset.extra) editExtraSession(b.dataset.plan, b.dataset.sid); else openSession(b.dataset.plan, b.dataset.sid); }
@@ -43,7 +47,7 @@ export function initDiary(nav) {
   view.addEventListener('input', (e) => {
     if (e.target.id !== 'diary-q') return;
     query = e.target.value;
-    renderTools(); renderList();
+    refresh();
   });
 }
 
@@ -60,18 +64,68 @@ export function renderDiary() {
       ${all.length ? `<button class="btn ghost diary-export diary-export-2" type="button" data-act="export" aria-label="Esporta il diario in .csv" title="Esporta .csv">${icon('download')}<span>Esporta</span></button>` : ''}
     </header>
     ${all.length ? `
+    <div id="diary-cal"></div>
     <label class="diary-search">${icon('search')}
       <input id="diary-q" type="search" placeholder="Cerca, es. ginocchio" value="${esc(query)}" autocomplete="off" enterkeyhint="search" aria-label="Cerca nel diario">
     </label>
     <div id="diary-tools"></div>` : ''}
     <div id="diary-list"></div>`;
-  renderTools();
-  renderList();
+  refresh();
 }
 
-/** Sedute mostrate ora: ricerca + filtri (ordine "più recenti"). */
-function shown() {
+function refresh() { renderCal(); renderTools(); renderList(); }
+
+/** Sedute dopo ricerca + filtri (quelle che colorano il calendario). */
+function filtered() {
   return applyDiaryFilter(filterDiary(diaryEntries(state.plans), query), filter);
+}
+/** Sedute dell'elenco: in più, il giorno scelto nel calendario. */
+function shown() {
+  const list = filtered();
+  return selDay ? list.filter(e => e.date === selDay) : list;
+}
+
+const WD_LETTERS = ['L', 'M', 'M', 'G', 'V', 'S', 'D'];
+
+/** Calendario del mese in cima: giorni allenati colorati per tipo; tocco = solo quel giorno nell'elenco. */
+function renderCal() {
+  const box = $('#diary-cal');
+  if (!box) return;
+  const all = diaryEntries(state.plans);
+  const list = filtered();
+  const byDay = entriesByDay(list);
+  const today = todayIso();
+  const months = all.filter(e => e.date).map(e => e.date.slice(0, 7));
+  const minM = months.length ? months.reduce((a, b) => (a < b ? a : b)) : today.slice(0, 7);
+  const maxM = [today.slice(0, 7), ...months].reduce((a, b) => (a > b ? a : b));
+  if (calMonth < minM) calMonth = minM;
+  if (calMonth > maxM) calMonth = maxM;
+  const t = monthTotals(list, calMonth);
+  const sum = t.sessions
+    ? [`<strong>${t.sessions}</strong> ${t.sessions === 1 ? 'seduta' : 'sedute'}`, `<strong>${t.days}</strong> ${t.days === 1 ? 'giorno' : 'giorni'}`,
+      t.km ? `<strong>${formatDistance(t.km)}</strong> km` : '', t.min ? `<strong>${esc(formatDuration(t.min))}</strong>` : ''].filter(Boolean).join('<span class="dot">·</span>')
+    : '<span class="mute">Nessuna seduta in questo mese</span>';
+  box.innerHTML = `
+    <section class="cal" aria-label="Calendario">
+      <div class="cal-head">
+        <button class="icon-btn" type="button" data-act="cal-prev" aria-label="Mese precedente"${calMonth <= minM ? ' disabled' : ''}>${icon('back')}</button>
+        <h2 class="cal-title" aria-live="polite">${esc(monthLabel(calMonth))}</h2>
+        <button class="icon-btn cal-next" type="button" data-act="cal-next" aria-label="Mese successivo"${calMonth >= maxM ? ' disabled' : ''}>${icon('chevron')}</button>
+      </div>
+      <div class="cal-grid">
+        ${WD_LETTERS.map(l => `<span class="cal-wd" aria-hidden="true">${l}</span>`).join('')}
+        ${monthGrid(calMonth).flat().map(c => {
+          const es = byDay.get(c.iso) || [];
+          const tones = [...new Set(es.map(e => typeTone(e.type)))].slice(0, 3);
+          const p = dayParts(c.iso);
+          const label = `${p.d} ${p.mon}${es.length ? `: ${es.map(e => e.type || 'seduta').join(', ')}` : ''}`;
+          return `<button type="button" class="cal-day${c.inMonth ? '' : ' out'}${es.length ? ` has tone-${tones[0]}` : ''}${c.iso === selDay ? ' sel' : ''}${c.iso === today ? ' today' : ''}"
+            data-act="day" data-day="${c.iso}"${es.length ? ` aria-pressed="${c.iso === selDay}"` : ' disabled'} aria-label="${esc(label)}">
+            <span class="cal-n">${c.d}</span>${es.length ? `<span class="cal-dots">${tones.map(tn => `<i class="tone-${tn}"></i>`).join('')}</span>` : ''}</button>`;
+        }).join('')}
+      </div>
+      <p class="cal-sum">${sum}</p>
+    </section>`;
 }
 const sortInfo = () => DIARY_SORTS.find(s => s.id === sort) || DIARY_SORTS[0];
 
@@ -92,7 +146,8 @@ function renderTools() {
         title="${showNotes ? 'Nascondi le note' : 'Mostra le note'}">${icon('note')} Note</button>
       <span class="diary-found mute" aria-live="polite">${n === all.length ? '' : `${n} di ${all.length}`}</span>
     </div>
-    ${chips.length || sort !== 'recent' ? `<div class="diary-active" aria-label="Ordine e filtri attivi">
+    ${chips.length || sort !== 'recent' || selDay ? `<div class="diary-active" aria-label="Ordine e filtri attivi">
+      ${selDay ? (() => { const p = dayParts(selDay); return `<button class="f-chip f-day" type="button" data-act="unday" aria-label="Mostra tutti i giorni">${icon('calendar')} ${p.wd} ${p.d} ${p.mon} ${icon('x')}</button>`; })() : ''}
       ${sort !== 'recent' ? `<button class="f-chip f-sort" type="button" data-act="unsort" aria-label="Torna all'ordine per data">${icon('sort')} ${esc(sortInfo().label)} ${icon('x')}</button>` : ''}
       ${chips.map(c => `<button class="f-chip" type="button" data-act="unfilter" data-key="${esc(c.key)}" aria-label="Togli il filtro ${esc(c.label)}">${esc(c.label)} ${icon('x')}</button>`).join('')}
       ${chips.length ? '<button class="link-btn f-clear" type="button" data-act="clear">Azzera</button>' : ''}
@@ -249,7 +304,7 @@ function openFilter() {
     if (res.period === 'custom' && res.from && res.to && res.from > res.to) [res.from, res.to] = [res.to, res.from];
     if (res.period === 'custom' && !res.from && !res.to) res.period = 'all';
     filter = res;
-    renderTools(); renderList();
+    refresh();
   });
 }
 
@@ -267,7 +322,7 @@ function openSort() {
   }).then((id) => {
     if (typeof id !== 'string' || id === sort) return;
     sort = id;
-    renderTools(); renderList();
+    refresh();
     window.scrollTo({ top: 0 });
   });
 }

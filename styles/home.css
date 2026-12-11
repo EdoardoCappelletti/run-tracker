@@ -300,3 +300,24 @@ button.next-up-open:hover { color: var(--c-accent); }
 .goal-hint { margin: 10px 0 0; font-size: .9rem; color: var(--c-mute); }
 .goal-hint strong { color: var(--c-text); }
 .goal-field { margin-top: 14px; }
+
+/* calendario del diario */
+.cal { margin: 0 0 16px; padding: 12px 12px 10px; border-radius: var(--r); border: 1px solid var(--c-line); background: var(--c-surface); }
+.cal-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 6px; }
+.cal-title { margin: 0; font-size: 1.25rem; text-transform: uppercase; text-align: center; flex: 1; }
+.cal-head .icon-btn[disabled] { opacity: .3; cursor: default; }
+.cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+.cal-wd { text-align: center; font-size: .72rem; font-weight: 700; color: var(--c-mute); padding: 2px 0 4px; }
+.cal-day { position: relative; aspect-ratio: 1 / 1; max-height: 64px; min-height: 40px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; border: 0; border-radius: 10px; background: transparent; color: var(--c-text); font: 600 .95rem var(--f-body); font-variant-numeric: tabular-nums; cursor: default; padding: 0; }
+.cal-day.out { opacity: .35; }
+.cal-day.has { cursor: pointer; background: color-mix(in srgb, var(--tone) 20%, var(--c-surface)); font-weight: 800; }
+.cal-day.has:hover { background: color-mix(in srgb, var(--tone) 32%, var(--c-surface)); }
+.cal-day.today { box-shadow: 0 0 0 2px var(--c-text) inset; }
+.cal-day.sel { background: var(--tone); color: #fff; box-shadow: 0 0 0 2px var(--c-surface), 0 0 0 4px var(--tone); }
+.cal-day.sel .cal-dots i { background: #fff; }
+.cal-dots { display: flex; gap: 3px; height: 6px; }
+.cal-dots i { width: 6px; height: 6px; border-radius: 50%; background: var(--tone); }
+.cal-sum { margin: 10px 2px 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 6px; font-size: .9rem; }
+.cal-sum .dot { color: var(--c-mute); }
+.f-day { border-color: var(--c-text); background: var(--c-surface-2); }
+@media (min-width: 720px) { .cal { padding: 14px 18px 12px; } .cal-grid { gap: 6px; } .cal-day { aspect-ratio: auto; height: 48px; max-height: none; } }
