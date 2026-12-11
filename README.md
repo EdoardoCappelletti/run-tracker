@@ -99,7 +99,7 @@ styles/                   CSS (tema chiaro e scuro)
 src/
   data/     salvataggio: Firebase oppure browser
   logic/    calcoli puri: piani, statistiche, csv, timer, piani consigliati
-  ui/       fogli e componenti (timer, scarpe, obiettivo, condivisione…)
+  ui/       fogli e componenti (timer, scarpe, condivisione…)
   views/    pagine: home, piano, diario
 test/       test in pagina
 data/esempi/   file .csv di esempio
