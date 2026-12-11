@@ -2,7 +2,7 @@
 import { state } from '../utils/state.js';
 import { $, esc, icon, toast } from '../utils/dom.js';
 import {
-  progress, nextSession, lastActivity, relativeDay, focusPlan, weekStrip, dayShort, typeTone, yearTotals, pinnedPlanId,
+  progress, nextSession, lastActivity, relativeDay, focusPlan, weekStrip, dayShort, typeTone, yearTotals, pinnedPlanId, isExtraPlan,
 } from '../logic/planStats.js';
 import { completeSession, skipSession } from '../ui/doneFlow.js';
 import { createNextPlan } from '../ui/nextPlan.js';
@@ -13,6 +13,7 @@ import { importFile, importExample } from './importPlan.js';
 import { newPlanForm, newPlanChooser } from '../ui/planForms.js';
 import { emptyPlanRecord } from '../logic/planEdit.js';
 import { useTemplate, chooseRecommended } from '../ui/recommended.js';
+import { addExtraSession } from '../ui/extraSession.js';
 import { isPermissionError } from '../data/FirebaseStore.js';
 import { authSheet, authMessage, isCancelled } from '../ui/authForms.js';
 import { askConfirm } from '../ui/dialogs.js';
@@ -121,10 +122,12 @@ export function renderHome() {
     return;
   }
   if (!state.plansLoaded) { list.innerHTML = '<p class="empty mute">Carico i piani…</p>'; return; }
-  $('#next-up').innerHTML = nextUpCard(focusPlan(state.plans)) + yearCard(yearTotals(state.plans));
+  $('#next-up').innerHTML = nextUpCard(focusPlan(state.plans)) + yearCard(yearTotals(state.plans))
+    + `<button class="extra-add" type="button" data-act="extra">${icon('plus')} Aggiungi una seduta fuori piano</button>`;
 
   const plans = Object.entries(state.plans)
     .map(([id, p]) => ({ id, ...p }))
+    .filter(p => !isExtraPlan(p))   // le sedute fuori piano non sono un piano da mostrare
     .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
   // completati (tutte le sedute fatte o saltate) in una sezione a parte, chiusa di default
   const isDone = (p) => progress(p).total > 0 && !nextSession(p);
@@ -265,6 +268,7 @@ async function onNextUp(e) {
     return;
   }
   if (e.target.closest('[data-act="recommended"]')) return chooseRecommended(navigate);
+  if (e.target.closest('[data-act="extra"]')) return addExtraSession();
   const np = e.target.closest('[data-act="next-plan"]');
   if (np) return createNextPlan(state.plans?.[np.dataset.plan]);
   const btn = e.target.closest('[data-act="home-done"]');

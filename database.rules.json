@@ -43,6 +43,9 @@
           "shareId": {
             ".validate": "newData.isString() && newData.val().length <= 40"
           },
+          "kind": {
+            ".validate": "newData.isString() && newData.val() === 'extra'"
+          },
           "pinnedAt": {
             ".validate": "newData.isNumber() && newData.val() > 0"
           }

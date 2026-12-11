@@ -355,7 +355,7 @@ function recordsCard() {
   const r = personalRecords(state.plans);
   const here = state.route.planId;
   const where = (x) => {
-    const bits = [x.sid ? `Sett. ${x.week}${x.day ? ' · ' + x.day : ''}` : `Settimana ${x.week}`];
+    const bits = x.extra ? [x.day || ''].filter(Boolean) : [x.sid ? `Sett. ${x.week}${x.day ? ' · ' + x.day : ''}` : `Settimana ${x.week}`];
     if (x.date) bits.push(formatDateIt(x.date));
     if (x.planId !== here) bits.push(x.planTitle);
     return bits.join(' · ');

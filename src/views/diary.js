@@ -9,6 +9,7 @@ import {
 } from '../logic/planStats.js';
 import { formatDistance, formatDuration, parseDistance } from '../logic/csvPlan.js';
 import { openCustom } from '../ui/dialogs.js';
+import { addExtraSession, editExtraSession } from '../ui/extraSession.js';
 
 const NOTES_KEY = 'run-tracker:diary-notes';
 let goHome = () => {}, openSession = () => {};
@@ -33,7 +34,8 @@ export function initDiary(nav) {
     if (act === 'unfilter') { filter = removeDiaryFilter(filter, b.dataset.key); renderTools(); renderList(); }
     if (act === 'clear') { query = ''; filter = emptyDiaryFilter(); renderDiary(); }
     if (act === 'export') exportCsv();
-    if (act === 'entry') openSession(b.dataset.plan, b.dataset.sid);
+    if (act === 'add') addExtraSession();
+    if (act === 'entry') { if (b.dataset.extra) editExtraSession(b.dataset.plan, b.dataset.sid); else openSession(b.dataset.plan, b.dataset.sid); }
   });
   view.addEventListener('input', (e) => {
     if (e.target.id !== 'diary-q') return;
@@ -51,7 +53,8 @@ export function renderDiary() {
     <header class="plan-head">
       <button class="icon-btn" data-act="home" aria-label="Torna alla home">${icon('back')}</button>
       <h1 class="plan-title diary-title">Diario <span class="count">${all.length || ''}</span></h1>
-      ${all.length ? `<button class="btn ghost diary-export" type="button" data-act="export" aria-label="Esporta il diario in .csv">${icon('download')}<span>Esporta</span></button>` : ''}
+      <button class="btn ghost diary-export" type="button" data-act="add" aria-label="Aggiungi una seduta fuori piano" title="Aggiungi una seduta fuori piano">${icon('plus')}<span>Aggiungi</span></button>
+      ${all.length ? `<button class="btn ghost diary-export diary-export-2" type="button" data-act="export" aria-label="Esporta il diario in .csv" title="Esporta .csv">${icon('download')}<span>Esporta</span></button>` : ''}
     </header>
     ${all.length ? `
     <label class="diary-search">${icon('search')}
@@ -104,7 +107,8 @@ function renderList() {
   if (!state.plansLoaded) { box.innerHTML = '<p class="empty mute">Carico…</p>'; return; }
   if (!all.length) {
     box.innerHTML = `<div class="empty-state"><p><strong>Il diario è vuoto.</strong></p>
-      <p class="mute">Ogni seduta che segni come fatta finisce qui, con data, km, tempo, fatica e note.</p></div>`;
+      <p class="mute">Ogni seduta che segni come fatta finisce qui, con data, km, tempo, fatica e note.</p>
+      <p><button class="btn ghost" type="button" data-act="add">${icon('plus')} Aggiungi una seduta fuori piano</button></p></div>`;
     return;
   }
   const list = shown();
@@ -132,11 +136,11 @@ function entryHtml(e) {
   const hasNote = !!e.notes;
   return `
     <li class="d-entry tone-${typeTone(e.type)}">
-      <button class="d-link" type="button" data-act="entry" data-plan="${esc(e.planId)}" data-sid="${esc(e.sid)}">
+      <button class="d-link" type="button" data-act="entry" data-plan="${esc(e.planId)}" data-sid="${esc(e.sid)}"${e.extra ? ' data-extra="1"' : ''}>
         <span class="d-date">${day ? `<span class="d-wd">${day.wd}</span><strong>${day.d}</strong>` : '<span class="d-wd">—</span>'}</span>
         <span class="d-body">
           <span class="d-top"><strong>${esc(e.type || e.day || 'Seduta')}</strong>${hasNote && !showNotes ? `<span class="d-has-note" title="Ha una nota">${icon('note')}<span class="sr-only">ha una nota</span></span>` : ''}</span>
-          <span class="d-plan">${esc(e.planTitle)} · Sett. ${esc(e.week)}${e.day ? ' · ' + esc(e.day) : ''}</span>
+          <span class="d-plan">${e.extra ? `<span class="extra-tag">Fuori piano</span>${e.day ? ' · ' + esc(e.day) : ''}` : `${esc(e.planTitle)} · Sett. ${esc(e.week)}${e.day ? ' · ' + esc(e.day) : ''}`}</span>
           ${meta.length ? `<span class="d-meta">${meta.map(m => `<span class="nowrap">${m.includes('<svg') ? m : esc(m)}</span>`).join('<span class="dot">·</span>')}</span>` : ''}
           ${hasNote && showNotes ? `<span class="d-notes">${esc(e.notes)}</span>` : ''}
         </span>

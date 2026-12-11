@@ -244,3 +244,17 @@ button.next-up-open:hover { color: var(--c-accent); }
 .diary-export .ic { width: 18px; height: 18px; }
 .pin-tag { display: inline-flex; vertical-align: -2px; margin-right: 6px; color: var(--c-accent); }
 .pin-tag .ic { width: 16px; height: 16px; }
+
+/* seduta fuori piano */
+.extra-add { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 48px; margin-top: 12px; border: 1.5px dashed var(--c-line); border-radius: var(--r); background: transparent; color: var(--c-text); font: 600 .95rem var(--f-body); cursor: pointer; }
+.extra-add .ic { width: 18px; height: 18px; color: var(--c-accent); }
+.extra-add:hover { border-color: var(--c-accent); background: var(--c-surface); }
+.extra-tag { display: inline-block; padding: 0 7px; border-radius: 999px; font-size: .75rem; font-weight: 700; color: var(--c-accent); background: color-mix(in srgb, var(--c-accent) 14%, transparent); }
+.diary-export-2 { margin-left: 6px; }
+.diary-export + .diary-export-2 { margin-left: 6px; }
+@media (max-width: 480px) { .diary-export span { display: none; } .diary-export { padding: 0 11px; } .diary-export:not(.diary-export-2) span { display: inline; } }
+.x-intro { margin: -6px 0 12px; font-size: .92rem; }
+.x-types .chip { display: inline-flex; align-items: center; gap: 6px; }
+.dot-tone { width: 9px; height: 9px; border-radius: 50%; background: var(--tone, var(--c-mute)); }
+.x-type-in { margin-top: 8px; }
+.danger-text { color: var(--c-danger, #c0392b); }

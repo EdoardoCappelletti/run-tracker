@@ -127,6 +127,11 @@ const RECORD_TEXT = {
 function announceRecords(before, plans, planId, sid, after) {
   const plan = plans[planId];
   const next = { ...plans, [planId]: { ...plan, sessions: { ...plan.sessions, [sid]: { ...after, done: true } } } };
+  announceRecordsBetween(before, next);
+}
+
+/** Toast "🏆 Nuovo record" confrontando i record di prima con quelli dei piani `next`. */
+export function announceRecordsBetween(before, next) {
   const rec = personalRecords(next);
   const keys = brokenRecords(before, rec);
   if (!keys.length) return;

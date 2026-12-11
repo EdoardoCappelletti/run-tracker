@@ -177,7 +177,7 @@ export function undoUpdates(session, updates) {
 export function focusPlan(plans) {
   const pin = pinnedPlanId(plans);
   if (pin && progress(plans[pin]).total > 0) return { id: pin, plan: plans[pin], next: nextSession(plans[pin]) };
-  const list = Object.entries(plans || {})
+  const list = Object.entries(plans || {}).filter(([, p]) => !isExtraPlan(p))
     .map(([id, plan]) => ({ id, plan, next: nextSession(plan), total: progress(plan).total, last: lastActivity(plan) }))
     .filter(x => x.total > 0)
     .sort((a, b) => (b.last || '').localeCompare(a.last || '') || (b.plan.updatedAt || 0) - (a.plan.updatedAt || 0));
@@ -239,7 +239,8 @@ export function formatPace(sec) {
 /** Gruppo per il passo: corsa e camminata hanno passi molto diversi, vanno tenute separate. */
 export function paceGroup(type) {
   const t = typeTone(type);
-  return t === 'run' ? 'run' : t === 'walk' ? 'walk' : 'other';
+  if (t === 'run' || /ripetut|interval|fartlek|gara|test|trail|run/i.test(String(type ?? ''))) return 'run';   // gare e ripetute sono corse
+  return t === 'walk' ? 'walk' : 'other';
 }
 export const PACE_GROUP_LABEL = { run: 'Corsa', walk: 'Camminata', other: 'Altro' };
 
@@ -266,7 +267,7 @@ export function personalRecords(plans) {
   for (const [planId, plan] of Object.entries(plans || {})) {
     for (const s of sessionsInOrder(plan?.sessions)) {
       if (!s.done) continue;
-      const ref = { planId, planTitle: plan.title || '', sid: s.id, week: s.week ?? 1, day: s.day || '', type: s.type || '', date: s.date || '' };
+      const ref = { planId, planTitle: plan.title || '', sid: s.id, week: s.week ?? 1, day: s.day || '', type: s.type || '', date: s.date || '', ...(isExtraPlan(plan) ? { extra: true } : {}) };
       const d = Number.isFinite(s.distance) && s.distance > 0 ? s.distance : 0;
       const t = Number.isFinite(s.duration) && s.duration > 0 ? s.duration : 0;
       const run = paceGroup(s.type) === 'run';
@@ -274,7 +275,7 @@ export function personalRecords(plans) {
       const p = run && d >= 1 ? paceSec(d, t) : null;
       if (p != null && (!bestPace || p < bestPace.value)) bestPace = { ...ref, value: p };
       if (t && (!longestTime || t > longestTime.value)) longestTime = { ...ref, value: t };
-      if (d) {
+      if (d && !ref.extra) {   // le sedute fuori piano non hanno una settimana del piano
         const k = planId + '|' + ref.week;
         if (!weeks.has(k)) weeks.set(k, { planId, planTitle: ref.planTitle, week: ref.week, value: 0 });
         weeks.get(k).value += d;
@@ -350,6 +351,7 @@ export function diaryEntries(plans) {
         date: s.date || '', week: s.week ?? 1, day: s.day || '', type: s.type || '', workout: s.workout || '',
         distance: Number.isFinite(s.distance) ? s.distance : null, duration: Number.isFinite(s.duration) ? s.duration : null,
         fatigue: Number.isFinite(s.fatigue) ? s.fatigue : null, notes: s.notes || '',
+        ...(isExtraPlan(plan) ? { extra: true } : {}),
       });
     }
   }
@@ -405,7 +407,7 @@ export function diaryToCsv(entries) {
   const dated = entries.filter(e => e.date).slice().reverse();
   const rows = [DIARY_HEADER, ...[...dated, ...entries.filter(e => !e.date)].map(e => {
     const pc = paceSec(e.distance, e.duration);
-    return [formatDateIt(e.date), e.day ?? '', e.planTitle ?? '', e.week ?? '', e.type ?? '', e.workout ?? '',
+    return [formatDateIt(e.date), e.day ?? '', e.planTitle ?? '', e.extra ? '' : e.week ?? '', e.type ?? '', e.workout ?? '',
       Number.isFinite(e.distance) ? formatDistance(e.distance) : '', e.duration ?? '',
       pc != null ? formatPace(pc) : '', e.fatigue ?? '', e.notes ?? ''];
   })];
@@ -522,7 +524,7 @@ export function removeDiaryFilter(f, key) {
 /** Id del piano fissato (quello con pinnedAt più recente), o null. */
 export function pinnedPlanId(plans) {
   let best = null, t = 0;
-  for (const [id, p] of Object.entries(plans || {})) if (Number(p?.pinnedAt) > t) { t = Number(p.pinnedAt); best = id; }
+  for (const [id, p] of Object.entries(plans || {})) if (!isExtraPlan(p) && Number(p?.pinnedAt) > t) { t = Number(p.pinnedAt); best = id; }
   return best;
 }
 
@@ -532,4 +534,42 @@ export function pinUpdates(plans, planId, pin = true, now = Date.now()) {
   for (const [id, p] of Object.entries(plans || {})) if (p?.pinnedAt != null && id !== planId) rel[`${id}/pinnedAt`] = null;
   rel[`${planId}/pinnedAt`] = pin ? now : null;
   return rel;
+}
+
+// ── sedute fuori piano ──────────────────────────────────────────
+// Vivono in un "piano" nascosto (kind: 'extra'): così contano da sole in diario, totali e record,
+// ma non compaiono tra i piani né nella Prossima seduta.
+
+export const EXTRA_TITLE = 'Fuori piano';
+export const EXTRA_TYPES = ['Corsa', 'Corsa lunga', 'Ripetute', 'Camminata', 'Gara', 'Bici', 'Pesi'];
+const DAY_NAMES = ['Lunedì', 'Martedì', 'Mercoledì', 'Giovedì', 'Venerdì', 'Sabato', 'Domenica'];
+
+export const isExtraPlan = (p) => p?.kind === 'extra';
+
+/** Id del piano delle sedute fuori piano (il più vecchio, se per caso ce n'è più d'uno), o null. */
+export function extraPlanId(plans) {
+  const list = Object.entries(plans || {}).filter(([, p]) => isExtraPlan(p))
+    .sort((a, b) => (a[1].createdAt || 0) - (b[1].createdAt || 0) || a[0].localeCompare(b[0]));
+  return list[0]?.[0] ?? null;
+}
+
+/** Nome del giorno ("Sabato") da una data ISO. */
+export function dayName(iso) {
+  const d = new Date(String(iso) + 'T12:00:00');
+  return Number.isNaN(d.getTime()) ? '' : DAY_NAMES[(d.getDay() + 6) % 7];
+}
+
+/** Seduta fuori piano pronta da salvare (già fatta). v = {date, type, distance, duration, fatigue, notes}. */
+export function extraSession(v, order = Date.now()) {
+  const s = { order, week: 1, day: dayName(v.date), type: String(v.type || 'Corsa').trim().slice(0, 60) || 'Corsa', workout: '', done: true, date: v.date };
+  if (Number.isFinite(v.distance)) s.distance = v.distance;
+  if (Number.isFinite(v.duration)) s.duration = v.duration;
+  if (Number.isInteger(v.fatigue)) s.fatigue = v.fatigue;
+  if (v.notes) s.notes = String(v.notes).slice(0, 2000);
+  return s;
+}
+
+/** Nuovo piano "Fuori piano" con la prima seduta. */
+export function extraPlanRecord(sid, session) {
+  return { title: EXTRA_TITLE, kind: 'extra', source: 'extra', sessions: { [sid]: session } };
 }
