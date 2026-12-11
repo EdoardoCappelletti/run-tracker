@@ -314,3 +314,21 @@ export function weeklyVolume(plan) {
   const paces = Object.fromEntries(['run', 'walk', 'other'].filter(g => pg[g]).map(g => [g, paceSec(pg[g].km, pg[g].min)]).filter(([, v]) => v != null));
   return { weeks: [...by.values()].map(e => ({ ...e, km: r2(e.km) })), km: r2(km), min, count, paces };
 }
+
+/**
+ * Totali dell'anno su tutti i piani: sedute fatte con data in quell'anno, km e minuti.
+ * → { year, sessions, km, min } (sessions 0 se nell'anno non c'è niente).
+ */
+export function yearTotals(plans, year = new Date().getFullYear()) {
+  const pre = `${year}-`;
+  let sessions = 0, km = 0, min = 0;
+  for (const plan of Object.values(plans || {})) {
+    for (const s of sortedList(plan?.sessions)) {
+      if (!s.done || !String(s.date || '').startsWith(pre)) continue;
+      sessions++;
+      if (Number.isFinite(s.distance)) km += s.distance;
+      if (Number.isFinite(s.duration)) min += s.duration;
+    }
+  }
+  return { year, sessions, km: Math.round(km * 10) / 10, min };
+}

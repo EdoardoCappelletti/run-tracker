@@ -6,7 +6,7 @@
 import { emptyPlanRecord, duplicatePlanRecord, sanitizeSession, sanitizeInfo, sanitizeExercise, addSessionUpdates, editSessionUpdates,
   deleteSessionUpdates, moveSessionUpdates, duplicateWeekUpdates, deleteWeekUpdates, nextWeekNumber, weekNumbers, typeSuggestions,
   addItemUpdates, editItemUpdates, deleteItemUpdates, newId, repeatWeekUpdates, nextPlanTitle } from '../src/logic/planEdit.js';
-import { groupByWeek, progress, nextSession, toggleDoneUpdates, undoUpdates, fatigueLabel, FATIGUE_SCALE, focusPlan, weekStrip, dayShort, skipUpdates, isClosed, resetUpdates } from '../src/logic/planStats.js';
+import { groupByWeek, progress, nextSession, toggleDoneUpdates, undoUpdates, fatigueLabel, FATIGUE_SCALE, focusPlan, weekStrip, dayShort, skipUpdates, isClosed, resetUpdates, yearTotals } from '../src/logic/planStats.js';
 import { parsePlan, planToRecord, planToCsv, sortedList } from '../src/logic/csvPlan.js';
 import { applyPathUpdates } from '../src/data/LocalStore.js';
 
@@ -220,6 +220,15 @@ t('salta seduta', () => {
   same(nextSession(plan), null);
   const rec = planToRecord(parsePlan(planToCsv(plan), 'x.csv'));
   same(sortedList(rec.sessions).map(s => [s.done, s.skipped ?? false]), [[true, false], [false, true], [false, true]]);
+});
+t('totali dell\'anno su tutti i piani', () => {
+  const plans = {
+    a: { sessions: { x: { done: true, date: '2026-01-05', distance: 4.25, duration: 30 }, y: { done: true, date: '2025-12-30', distance: 9, duration: 60 }, z: { done: false, date: '2026-02-01', distance: 5 } } },
+    b: { sessions: { x: { done: true, date: '2026-03-01', duration: 45 }, y: { done: true, distance: 3 }, w: { done: true, date: '2026-04-01', skipped: false, distance: 2.1 } } },
+  };
+  same(yearTotals(plans, 2026), { year: 2026, sessions: 3, km: 6.4, min: 75 });
+  same(yearTotals(plans, 2025), { year: 2025, sessions: 1, km: 9, min: 60 });
+  same(yearTotals({}, 2026).sessions, 0);
 });
 document.getElementById('summary').innerHTML = `<strong class="${fail ? 'ko' : 'ok'}" id="result">${fail ? 'FALLITI' : 'TUTTI OK'}: ${pass} ok, ${fail} falliti</strong>`;
 </script></body></html>

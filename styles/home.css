@@ -182,3 +182,10 @@ button.next-up-open:hover { color: var(--c-accent); }
 .done-plans .plan-list { padding: 4px 0 8px; }
 .plan-card.finished .plan-card-bar span { background: var(--c-ok); }
 .plan-card.finished .ring-fill { stroke: var(--c-ok); }
+
+/* totali dell'anno */
+.year-card { display: flex; align-items: center; gap: 8px 16px; flex-wrap: wrap; margin: 12px 0 22px; padding: 12px 16px; border-radius: var(--r); background: var(--c-surface); border: 1px solid var(--c-line); }
+.year-label { font-size: .78rem; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--c-mute); }
+.year-items { display: flex; flex-wrap: wrap; gap: 4px 18px; }
+.year-item { font-size: .9rem; color: var(--c-mute); white-space: nowrap; }
+.year-item strong { font: 700 1.35rem/1 var(--f-display); color: var(--c-text); font-variant-numeric: tabular-nums; margin-right: 2px; }

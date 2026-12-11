@@ -2,7 +2,7 @@
 import { state } from '../utils/state.js';
 import { $, esc, icon, toast } from '../utils/dom.js';
 import {
-  progress, nextSession, lastActivity, relativeDay, focusPlan, weekStrip, dayShort, typeTone,
+  progress, nextSession, lastActivity, relativeDay, focusPlan, weekStrip, dayShort, typeTone, yearTotals,
 } from '../logic/planStats.js';
 import { completeSession, skipSession } from '../ui/doneFlow.js';
 import { createNextPlan } from '../ui/nextPlan.js';
@@ -135,7 +135,7 @@ export function renderHome() {
     return;
   }
   if (!state.plansLoaded) { list.innerHTML = '<p class="empty mute">Carico i piani…</p>'; return; }
-  $('#next-up').innerHTML = nextUpCard(focusPlan(state.plans));
+  $('#next-up').innerHTML = nextUpCard(focusPlan(state.plans)) + yearCard(yearTotals(state.plans));
 
   const plans = Object.entries(state.plans)
     .map(([id, p]) => ({ id, ...p }))
@@ -190,6 +190,22 @@ function planCard(p) {
             ? `<span class="mute">Prossima</span> Sett. ${esc(next.week)} · ${esc(next.day)} — ${esc(next.type || next.workout || 'da definire')}`
             : `<span class="done-tag">${icon('check')} Piano completato</span>`}</p>
       </a>`;
+}
+
+/** Riga dei totali dell'anno (solo se nell'anno c'è almeno una seduta fatta). */
+function yearCard(t) {
+  if (!t.sessions) return '';
+  const hours = t.min >= 600 ? `${Math.round(t.min / 60)} h` : formatDuration(t.min);
+  const items = [
+    [t.sessions, t.sessions === 1 ? 'seduta' : 'sedute'],
+    t.km ? [formatDistance(t.km), 'km'] : null,
+    t.min ? [hours, 'di allenamento'] : null,
+  ].filter(Boolean);
+  return `
+      <section class="year-card" aria-label="Totali del ${t.year}">
+        <span class="year-label">Nel ${t.year}</span>
+        <div class="year-items">${items.map(([v, l]) => `<span class="year-item"><strong>${esc(v)}</strong> ${esc(l)}</span>`).join('')}</div>
+      </section>`;
 }
 
 /** Riquadro "Prossima seduta" in cima alla home: Fatta con un tocco + riga della settimana. */
