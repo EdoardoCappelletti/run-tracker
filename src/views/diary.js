@@ -1,8 +1,8 @@
 // diary.js — Diario: tutte le sedute fatte di tutti i piani, dalla più recente, divise per mese.
 // Ricerca nelle note (e tipo, allenamento, piano), filtro "Con note"; toccando una voce si apre la seduta nel suo piano.
 import { state } from '../utils/state.js';
-import { $, esc, icon } from '../utils/dom.js';
-import { diaryEntries, filterDiary, groupDiaryByMonth, diaryDay, typeTone, paceSec, formatPace, fatigueLabel } from '../logic/planStats.js';
+import { $, esc, icon, toast, download } from '../utils/dom.js';
+import { diaryEntries, filterDiary, groupDiaryByMonth, diaryDay, typeTone, paceSec, formatPace, fatigueLabel, diaryToCsv, diaryFileName } from '../logic/planStats.js';
 import { formatDistance, formatDuration } from '../logic/csvPlan.js';
 
 let goHome = () => {}, openSession = () => {};
@@ -18,6 +18,7 @@ export function initDiary(nav) {
     if (b.dataset.act === 'home') goHome();
     if (b.dataset.act === 'notes') { onlyNotes = !onlyNotes; renderDiary(); }
     if (b.dataset.act === 'clear') { query = ''; renderDiary(); $('#diary-q')?.focus(); }
+    if (b.dataset.act === 'export') exportCsv();
     if (b.dataset.act === 'entry') openSession(b.dataset.plan, b.dataset.sid);
   });
   view.addEventListener('input', (e) => {
@@ -36,6 +37,7 @@ export function renderDiary() {
     <header class="plan-head">
       <button class="icon-btn" data-act="home" aria-label="Torna alla home">${icon('back')}</button>
       <h1 class="plan-title diary-title">Diario <span class="count">${all.length || ''}</span></h1>
+      ${all.length ? `<button class="btn ghost diary-export" type="button" data-act="export" aria-label="Esporta il diario in .csv">${icon('download')}<span>Esporta</span></button>` : ''}
     </header>
     ${all.length ? `
     <div class="diary-tools">
@@ -48,6 +50,21 @@ export function renderDiary() {
   renderList();
 }
 
+/** Le sedute mostrate ora (rispettano ricerca e "Con note"). */
+function shown() {
+  let list = filterDiary(diaryEntries(state.plans), query);
+  if (onlyNotes) list = list.filter(e => e.notes.trim());
+  return list;
+}
+
+function exportCsv() {
+  const list = shown();
+  if (!list.length) { toast('Nessuna seduta da esportare', 'error'); return; }
+  download(diaryFileName(), diaryToCsv(list));
+  const filtered = list.length < diaryEntries(state.plans).length;
+  toast(`Diario esportato: ${list.length} ${list.length === 1 ? 'seduta' : 'sedute'}${filtered ? ' (quelle trovate)' : ''}`, 'ok');
+}
+
 function renderList() {
   const box = $('#diary-list');
   if (!box) return;
@@ -58,8 +75,7 @@ function renderList() {
       <p class="mute">Ogni seduta che segni come fatta finisce qui, con data, km, tempo, fatica e note.</p></div>`;
     return;
   }
-  let list = filterDiary(all, query);
-  if (onlyNotes) list = list.filter(e => e.notes.trim());
+  const list = shown();
   if (!list.length) {
     box.innerHTML = `<div class="empty-state"><p><strong>Nessuna seduta trovata.</strong></p>
       ${query ? `<p><button class="link-btn" type="button" data-act="clear">Cancella la ricerca</button></p>` : ''}</div>`;

@@ -1,5 +1,5 @@
 // planStats.js — conti sul piano (logica pura): avanzamento, settimane, prossima seduta, fatica, colori dei tipi.
-import { sortedList, sessionsInOrder } from './csvPlan.js';
+import { sortedList, sessionsInOrder, formatDateIt, formatDistance } from './csvPlan.js';
 
 /** Colori dei tipi dell'Excel originale; ogni altro tipo prende un colore fisso dal suo nome. */
 const KNOWN_TYPES = [
@@ -391,4 +391,28 @@ export function diaryDay(iso) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(String(iso || ''))) return null;
   const [y, m, d] = iso.split('-').map(Number);
   return { wd: WD[new Date(Date.UTC(y, m - 1, d)).getUTCDay()], d };
+}
+
+// ── esportazione del diario ─────────────────────────────────────
+
+export const DIARY_HEADER = ['Data', 'Giorno', 'Piano', 'Settimana', 'Tipo', 'Allenamento', 'Km', 'Durata (min)', 'Passo (min/km)', 'Fatica (1-10)', 'Note'];
+
+/** Voci del diario → testo .csv per Excel in italiano: separatore ";", virgola decimale, BOM UTF-8.
+ *  Ordine cronologico (dalla più vecchia), le sedute senza data in fondo. */
+export function diaryToCsv(entries) {
+  const dated = entries.filter(e => e.date).slice().reverse();
+  const rows = [DIARY_HEADER, ...[...dated, ...entries.filter(e => !e.date)].map(e => {
+    const pc = paceSec(e.distance, e.duration);
+    return [formatDateIt(e.date), e.day ?? '', e.planTitle ?? '', e.week ?? '', e.type ?? '', e.workout ?? '',
+      Number.isFinite(e.distance) ? formatDistance(e.distance) : '', e.duration ?? '',
+      pc != null ? formatPace(pc) : '', e.fatigue ?? '', e.notes ?? ''];
+  })];
+  const cell = (v) => { const t = v == null ? '' : String(v); return /[";\n\r]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; };
+  return '\uFEFF' + rows.map(r => r.map(cell).join(';')).join('\r\n') + '\r\n';
+}
+
+/** Nome del file: diario-2026-12-11.csv */
+export function diaryFileName(now = new Date()) {
+  const p = (n) => String(n).padStart(2, '0');
+  return `diario-${now.getFullYear()}-${p(now.getMonth() + 1)}-${p(now.getDate())}.csv`;
 }

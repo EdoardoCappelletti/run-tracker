@@ -6,7 +6,7 @@
 import { emptyPlanRecord, duplicatePlanRecord, sanitizeSession, sanitizeInfo, sanitizeExercise, addSessionUpdates, editSessionUpdates,
   deleteSessionUpdates, moveSessionUpdates, duplicateWeekUpdates, deleteWeekUpdates, nextWeekNumber, weekNumbers, typeSuggestions,
   addItemUpdates, editItemUpdates, deleteItemUpdates, newId, repeatWeekUpdates, nextPlanTitle } from '../src/logic/planEdit.js';
-import { groupByWeek, progress, nextSession, toggleDoneUpdates, undoUpdates, fatigueLabel, FATIGUE_SCALE, focusPlan, weekStrip, dayShort, skipUpdates, isClosed, resetUpdates, yearTotals, diaryEntries, filterDiary, groupDiaryByMonth, diaryDay } from '../src/logic/planStats.js';
+import { groupByWeek, progress, nextSession, toggleDoneUpdates, undoUpdates, fatigueLabel, FATIGUE_SCALE, focusPlan, weekStrip, dayShort, skipUpdates, isClosed, resetUpdates, yearTotals, diaryEntries, filterDiary, groupDiaryByMonth, diaryDay, diaryToCsv, diaryFileName } from '../src/logic/planStats.js';
 import { parsePlan, planToRecord, planToCsv, sortedList } from '../src/logic/csvPlan.js';
 import { applyPathUpdates } from '../src/data/LocalStore.js';
 
@@ -248,6 +248,12 @@ t('diario: ordine, ricerca, mesi', () => {
   same(filterDiary(e, '  ').length, 4);
   same(groupDiaryByMonth(e).map(g => [g.label, g.items.length]), [['Dicembre 2026', 2], ['Novembre 2026', 1], ['Senza data', 1]]);
   same([diaryDay('2026-12-08'), diaryDay('x')], [{ wd: 'mar', d: 8 }, null]);
+  const csv = diaryToCsv(e), lines = csv.slice(1).trim().split('\r\n');
+  same([csv[0], lines.length, lines[0].split(';')[0], lines[1].split(';')[0], lines[4].split(';')[0]], ['﻿', 5, 'Data', '30/11/2026', '']);
+  same(lines[2].split(';').slice(6, 9), ['3', '35', '11:40']);
+  same(lines[1].endsWith(";Ginocchio un po' dolorante"), true);
+  same(diaryToCsv([{ ...e[0], notes: 'a; "b"' }]).includes(String.fromCharCode(34) + 'a; ' + String.fromCharCode(34,34) + 'b' + String.fromCharCode(34,34,34)), true);
+  same(diaryFileName(new Date(2026, 0, 5)), 'diario-2026-01-05.csv');
 });
 document.getElementById('summary').innerHTML = `<strong class="${fail ? 'ko' : 'ok'}" id="result">${fail ? 'FALLITI' : 'TUTTI OK'}: ${pass} ok, ${fail} falliti</strong>`;
 </script></body></html>

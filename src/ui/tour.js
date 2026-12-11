@@ -89,7 +89,7 @@ export function startTour() {
     if (b.dataset.tour === 'next') go(idx + 1);
     if (b.dataset.tour === 'prev') go(idx - 1);
   });
-  setTimeout(() => go(0), 60);   // dopo il cambio di vista
+  setTimeout(() => { window.addEventListener('hashchange', end); go(0); }, 60);   // dopo il cambio di vista; poi un cambio pagina (es. indietro) chiude il tour
 }
 
 function go(i) {
@@ -163,6 +163,7 @@ function end() {
   document.removeEventListener('keydown', onKey, true);
   window.removeEventListener('resize', onMove);
   window.removeEventListener('scroll', onMove);
+  window.removeEventListener('hashchange', end);
   ov?.remove();
   ov = null;
   document.body.classList.remove('tour-open');
