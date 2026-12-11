@@ -1,13 +1,59 @@
 {
-  "database": { "rules": "database.rules.json" },
-  "hosting": {
-    "public": ".",
-    "ignore": [
-      "firebase.json", ".firebaserc", "database.rules.json", "**/.*", "**/node_modules/**",
-      "*.md", "test/**", ".smoke/**", "docs/**"
-    ],
-    "headers": [
-      { "source": "**/*.@(js|css|html|webmanifest|csv)", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] }
-    ]
-  }
+  "database": {
+    "rules": "database.rules.json"
+  },
+  "hosting": [
+    {
+      "site": "run-tracker",
+      "public": ".",
+      "ignore": [
+        "firebase.json",
+        ".firebaserc",
+        "database.rules.json",
+        "**/.*",
+        "**/node_modules/**",
+        "*.md",
+        "test/**",
+        ".smoke/**",
+        "docs/**"
+      ],
+      "headers": [
+        {
+          "source": "**/*.@(js|css|html|webmanifest|csv)",
+          "headers": [
+            {
+              "key": "Cache-Control",
+              "value": "no-cache"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "site": "run-tracker-1464ef",
+      "public": ".",
+      "ignore": [
+        "firebase.json",
+        ".firebaserc",
+        "database.rules.json",
+        "**/.*",
+        "**/node_modules/**",
+        "*.md",
+        "test/**",
+        ".smoke/**",
+        "docs/**"
+      ],
+      "headers": [
+        {
+          "source": "**/*.@(js|css|html|webmanifest|csv)",
+          "headers": [
+            {
+              "key": "Cache-Control",
+              "value": "no-cache"
+            }
+          ]
+        }
+      ]
+    }
+  ]
 }

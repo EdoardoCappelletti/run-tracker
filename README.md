@@ -2,7 +2,7 @@
 
 Tracker dei piani di allenamento: importi un piano in **.csv** (lo stesso formato dell'Excel "Piano corsa"), lo vedi diviso per settimane e segni ogni seduta come fatta, con data, fatica percepita (1–10) e note. I progressi si sincronizzano in tempo reale tra telefono e computer.
 
-Sito: **https://run-tracker-1464ef.firebaseapp.com**
+Sito: **https://run-tracker.web.app**
 
 Stessa struttura del [D&D Combat Tracker](https://github.com/Teom99/dnd-tracker): HTML + CSS + moduli ES6, **nessun build step**, Firebase Realtime Database + Auth, installabile come app (PWA). Codice su GitHub, sito su Firebase Hosting.
 
@@ -77,7 +77,7 @@ sh test/run.sh                  # test in pagina con Chrome headless (niente Nod
 
 ## Pubblicazione
 
-Indirizzo del sito: **https://run-tracker-1464ef.firebaseapp.com** (Firebase Hosting).
+Indirizzo del sito: **https://run-tracker.web.app** (Firebase Hosting).
 
 ```sh
 firebase deploy --only hosting      # pubblica il sito
@@ -87,4 +87,4 @@ firebase deploy --only database     # pubblica le regole del database
 Il sito deve stare sullo **stesso dominio di `authDomain`** (`config.js`): se no, su iPhone il login Google fallisce con
 "missing initial state" (Safari separa i dati tra domini). Per questo GitHub Pages (`edoardocappelletti.github.io/run-tracker`)
 resta attivo ma rimanda subito all'indirizzo di Firebase (script in testa a `index.html`), tenendo la pagina aperta.
-Il dominio `web.app` non è tra i ritorni autorizzati del client OAuth di Google: anche lui rimanda a `firebaseapp.com`.
+Anche i vecchi indirizzi `run-tracker-1464ef.web.app`/`.firebaseapp.com` (sito predefinito del progetto, pubblicato con lo stesso contenuto) rimandano lì. Il redirect URI `https://run-tracker.web.app/__/auth/handler` è stato aggiunto a mano al client OAuth in Google Cloud Console.

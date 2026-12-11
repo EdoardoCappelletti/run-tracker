@@ -5,7 +5,7 @@
 // del database (database.rules.json), che fanno leggere/scrivere a ogni utente solo i propri piani.
 export const FIREBASE_CONFIG = {
   apiKey:            "AIzaSyC1tMmtsJHd4vHT_ia9lXOmwvUH4JJHoRc",
-  authDomain:        "run-tracker-1464ef.firebaseapp.com",
+  authDomain:        "run-tracker.web.app",
   databaseURL:       "https://run-tracker-1464ef-default-rtdb.europe-west1.firebasedatabase.app",
   projectId:         "run-tracker-1464ef",
   storageBucket:     "run-tracker-1464ef.firebasestorage.app",

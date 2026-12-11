@@ -16,11 +16,11 @@
   <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
   <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
   <script>
-    // Indirizzo unico del sito: quello di Firebase Hosting, lo stesso dominio di authDomain in config.js.
-    // Da github.io (o web.app) il login Google su iPhone fallisce ("missing initial state": Safari separa i
+    // Indirizzo unico del sito: run-tracker.web.app (Firebase Hosting), lo stesso dominio di authDomain in config.js.
+    // Da github.io o dai vecchi indirizzi run-tracker-1464ef.* il login Google su iPhone fallisce ("missing initial state": Safari separa i
     // dati tra domini), quindi da lì si passa qui tenendo la pagina aperta (#/piano/...). localhost resta.
     (function () {
-      var HOST = 'run-tracker-1464ef.firebaseapp.com';
+      var HOST = 'run-tracker.web.app';
       var h = location.hostname;
       if (h !== HOST && h !== 'localhost' && h !== '127.0.0.1' && !/^192\.168\./.test(h)) {
         location.replace('https://' + HOST + '/' + location.search + location.hash);
