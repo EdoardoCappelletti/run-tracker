@@ -189,8 +189,17 @@ export function weekStrip(plan) {
   const next = nextSession(plan);
   const g = groupByWeek(plan).find(w => w.week === week);
   if (!g) return null;
+  // riepilogo: km e minuti delle sedute fatte in questa settimana del piano
+  let km = 0, min = 0;
+  for (const s of g.sessions) {
+    if (!s.done) continue;
+    if (Number.isFinite(s.distance)) km += s.distance;
+    if (Number.isFinite(s.duration)) min += s.duration;
+  }
   return {
     week, done: g.done, total: g.total,
+    skipped: g.sessions.filter(s => !s.done && s.skipped).length,
+    km: Math.round(km * 100) / 100, min,
     items: g.sessions.map(s => ({
       id: s.id, day: s.day || '', type: s.type || '',
       state: s.done ? 'done' : s.skipped ? 'skipped' : (next && s.id === next.id ? 'next' : 'todo'),

@@ -8,6 +8,7 @@ import { completeSession, skipSession } from '../ui/doneFlow.js';
 import { createNextPlan } from '../ui/nextPlan.js';
 import { openTimer } from '../ui/timer.js';
 import { nextPlanTitle } from '../logic/planEdit.js';
+import { formatDistance, formatDuration } from '../logic/csvPlan.js';
 import { importFile, importExample } from './importPlan.js';
 import { newPlanForm, newPlanChooser } from '../ui/planForms.js';
 import { emptyPlanRecord } from '../logic/planEdit.js';
@@ -176,14 +177,20 @@ function nextUpCard(f) {
   const w = weekStrip(plan);
   const strip = w ? `
         <div class="week-strip" role="img" aria-label="Settimana ${esc(w.week)}: ${w.done} di ${w.total} sedute fatte">
-          <span class="week-strip-label">Sett. ${esc(w.week)} <strong>${w.done}/${w.total}</strong></span>
+          <span class="week-strip-label">Sett. ${esc(w.week)}</span>
           <ol class="week-dots">${w.items.map(i => `
             <li class="wd ${i.state}${i.optional ? ' optional' : ''}" title="${esc([i.day, i.type].filter(Boolean).join(' · '))}">
               <span class="wd-dot">${i.state === 'done' ? icon('check') : i.state === 'skipped' ? '<i class="wd-skip"></i>' : ''}</span>
               <span class="wd-day">${esc(dayShort(i.day))}</span>
             </li>`).join('')}
           </ol>
-        </div>` : '';
+        </div>
+        <p class="week-sum">${[
+          `<strong>${w.done} di ${w.total}</strong> ${w.total === 1 ? 'seduta fatta' : 'sedute fatte'}`,
+          w.km ? `${esc(formatDistance(w.km))} km` : '',
+          w.min ? esc(formatDuration(w.min)) : '',
+          w.skipped ? `${w.skipped} ${w.skipped === 1 ? 'saltata' : 'saltate'}` : '',
+        ].filter(Boolean).join('<span class="dot">·</span>')}</p>` : '';
   return `
       <h2 class="block-title">Prossima seduta</h2>
       <section class="next-up tone-${typeTone(next.type)}" aria-label="Prossima seduta">
