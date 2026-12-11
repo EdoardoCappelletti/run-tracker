@@ -10,11 +10,13 @@ import { authMessage, isCancelled } from './src/ui/authForms.js';
 import { initPlan, renderPlan, flushPending } from './src/views/plan.js';
 import { resumeTimer } from './src/ui/timer.js';
 import { initDiary, renderDiary } from './src/views/diary.js';
+import { initProfile, renderProfile } from './src/views/profile.js';
+import { initAccountMenu } from './src/ui/accountMenu.js';
 import { maybeStartTour, startTour } from './src/ui/tour.js';
 import { captureShareLink, hasPendingShare, importPendingShare } from './src/ui/sharePlan.js';
 
 // Versione del sito: alzarla a OGNI pubblicazione insieme a CACHE in sw.js (sw.js cambiato = aggiornamento automatico)
-export const APP_VERSION = '2026.12.11-42';
+export const APP_VERSION = '2026.12.11-43';
 
 applyTheme();
 watchSystemTheme();
@@ -73,6 +75,7 @@ function watchSync(store) {
 
 function parseRoute() {
   if (/^#\/diario\/?$/.test(location.hash)) return { view: 'diary', planId: null };
+  if (/^#\/profilo\/?$/.test(location.hash)) return { view: 'profile', planId: null };
   const m = location.hash.match(/^#\/piano\/([^/?#]+)/);
   return m ? { view: 'plan', planId: decodeURIComponent(m[1]) } : { view: 'home', planId: null };
 }
@@ -98,11 +101,13 @@ function route() {
   }
   const onPlan = state.route.view === 'plan' && !!state.user;
   const onDiary = state.route.view === 'diary' && !!state.user;
-  $('#view-home').hidden = onPlan || onDiary;
+  const onProfile = state.route.view === 'profile' && !!state.user;
+  $('#view-home').hidden = onPlan || onDiary || onProfile;
   $('#view-plan').hidden = !onPlan;
   $('#view-diary').hidden = !onDiary;
+  $('#view-profile').hidden = !onProfile;
   window.scrollTo(0, 0);
-  if (onPlan) renderPlan(); else if (onDiary) renderDiary(); else { document.title = 'Run Tracker'; renderHome(); }
+  if (onPlan) renderPlan(); else if (onDiary) renderDiary(); else if (onProfile) renderProfile(); else { document.title = 'Run Tracker'; renderHome(); }
 }
 
 /** Fuori dall'app con un link di condivisione: spiega che serve accedere per aggiungere il piano. */
@@ -114,6 +119,7 @@ function showShareBanner() {
 function render() {
   if (state.route.view === 'plan' && state.user) renderPlan();
   else if (state.route.view === 'diary' && state.user) renderDiary();
+  else if (state.route.view === 'profile' && state.user) renderProfile();
   else renderHome();
 }
 
@@ -145,6 +151,8 @@ async function start() {
   initHome(openPlan);
   initPlan(goHome);
   initDiary({ goHome, openSession: (planId, sid) => { state.openSessionNext = sid; state.backToDiary = true; openPlan(planId); } });
+  initProfile({ goHome });
+  initAccountMenu();
   $('#btn-theme').onclick = toggleTheme;
   $('#app-version').textContent = APP_VERSION;
   $('#btn-update').onclick = checkForUpdate;

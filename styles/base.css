@@ -96,8 +96,6 @@ code { font-size: .88em; background: var(--c-surface-2); padding: .1em .35em; bo
 .brand { display: flex; align-items: center; gap: 10px; color: var(--c-text); text-decoration: none; font: 700 1.35rem/1 var(--f-display); letter-spacing: .02em; }
 .brand img { border-radius: 8px; }
 .topbar-right { display: flex; align-items: center; gap: 6px; min-width: 0; }
-.user-chip { display: flex; align-items: center; gap: 4px; padding-left: 12px; border: 1px solid var(--c-line); border-radius: 999px; background: var(--c-surface); font-size: .875rem; min-width: 0; }
-.user-chip span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 40vw; }
 :root[data-theme="dark"] .ic-moon, :root:not([data-theme="dark"]) .ic-sun { display: none; }
 
 /* ── bottoni ── */
@@ -244,7 +242,6 @@ fieldset.field legend { padding: 0; margin-bottom: 6px; }
 .sync-pill::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--c-accent); }
 .sync-pill.offline { background: color-mix(in srgb, var(--c-danger) 14%, var(--c-surface)); color: var(--c-text); }
 .sync-pill.offline::before { background: var(--c-danger); }
-@media (max-width: 420px) { .topbar-right .user-chip span { max-width: 26vw; } }
 .pill-short { display: none; }
 .brand span { white-space: nowrap; }
 @media (max-width: 480px) {
@@ -302,3 +299,25 @@ body.tour-open { overflow: hidden; }
 .tour-btns { display: flex; align-items: center; gap: 4px; }
 .tour-btns .btn { min-width: 96px; justify-content: center; }
 @media (prefers-reduced-motion: reduce) { .tour-spot, .tour-card { transition: none; } }
+
+/* menu dell'account (avatar in alto a destra) */
+.account { position: relative; min-width: 0; }
+.account-btn { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 3px 10px 3px 3px; border: 1px solid var(--c-line); border-radius: 999px; background: var(--c-surface); color: var(--c-text); font: 600 .9rem var(--f-body); cursor: pointer; min-width: 0; }
+.account-btn:hover, .account-btn[aria-expanded="true"] { border-color: var(--c-accent); }
+.account-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 22vw; }
+.account-caret .ic { width: 16px; height: 16px; color: var(--c-mute); transition: transform .15s; }
+.account-btn[aria-expanded="true"] .account-caret .ic { transform: rotate(180deg); }
+.avatar { display: inline-grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: 50%; background: var(--c-accent); color: #fff; font: 700 .85rem/1 var(--f-display); letter-spacing: .02em; }
+.avatar.big { width: 44px; height: 44px; font-size: 1rem; }
+.avatar.xl { width: 64px; height: 64px; font-size: 1.5rem; }
+.account-menu { position: absolute; right: 0; top: calc(100% + 8px); z-index: 60; width: min(290px, calc(100vw - 24px)); padding: 6px; border: 1px solid var(--c-line); border-radius: 16px; background: var(--c-surface); box-shadow: 0 12px 32px rgba(0,0,0,.18); }
+.account-head { display: flex; align-items: center; gap: 12px; padding: 10px 10px 12px; margin-bottom: 4px; border-bottom: 1px solid var(--c-line); }
+.account-who { display: flex; flex-direction: column; min-width: 0; }
+.account-who strong { font-size: 1rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.account-who span { font-size: .82rem; color: var(--c-mute); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.menu-item { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 46px; padding: 0 12px; border: 0; border-radius: 10px; background: none; color: var(--c-text); font: 600 .95rem var(--f-body); text-decoration: none; text-align: left; cursor: pointer; }
+.menu-item .ic { width: 20px; height: 20px; color: var(--c-mute); }
+.menu-item:hover, .menu-item:focus-visible { background: var(--c-surface-2); outline: none; }
+.menu-item.danger-text, .menu-item.danger-text .ic { color: var(--c-danger, #c62828); }
+#btn-signout { margin-top: 4px; border-top: 1px solid var(--c-line); border-radius: 0 0 10px 10px; }
+@media (max-width: 560px) { .account-name { display: none; } .account-btn { padding-right: 6px; gap: 4px; } }

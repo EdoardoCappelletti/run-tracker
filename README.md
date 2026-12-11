@@ -17,6 +17,7 @@ Funziona dal browser e si installa sul telefono come un'app.
 | 📝 **Com'è andata** | Fatica 1–10, km, durata, scarpe e note per ogni attività |
 | 📅 **Diario** | Riepilogo del mese, totali dell'anno, calendario e tutte le attività: cerca, filtra (anche per scarpe), ordina, esporta |
 | 📈 **Andamento** | Grafici di km, passo e fatica, record personali |
+| 👤 **Profilo** | Dati personali, livello, obiettivo e tempo disponibile, dal menu in alto a destra (privati, visibili solo a te) |
 | 👟 **Scarpe** | Km per ogni paio e avviso quando è ora di cambiarle |
 | 🔗 **Condivisione** | Manda un piano a un amico con un link (anche su WhatsApp) |
 | ☁️ **Sincronizzazione** | Stessi dati su telefono e computer, funziona anche senza rete |

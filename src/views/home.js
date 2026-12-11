@@ -15,6 +15,7 @@ import { emptyPlanRecord } from '../logic/planEdit.js';
 import { useTemplate, chooseRecommended } from '../ui/recommended.js';
 import { addExtraSession } from '../ui/extraSession.js';
 import { moveSessionDay } from '../ui/moveDay.js';
+import { renderAccount } from '../ui/accountMenu.js';
 import { shoesCard, manageShoes } from '../ui/shoes.js';
 import { isPermissionError } from '../data/FirebaseStore.js';
 import { authSheet, authMessage, isCancelled } from '../ui/authForms.js';
@@ -107,11 +108,10 @@ export function renderAuth() {
   const local = state.store?.mode === 'local';
   $('#auth-panel').hidden = !!u;
   $('#home-main').hidden = !u;
-  $('#user-chip').hidden = !u || local;
+  $('#user-chip').hidden = !u;
   $('#local-banner').hidden = !local;
   if (!u) return;
-  $('#user-name').textContent = u.name;
-  $('#user-name').title = u.email || u.name;
+  renderAccount();
 }
 
 export function renderHome() {
@@ -128,7 +128,6 @@ export function renderHome() {
   const adds = [
     `<a class="extra-add" href="#/diario">${icon('book')} Diario</a>`,
     `<button class="extra-add" type="button" data-act="extra">${icon('plus')} Attività fuori piano</button>`,
-    shoes ? '' : `<button class="extra-add" type="button" data-act="shoes">${icon('shoe')} Le mie scarpe</button>`,
   ].filter(Boolean);
   $('#next-up').innerHTML = nextUpCard(focusPlan(state.plans)) + shoes
     + `<div class="home-adds n${adds.length}">${adds.join('')}</div>`;

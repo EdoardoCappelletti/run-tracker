@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="UTF-8"><title>Test · profilo</title>
+<style>body{font:14px/1.4 system-ui;margin:20px} .ok{color:#2f7d4f} .ko{color:#b42318;font-weight:600}</style></head>
+<body><h1>Test profilo</h1><div id="out"></div><p id="summary"></p>
+<script type="module">
+import { parseProfileField, profileWrite, getProfile, ageFrom, pace5k, formatTime, parseTime, displayName, initials, profileCompleteness, listOf, KEY_FIELDS } from '../src/logic/profile.js';
+const out = document.getElementById('out'); let pass = 0, fail = 0;
+const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+function t(name, fn) { try { fn(); pass++; out.insertAdjacentHTML('beforeend', `<div class="ok">✓ ${name}</div>`); }
+  catch (e) { fail++; const d = document.createElement('div'); d.className = 'ko'; d.textContent = `✗ ${name}: ${e.message}`; out.append(d); } }
+function same(a, b, m = '') { if (!eq(a, b)) throw new Error(`${m} atteso ${JSON.stringify(b)}, ottenuto ${JSON.stringify(a)}`); }
+const P = (k, v) => parseProfileField(k, v, '2026-12-11');
+
+t('campi di testo e numeri', () => {
+  same(P('firstName', '  Edo '), { value: 'Edo' });
+  same(P('firstName', ''), { value: null });
+  same(P('height', '175 cm'), { value: 175 });
+  same(P('height', '1,75').error != null, true, 'metri non validi');
+  same(P('weight', '70,55'), { value: 70.6 });
+  same(P('weight', 'abc').error != null, true);
+  same(P('weeklyKm', '0'), { value: 0 });
+  same(P('weeklyKm', '400').error != null, true);
+  same(P('injuries', 'x'.repeat(600)).value.length, 500);
+});
+t('data di nascita', () => {
+  same(P('birthDate', '1990-05-20'), { value: '1990-05-20' });
+  same(P('birthDate', '2030-01-01').error != null, true, 'futuro');
+  same(P('birthDate', '2024-01-01').error != null, true, 'meno di 5 anni');
+  same(P('birthDate', '1850-01-01').error != null, true);
+  same([ageFrom('1990-12-12', '2026-12-11'), ageFrom('1990-12-11', '2026-12-11'), ageFrom('', '2026-12-11')], [35, 36, null]);
+});
+t('tempo sui 5 km e passo', () => {
+  same([parseTime('28:30'), parseTime('28'), parseTime('28.30'), parseTime(''), Number.isNaN(parseTime('28:75'))], [1710, 1680, 1710, null, true]);
+  same(P('time5k', '28:30'), { value: 1710 });
+  same(P('time5k', '5:00').error != null, true, 'troppo veloce');
+  same([pace5k(1710), formatTime(1710), formatTime(null)], [342, '28:30', '']);
+});
+t('scelte', () => {
+  same([P('sex', 'f').value, P('sex', 'z').value, P('level', 'advanced').value, P('goal', 'half').value, P('goal', '').value], ['f', null, 'advanced', 'half', null]);
+  same([P('nonstop', '0').value, P('nonstop', '30').value, P('nonstop', '7').value, P('sessionMin', '45').value], [0, 30, null, 45]);
+  same(P('days', 'ven,lun,xx,mer'), { value: 'lun,mer,ven' }, 'ordine della settimana');
+  same(P('days', ''), { value: null });
+  same(P('places', 'gym,road'), { value: 'road,gym' });
+  same([P('strength', 'true').value, P('strength', 'false').value], [true, false]);
+  same(listOf('mer,lun', ['lun', 'mar', 'mer']), ['lun', 'mer']);
+});
+t('scrittura nel record impostazioni', () => {
+  same(profileWrite({}, { firstName: 'Edo', height: null }, 5), { create: { title: 'Impostazioni', kind: 'settings', source: 'settings', profile: { firstName: 'Edo', updatedAt: 5 } } });
+  const plans = { s: { title: 'Impostazioni', kind: 'settings', profile: { firstName: 'Edo' } } };
+  same(profileWrite(plans, { height: null }, 6), { planId: 's', updates: { 'profile/height': null, 'profile/updatedAt': 6 } });
+  same(getProfile(plans), { firstName: 'Edo' });
+  same(getProfile({}), {});
+});
+t('nome, iniziali, completezza', () => {
+  same(displayName({ firstName: 'Edoardo', lastName: 'Cappelletti' }, { name: 'x' }), 'Edoardo Cappelletti');
+  same(displayName({}, { name: 'Mario Rossi' }), 'Mario Rossi');
+  same([initials('Edoardo Cappelletti'), initials('mario.rossi@example.com'), initials('Anna'), initials('')], ['EC', 'MR', 'A', '?']);
+  same(profileCompleteness({}).pct, 0);
+  const full = Object.fromEntries(KEY_FIELDS.map(k => [k, 1]));
+  same(profileCompleteness(full), { pct: 100, missing: [] });
+  same(profileCompleteness({ ...full, nonstop: 0, goal: '' }).missing, ['goal'], '0 conta come risposta');
+});
+document.getElementById('summary').innerHTML = `<strong class="${fail ? 'ko' : 'ok'}" id="result">${fail ? 'FALLITI' : 'TUTTI OK'}: ${pass} ok, ${fail} falliti</strong>`;
+</script></body></html>

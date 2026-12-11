@@ -54,6 +54,26 @@
               "$other": { ".validate": false }
             }
           },
+          "profile": {
+            "firstName": { ".validate": "newData.isString() && newData.val().length <= 40" },
+            "lastName": { ".validate": "newData.isString() && newData.val().length <= 40" },
+            "birthDate": { ".validate": "newData.isString() && newData.val().matches(/^(19|20)\\d{2}-\\d{2}-\\d{2}$/)" },
+            "sex": { ".validate": "newData.isString() && newData.val().matches(/^(f|m|x)$/)" },
+            "height": { ".validate": "newData.isNumber() && newData.val() >= 100 && newData.val() <= 250" },
+            "weight": { ".validate": "newData.isNumber() && newData.val() >= 25 && newData.val() <= 300" },
+            "level": { ".validate": "newData.isString() && newData.val().matches(/^(beginner|intermediate|advanced)$/)" },
+            "nonstop": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 90" },
+            "weeklyKm": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 300" },
+            "time5k": { ".validate": "newData.isNumber() && newData.val() >= 600 && newData.val() <= 5400" },
+            "goal": { ".validate": "newData.isString() && newData.val().length <= 20" },
+            "days": { ".validate": "newData.isString() && newData.val().length <= 40" },
+            "sessionMin": { ".validate": "newData.isNumber() && newData.val() >= 10 && newData.val() <= 300" },
+            "places": { ".validate": "newData.isString() && newData.val().length <= 80" },
+            "strength": { ".validate": "newData.isBoolean()" },
+            "injuries": { ".validate": "newData.isString() && newData.val().length <= 500" },
+            "updatedAt": { ".validate": "newData.isNumber()" },
+            "$other": { ".validate": false }
+          },
           "defaultShoe": {
             ".validate": "newData.isString() && newData.val().length <= 40"
           },
