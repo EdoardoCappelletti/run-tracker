@@ -6,14 +6,15 @@ import { importFile, importExample } from './importPlan.js';
 import { newPlanForm, newPlanChooser } from '../ui/planForms.js';
 import { emptyPlanRecord } from '../logic/planEdit.js';
 import { isPermissionError } from '../data/FirebaseStore.js';
+import { authSheet, authMessage, isCancelled } from '../ui/authForms.js';
 
 let navigate = () => {};
 
 export function initHome(nav) {
   navigate = nav;
-  $('#btn-google').onclick = () => signIn('google');
-  $('#btn-guest').onclick = () => signIn('guest');
-  $('#btn-upgrade').onclick = () => signIn('google');
+  $('#btn-signup').onclick = () => authSheet(state.store, 'signup');
+  $('#btn-signin').onclick = () => authSheet(state.store, 'signin');
+  $('#btn-google').onclick = signInGoogle;
   $('#btn-signout').onclick = () => state.store.signOut();
   $('#btn-new').onclick = choosePlan;
   $('#file-input').onchange = async (e) => {
@@ -49,17 +50,13 @@ async function createPlan() {
   }
 }
 
-async function signIn(kind) {
+async function signInGoogle() {
   try {
-    if (kind === 'google') await state.store.signInGoogle();
-    else await state.store.signInGuest();
+    await state.store.signInGoogle();
   } catch (err) {
-    if (err?.code === 'auth/popup-closed-by-user' || err?.code === 'auth/cancelled-popup-request') return;
+    if (isCancelled(err)) return;
     console.error(err);
-    const msg = err?.code === 'auth/operation-not-allowed'
-      ? 'Metodo di accesso non attivo in Firebase (Authentication → Sign-in method)'
-      : 'Accesso non riuscito: ' + (err?.message || err);
-    toast(msg, 'error');
+    toast(authMessage(err), 'error');
   }
 }
 
@@ -92,8 +89,7 @@ export function renderAuth() {
   $('#local-banner').hidden = !local;
   if (!u) return;
   $('#user-name').textContent = u.name;
-  $('#btn-upgrade').hidden = !u.isGuest;
-  $('#guest-note').hidden = !u.isGuest;
+  $('#user-name').title = u.email || u.name;
 }
 
 export function renderHome() {

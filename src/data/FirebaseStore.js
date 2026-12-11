@@ -6,9 +6,8 @@ import {
   getDatabase, ref, onValue, update, remove, push, serverTimestamp,
 } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js';
 import {
-  getAuth, onAuthStateChanged, signInAnonymously, signInWithPopup, linkWithPopup,
-  signInWithRedirect, linkWithRedirect, getRedirectResult,
-  signInWithCredential, GoogleAuthProvider, signOut,
+  getAuth, onAuthStateChanged, signInWithPopup, signInWithRedirect, getRedirectResult, GoogleAuthProvider, signOut,
+  createUserWithEmailAndPassword, signInWithEmailAndPassword, sendPasswordResetEmail,
 } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js';
 
 export class FirebaseStore {
@@ -17,63 +16,52 @@ export class FirebaseStore {
     this._app = initializeApp(config);
     this._db = getDatabase(this._app);
     this._auth = getAuth(this._app);
+    this._auth.languageCode = 'it';   // email di reset e pagine di Firebase in italiano
     this._provider = new GoogleAuthProvider();
     this._provider.setCustomParameters({ prompt: 'select_account' });
     this.uid = null;
   }
 
-  /** cb(user|null) a ogni cambio di accesso. user = { uid, name, email, photo, isGuest } */
+  /** cb(user|null) a ogni cambio di accesso. user = { uid, name, email, photo } */
   onUser(cb) {
     return onAuthStateChanged(this._auth, (u) => {
       this.uid = u?.uid ?? null;
       cb(u ? {
         uid: u.uid,
-        name: u.displayName || (u.isAnonymous ? 'Ospite' : u.email || 'Utente'),
+        name: u.displayName || u.email || 'Utente',
         email: u.email || '',
         photo: u.photoURL || '',
-        isGuest: u.isAnonymous,
       } : null);
     });
   }
 
-  signInGuest() { return signInAnonymously(this._auth); }
+  /** Registrazione con email vera + password (l'email serve per "Password dimenticata?"). */
+  signUpEmail(email, password) { return createUserWithEmailAndPassword(this._auth, email.trim(), password); }
+
+  signInEmail(email, password) { return signInWithEmailAndPassword(this._auth, email.trim(), password); }
+
+  /** Email (in italiano) con il link per scegliere una nuova password; poi "Continua" riporta al sito. */
+  resetPassword(email) {
+    return sendPasswordResetEmail(this._auth, email.trim(), { url: location.origin + '/' });
+  }
 
   /**
-   * Da ospite collega l'account Google (stesso uid, i piani restano); altrimenti accesso normale.
-   * Popup sul computer; redirect quando il sito è aperto come app installata (iPhone: i popup lì non tornano
+   * Accesso con Google. Popup sul computer; redirect quando il sito è aperto come app installata (iPhone: i popup lì non tornano
    * indietro) o se il popup viene bloccato. Il redirect funziona solo perché il sito è servito dallo stesso
    * dominio di authDomain (Firebase Hosting, vedi index.html): da github.io Safari perderebbe lo stato.
    */
   async signInGoogle() {
-    const current = this._auth.currentUser;
-    const guest = !!current?.isAnonymous;
-    if (useRedirect()) {
-      return guest ? linkWithRedirect(current, this._provider) : signInWithRedirect(this._auth, this._provider);
-    }
+    if (useRedirect()) return signInWithRedirect(this._auth, this._provider);
     try {
-      return guest ? await linkWithPopup(current, this._provider) : await signInWithPopup(this._auth, this._provider);
+      return await signInWithPopup(this._auth, this._provider);
     } catch (err) {
-      if (err?.code === 'auth/popup-blocked') {
-        return guest ? linkWithRedirect(current, this._provider) : signInWithRedirect(this._auth, this._provider);
-      }
-      return this._recover(err);
+      if (err?.code === 'auth/popup-blocked') return signInWithRedirect(this._auth, this._provider);
+      throw err;
     }
   }
 
-  /** Esito di un accesso con redirect (da chiamare all'avvio). */
-  async finishRedirect() {
-    try { await getRedirectResult(this._auth); }
-    catch (err) { await this._recover(err); }
-  }
-
-  /** L'account Google era già usato altrove: si entra con quello (i piani dell'ospite restano sull'ospite). */
-  _recover(err) {
-    if (err?.code === 'auth/credential-already-in-use') {
-      const cred = GoogleAuthProvider.credentialFromError(err);
-      if (cred) return signInWithCredential(this._auth, cred);
-    }
-    throw err;
-  }
+  /** Esito di un accesso con redirect (da chiamare all'avvio); l'errore va mostrato a chi chiama. */
+  finishRedirect() { return getRedirectResult(this._auth); }
 
   signOut() { return signOut(this._auth); }
 

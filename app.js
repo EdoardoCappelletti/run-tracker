@@ -6,10 +6,11 @@ import { $, hydrateIcons, toast } from './src/utils/dom.js';
 import { applyTheme, toggleTheme, watchSystemTheme } from './src/utils/theme.js';
 import { LocalStore } from './src/data/LocalStore.js';
 import { initHome, renderHome, renderAuth, plansErrorMessage } from './src/views/home.js';
+import { authMessage, isCancelled } from './src/ui/authForms.js';
 import { initPlan, renderPlan, flushPending } from './src/views/plan.js';
 
 // Versione del sito: alzarla a OGNI pubblicazione insieme a CACHE in sw.js (sw.js cambiato = aggiornamento automatico)
-export const APP_VERSION = '2026.12.11-7';
+export const APP_VERSION = '2026.12.11-8';
 
 applyTheme();
 watchSystemTheme();
@@ -87,8 +88,9 @@ async function start() {
   document.addEventListener('visibilitychange', () => { if (document.hidden) flushPending(); });
 
   state.store.finishRedirect().catch((err) => {
+    if (isCancelled(err)) return;
     console.error(err);
-    toast('Accesso con Google non riuscito: ' + (err?.message || err), 'error');
+    toast(authMessage(err), 'error');
   });
 
   state.store.onUser((user) => {

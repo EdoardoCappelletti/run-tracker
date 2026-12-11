@@ -78,3 +78,12 @@ body.dragging .drop-overlay { display: grid; }
 
 .app-foot { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px 14px; margin-top: 40px; padding: 16px 0 4px; border-top: 1px solid var(--c-line); font-size: .82rem; color: var(--c-mute); }
 .app-foot .link-btn { min-height: var(--tap); font-size: .82rem; }
+
+/* accesso: Registrati / Accedi / Google */
+.auth-actions { display: flex; flex-direction: column; gap: 10px; max-width: 380px; }
+.auth-actions .btn { width: 100%; justify-content: center; }
+.auth-or { display: flex; align-items: center; gap: 12px; margin: 6px 0; color: var(--c-mute); font-size: .85rem; }
+.auth-or::before, .auth-or::after { content: ""; flex: 1; height: 1px; background: var(--c-line); }
+.btn-google { gap: 10px; }
+.g-logo { width: 20px; height: 20px; flex: none; }
+.auth-panel .small { margin-top: 16px; }

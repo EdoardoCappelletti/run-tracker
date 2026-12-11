@@ -21,7 +21,7 @@ Stessa struttura del [D&D Combat Tracker](https://github.com/Teom99/dnd-tracker)
 - **Esercizi** (tabella facoltativa in fondo al .csv: esercizio, serie, ripetizioni, note)
 - **Andamento**: sedute fatte per settimana e grafico della fatica, con tabella
 - **Esporta .csv** con i progressi (si riapre in Excel/Numbers e si reimporta), rinomina, azzera progressi, elimina
-- **Accesso** con Google o come ospite (l'ospite può collegare Google dopo senza perdere i piani)
+- **Accesso** con **Registrati / Accedi** (email e password, con "Password dimenticata?" via email) oppure **Accedi con Google**
 - **Modalità locale**: senza configurazione Firebase il sito funziona lo stesso, salvando nel browser
 - Tema chiaro/scuro, pensato prima per il telefono
 

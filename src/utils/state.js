@@ -1,7 +1,7 @@
 // state.js — stato globale (singleton), come nel D&D Tracker.
 export const state = {
   store: null,        // FirebaseStore | LocalStore
-  user: null,         // { uid, name, email, photo, isGuest, isLocal? }
+  user: null,         // { uid, name, email, photo, isLocal? }
   plans: {},          // { planId: plan } dell'utente, aggiornati in tempo reale
   plansLoaded: false,
   unlistenPlans: null,

@@ -34,10 +34,12 @@ export class LocalStore {
   }
 
   onUser(cb) {
-    queueMicrotask(() => cb({ uid: 'local', name: 'Questo dispositivo', email: '', photo: '', isGuest: false, isLocal: true }));
+    queueMicrotask(() => cb({ uid: 'local', name: 'Questo dispositivo', email: '', photo: '', isLocal: true }));
     return () => {};
   }
-  signInGuest() { return Promise.resolve(); }
+  signUpEmail() { return Promise.reject(new Error('Accesso non configurato (manca config.js)')); }
+  signInEmail() { return this.signUpEmail(); }
+  resetPassword() { return this.signUpEmail(); }
   signInGoogle() { return Promise.reject(new Error('Accesso Google non configurato (manca config.js)')); }
   signOut() { return Promise.resolve(); }
   finishRedirect() { return Promise.resolve(); }
