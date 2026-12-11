@@ -6,7 +6,7 @@
 import { emptyPlanRecord, duplicatePlanRecord, sanitizeSession, sanitizeInfo, sanitizeExercise, addSessionUpdates, editSessionUpdates,
   deleteSessionUpdates, moveSessionUpdates, duplicateWeekUpdates, deleteWeekUpdates, nextWeekNumber, weekNumbers, typeSuggestions,
   addItemUpdates, editItemUpdates, deleteItemUpdates, newId, repeatWeekUpdates, nextPlanTitle } from '../src/logic/planEdit.js';
-import { groupByWeek, progress, nextSession, toggleDoneUpdates, undoUpdates, fatigueLabel, FATIGUE_SCALE, focusPlan, weekStrip, dayShort, skipUpdates, isClosed, resetUpdates, yearTotals, diaryEntries, filterDiary, groupDiaryByMonth, diaryDay, diaryToCsv, diaryFileName, applyDiaryFilter, emptyDiaryFilter, diaryTypes, diaryPlans, diaryFilterChips, removeDiaryFilter, periodRange, pinnedPlanId, pinUpdates, isExtraPlan, extraPlanId, extraSession, extraPlanRecord, dayName, personalRecords, yearTotals as yt2, sortDiary, DIARY_SORTS } from '../src/logic/planStats.js';
+import { groupByWeek, progress, nextSession, toggleDoneUpdates, undoUpdates, fatigueLabel, FATIGUE_SCALE, focusPlan, weekStrip, dayShort, skipUpdates, isClosed, resetUpdates, yearTotals, diaryEntries, filterDiary, groupDiaryByMonth, diaryDay, diaryToCsv, diaryFileName, applyDiaryFilter, emptyDiaryFilter, diaryTypes, diaryPlans, diaryFilterChips, removeDiaryFilter, periodRange, pinnedPlanId, pinUpdates, isExtraPlan, extraPlanId, extraSession, extraPlanRecord, dayName, personalRecords, yearTotals as yt2, sortDiary, DIARY_SORTS, weekBounds, weekTotals, weekGoal, goalProgress, recentWeeklyAverage, goalWrite, isHiddenPlan, settingsPlanId } from '../src/logic/planStats.js';
 import { parsePlan, planToRecord, planToCsv, sortedList } from '../src/logic/csvPlan.js';
 import { applyPathUpdates } from '../src/data/LocalStore.js';
 
@@ -330,6 +330,36 @@ t('ordina il diario', () => {
   same(e.map(x => x.sid).join(''), 'abcdz');   // non modifica l'originale
   same(DIARY_SORTS[0].id, 'recent');
   same(diaryDay('2026-12-08'), { wd: 'mar', d: 8, mon: 'dic', y: 2026 });
+});
+t('obiettivo della settimana', () => {
+  same(weekBounds('2026-12-11'), ['2026-12-07', '2026-12-13']);   // venerdì → lun 7, dom 13
+  same(weekBounds('2026-12-07'), ['2026-12-07', '2026-12-13']);
+  same(weekBounds('2026-12-13'), ['2026-12-07', '2026-12-13']);
+  same(weekBounds('2027-01-01'), ['2026-12-28', '2027-01-03']);
+  const plans = {
+    p: { title: 'P', sessions: {
+      a: { order: 0, week: 1, done: true, date: '2026-12-07', distance: 4, duration: 25 },
+      b: { order: 1, week: 1, done: true, date: '2026-12-09', distance: 3.5, duration: 22 },
+      c: { order: 2, week: 1, done: false, date: '2026-12-10', distance: 9 },
+      d: { order: 3, week: 1, done: true, date: '2026-12-02', distance: 6, duration: 40 },
+    } },
+    x: { title: 'Fuori piano', kind: 'extra', sessions: { e: { order: 0, week: 1, done: true, date: '2026-12-11', duration: 30 } } },
+  };
+  same(weekTotals(plans, '2026-12-11'), { from: '2026-12-07', to: '2026-12-13', km: 7.5, min: 77, sessions: 3, days: ['2026-12-07', '2026-12-09', '2026-12-11'] });
+  same([weekGoal(plans), goalProgress(plans, '2026-12-11'), goalWrite(plans, null)], [null, null, null]);
+  const w = goalWrite(plans, { type: 'km', value: 10 });
+  same(w, { create: { title: 'Impostazioni', kind: 'settings', source: 'settings', weekGoal: { type: 'km', value: 10 } } });
+  plans.s = { ...w.create, createdAt: 1 };
+  same([settingsPlanId(plans), isHiddenPlan(plans.s), isHiddenPlan(plans.x), isHiddenPlan(plans.p)], ['s', true, true, false]);
+  same(goalProgress(plans, '2026-12-11'), { goal: { type: 'km', value: 10 }, value: 7.5, left: 2.5, pct: 75, reached: false, daysLeft: 3, week: weekTotals(plans, '2026-12-11') });
+  same(goalWrite(plans, { type: 'sessions', value: 3 }), { planId: 's', updates: { weekGoal: { type: 'sessions', value: 3 } } });
+  plans.s.weekGoal = { type: 'sessions', value: 3 };
+  const g = goalProgress(plans, '2026-12-13');
+  same([g.value, g.left, g.pct, g.reached, g.daysLeft], [3, 0, 100, true, 1]);
+  plans.s.weekGoal = { type: 'min', value: 60 };
+  same(goalProgress(plans, '2026-12-14').value, 0);   // settimana nuova
+  plans.s.weekGoal = { type: 'boh', value: 3 }; same(weekGoal(plans), null);
+  same(recentWeeklyAverage(plans, '2026-12-11', 2), { km: 3, min: 20, sessions: 0.5 });
 });
 document.getElementById('summary').innerHTML = `<strong class="${fail ? 'ko' : 'ok'}" id="result">${fail ? 'FALLITI' : 'TUTTI OK'}: ${pass} ok, ${fail} falliti</strong>`;
 </script></body></html>

@@ -2,7 +2,7 @@
 import { state } from '../utils/state.js';
 import { $, esc, icon, toast } from '../utils/dom.js';
 import {
-  progress, nextSession, lastActivity, relativeDay, focusPlan, weekStrip, dayShort, typeTone, yearTotals, pinnedPlanId, isExtraPlan,
+  progress, nextSession, lastActivity, relativeDay, focusPlan, weekStrip, dayShort, typeTone, yearTotals, pinnedPlanId, isHiddenPlan,
 } from '../logic/planStats.js';
 import { completeSession, skipSession } from '../ui/doneFlow.js';
 import { createNextPlan } from '../ui/nextPlan.js';
@@ -14,6 +14,7 @@ import { newPlanForm, newPlanChooser } from '../ui/planForms.js';
 import { emptyPlanRecord } from '../logic/planEdit.js';
 import { useTemplate, chooseRecommended } from '../ui/recommended.js';
 import { addExtraSession } from '../ui/extraSession.js';
+import { goalCard, editGoal } from '../ui/weekGoal.js';
 import { isPermissionError } from '../data/FirebaseStore.js';
 import { authSheet, authMessage, isCancelled } from '../ui/authForms.js';
 import { askConfirm } from '../ui/dialogs.js';
@@ -122,12 +123,16 @@ export function renderHome() {
     return;
   }
   if (!state.plansLoaded) { list.innerHTML = '<p class="empty mute">Carico i piani…</p>'; return; }
-  $('#next-up').innerHTML = nextUpCard(focusPlan(state.plans)) + yearCard(yearTotals(state.plans))
-    + `<button class="extra-add" type="button" data-act="extra">${icon('plus')} Aggiungi una seduta fuori piano</button>`;
+  const goal = goalCard(state.plans);
+  $('#next-up').innerHTML = nextUpCard(focusPlan(state.plans)) + goal + yearCard(yearTotals(state.plans))
+    + `<div class="home-adds${goal ? ' one' : ''}">
+        ${goal ? '' : `<button class="extra-add" type="button" data-act="goal">${icon('target')} Obiettivo della settimana</button>`}
+        <button class="extra-add" type="button" data-act="extra">${icon('plus')} ${goal ? 'Aggiungi una seduta fuori piano' : 'Seduta fuori piano'}</button>
+      </div>`;
 
   const plans = Object.entries(state.plans)
     .map(([id, p]) => ({ id, ...p }))
-    .filter(p => !isExtraPlan(p))   // le sedute fuori piano non sono un piano da mostrare
+    .filter(p => !isHiddenPlan(p))   // sedute fuori piano e impostazioni non sono piani da mostrare
     .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
   // completati (tutte le sedute fatte o saltate) in una sezione a parte, chiusa di default
   const isDone = (p) => progress(p).total > 0 && !nextSession(p);
@@ -269,6 +274,7 @@ async function onNextUp(e) {
   }
   if (e.target.closest('[data-act="recommended"]')) return chooseRecommended(navigate);
   if (e.target.closest('[data-act="extra"]')) return addExtraSession();
+  if (e.target.closest('[data-act="goal"]')) return editGoal();
   const np = e.target.closest('[data-act="next-plan"]');
   if (np) return createNextPlan(state.plans?.[np.dataset.plan]);
   const btn = e.target.closest('[data-act="home-done"]');

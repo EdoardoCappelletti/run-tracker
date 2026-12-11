@@ -44,7 +44,13 @@
             ".validate": "newData.isString() && newData.val().length <= 40"
           },
           "kind": {
-            ".validate": "newData.isString() && newData.val() === 'extra'"
+            ".validate": "newData.isString() && (newData.val() === 'extra' || newData.val() === 'settings')"
+          },
+          "weekGoal": {
+            ".validate": "newData.hasChildren(['type', 'value'])",
+            "type": { ".validate": "newData.isString() && (newData.val() === 'km' || newData.val() === 'sessions' || newData.val() === 'min')" },
+            "value": { ".validate": "newData.isNumber() && newData.val() > 0 && newData.val() <= 1500" },
+            "$other": { ".validate": false }
           },
           "pinnedAt": {
             ".validate": "newData.isNumber() && newData.val() > 0"

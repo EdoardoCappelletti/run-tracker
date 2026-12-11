@@ -11,6 +11,7 @@ import {
 } from '../logic/planStats.js';
 import { parseDistance, parseDuration, formatDistance } from '../logic/csvPlan.js';
 import { announceRecordsBetween } from './doneFlow.js';
+import { watchGoal } from './weekGoal.js';
 
 const NOTES_MAX = 2000;
 
@@ -110,6 +111,7 @@ export async function addExtraSession() {
   const v = await extraSheet(null);
   if (!v) return;
   const before = personalRecords(state.plans);
+  const goalCheck = watchGoal();
   const sid = newId('x');
   const session = extraSession(v);
   const planId = extraPlanId(state.plans);
@@ -126,6 +128,7 @@ export async function addExtraSession() {
     run: () => { const id = extraPlanId(state.plans); if (id) state.store.updatePlan(id, { [`sessions/${sid}`]: null }); },
   });
   if (session.distance != null || session.duration != null) announceRecordsBetween(before, state.plans);
+  goalCheck();
 }
 
 /** Modifica o elimina una seduta fuori piano. */
