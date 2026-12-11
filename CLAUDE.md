@@ -61,3 +61,4 @@ Struttura presa dal D&D Combat Tracker (`~/Documents/GitHub/dnd-tracker`, repo T
 - Scritture sempre come aggiornamenti per percorso relativo al piano (stesso formato per Firebase e LocalStore).
 - Il database non ha array: liste come mappe con `order`.
 - Se cambia il modello dati, aggiornare `database.rules.json`, README e questa tabella.
+- README.md è volutamente breve e schematico (tabella "Cosa fa", uso, .csv, sviluppo): aggiungere una riga solo per funzioni principali, i dettagli vanno qui in CLAUDE.md.
