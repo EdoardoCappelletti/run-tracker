@@ -332,3 +332,63 @@ export function yearTotals(plans, year = new Date().getFullYear()) {
   }
   return { year, sessions, km: Math.round(km * 10) / 10, min };
 }
+
+/**
+ * Diario: tutte le sedute fatte di tutti i piani, dalla più recente.
+ * [{ planId, planTitle, sid, date, week, day, type, workout, distance, duration, fatigue, notes }]
+ * Quelle senza data vanno in fondo.
+ */
+export function diaryEntries(plans) {
+  const out = [];
+  for (const [planId, plan] of Object.entries(plans || {})) {
+    for (const s of sessionsInOrder(plan?.sessions)) {
+      if (!s.done) continue;
+      out.push({
+        planId, planTitle: plan.title || '', sid: s.id, order: s.order ?? 0,
+        date: s.date || '', week: s.week ?? 1, day: s.day || '', type: s.type || '', workout: s.workout || '',
+        distance: Number.isFinite(s.distance) ? s.distance : null, duration: Number.isFinite(s.duration) ? s.duration : null,
+        fatigue: Number.isFinite(s.fatigue) ? s.fatigue : null, notes: s.notes || '',
+      });
+    }
+  }
+  return out.sort((a, b) => (b.date || '0').localeCompare(a.date || '0')
+    || a.planTitle.localeCompare(b.planTitle) || b.week - a.week || b.order - a.order);
+}
+
+const fold = (t) => String(t ?? '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+
+/** Ricerca nel diario (note, tipo, allenamento, piano, giorno), senza badare ad accenti e maiuscole. */
+export function filterDiary(entries, query) {
+  const words = fold(query).split(/\s+/).filter(Boolean);
+  if (!words.length) return entries;
+  return entries.filter(e => {
+    const hay = fold([e.notes, e.type, e.workout, e.planTitle, e.day].join(' '));
+    return words.every(w => hay.includes(w));
+  });
+}
+
+const MONTHS = ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio', 'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre'];
+
+/** Voci raggruppate per mese: [{ key: '2026-12', label: 'Dicembre 2026', items }] ('' = senza data). */
+export function groupDiaryByMonth(entries) {
+  const groups = [];
+  for (const e of entries) {
+    const key = e.date ? e.date.slice(0, 7) : '';
+    let g = groups[groups.length - 1];
+    if (!g || g.key !== key) {
+      const label = key ? `${MONTHS[+key.slice(5, 7) - 1].replace(/^./, c => c.toUpperCase())} ${key.slice(0, 4)}` : 'Senza data';
+      g = { key, label, items: [] };
+      groups.push(g);
+    }
+    g.items.push(e);
+  }
+  return groups;
+}
+
+const WD = ['dom', 'lun', 'mar', 'mer', 'gio', 'ven', 'sab'];
+/** "2026-12-08" → { wd: 'lun', d: 8 } */
+export function diaryDay(iso) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(iso || ''))) return null;
+  const [y, m, d] = iso.split('-').map(Number);
+  return { wd: WD[new Date(Date.UTC(y, m - 1, d)).getUTCDay()], d };
+}

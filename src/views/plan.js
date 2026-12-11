@@ -100,6 +100,11 @@ export function renderPlan() {
   renderSummary(p);
   bindChartTips();
 
+  if (state.ui.scrollToSession) {   // arrivo dal diario: la seduta è aperta, la porto in vista
+    const card = root.querySelector(`.session[data-sid="${CSS.escape(state.ui.scrollToSession)}"]`);
+    state.ui.scrollToSession = null;
+    card?.scrollIntoView({ block: 'center' });
+  }
   if (state.ui.scrollToNext) {
     state.ui.scrollToNext = false;
     const n = nextSession(p);

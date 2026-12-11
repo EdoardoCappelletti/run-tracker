@@ -189,3 +189,33 @@ button.next-up-open:hover { color: var(--c-accent); }
 .year-items { display: flex; flex-wrap: wrap; gap: 4px 18px; }
 .year-item { font-size: .9rem; color: var(--c-mute); white-space: nowrap; }
 .year-item strong { font: 700 1.35rem/1 var(--f-display); color: var(--c-text); font-variant-numeric: tabular-nums; margin-right: 2px; }
+
+/* link al diario nel riquadro dell'anno */
+.year-link { margin-left: auto; display: inline-flex; align-items: center; gap: 4px; min-height: 40px; font-size: .9rem; font-weight: 700; color: var(--c-accent); text-decoration: none; }
+.year-link .ic { width: 16px; height: 16px; }
+.year-link:hover { text-decoration: underline; }
+
+/* diario */
+.diary-title .count { font: 600 1rem var(--f-body); color: var(--c-mute); vertical-align: middle; }
+.diary-tools { display: flex; gap: 8px; align-items: center; margin-bottom: 14px; }
+.diary-search { flex: 1; position: relative; display: flex; align-items: center; }
+.diary-search .ic { position: absolute; left: 12px; width: 18px; height: 18px; color: var(--c-mute); pointer-events: none; }
+.diary-search input { width: 100%; padding-left: 38px; font-size: 16px; min-height: 46px; }
+.diary-tools .chip { flex: none; min-height: 46px; }
+.diary-found { margin: -4px 0 8px; font-size: .9rem; }
+.diary-month { margin-bottom: 18px; }
+.diary-month-title { font-size: 1.15rem; text-transform: uppercase; color: var(--c-mute); margin: 0 0 8px; }
+.diary-entries { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.d-link { width: 100%; display: flex; align-items: flex-start; gap: 12px; text-align: left; padding: 12px 12px 12px 10px; border-radius: var(--r); border: 1px solid var(--c-line); border-left: 4px solid var(--tone, var(--c-line)); background: var(--c-surface); color: inherit; font: inherit; cursor: pointer; }
+.d-link:hover { border-color: var(--c-surface-3); border-left-color: var(--tone); box-shadow: 0 4px 14px var(--c-shadow); }
+.d-date { flex: none; width: 40px; display: flex; flex-direction: column; align-items: center; line-height: 1; padding-top: 2px; }
+.d-wd { font-size: .72rem; font-weight: 700; text-transform: uppercase; color: var(--c-mute); }
+.d-date strong { font: 700 1.6rem/1.1 var(--f-display); }
+.d-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.d-top strong { font: 700 1.1rem/1.15 var(--f-display); text-transform: uppercase; }
+.d-plan { font-size: .82rem; color: var(--c-mute); overflow-wrap: anywhere; }
+.d-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; font-size: .88rem; font-variant-numeric: tabular-nums; }
+.d-meta .ic { width: 14px; height: 14px; vertical-align: -2px; color: var(--c-accent); }
+.d-meta .dot { color: var(--c-mute); }
+.d-notes { margin-top: 2px; font-size: .92rem; padding: 6px 10px; border-radius: 10px; background: var(--c-surface-2); white-space: pre-wrap; overflow-wrap: anywhere; }
+.d-go { flex: none; width: 18px; height: 18px; color: var(--c-mute); align-self: center; }

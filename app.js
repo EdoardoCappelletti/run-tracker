@@ -9,10 +9,11 @@ import { initHome, renderHome, renderAuth, plansErrorMessage } from './src/views
 import { authMessage, isCancelled } from './src/ui/authForms.js';
 import { initPlan, renderPlan, flushPending } from './src/views/plan.js';
 import { resumeTimer } from './src/ui/timer.js';
+import { initDiary, renderDiary } from './src/views/diary.js';
 import { captureShareLink, hasPendingShare, importPendingShare } from './src/ui/sharePlan.js';
 
 // Versione del sito: alzarla a OGNI pubblicazione insieme a CACHE in sw.js (sw.js cambiato = aggiornamento automatico)
-export const APP_VERSION = '2026.12.11-28';
+export const APP_VERSION = '2026.12.11-29';
 
 applyTheme();
 watchSystemTheme();
@@ -70,12 +71,18 @@ function watchSync(store) {
 // ── routing ─────────────────────────────────────────────────────
 
 function parseRoute() {
+  if (/^#\/diario\/?$/.test(location.hash)) return { view: 'diary', planId: null };
   const m = location.hash.match(/^#\/piano\/([^/?#]+)/);
   return m ? { view: 'plan', planId: decodeURIComponent(m[1]) } : { view: 'home', planId: null };
 }
 
 function openPlan(id) { location.hash = '#/piano/' + encodeURIComponent(id); }
-function goHome() { if (location.hash && location.hash !== '#/') location.hash = '#/'; else route(); }
+function goHome() {
+  // aperto dal diario: "indietro" torna al diario (con la ricerca di prima)
+  if (state.backToDiary && state.route.view === 'plan') { state.backToDiary = false; location.hash = '#/diario'; return; }
+  state.backToDiary = false;
+  if (location.hash && location.hash !== '#/') location.hash = '#/'; else route();
+}
 
 function route() {
   if (captureShareLink()) { showShareBanner(); importPendingShare(openPlan); }
@@ -83,14 +90,18 @@ function route() {
   const prev = state.route;
   state.route = parseRoute();
   if (state.route.view === 'plan' && prev.planId !== state.route.planId) {
-    state.ui = { filter: 'all', tab: 'sessions', openSession: null, scrollToNext: true, edit: !!state.openInEdit };
+    const sid = state.openSessionNext || null;   // dal diario: apre quella seduta
+    state.ui = { filter: 'all', tab: 'sessions', openSession: sid, scrollToNext: !sid, scrollToSession: sid, edit: !!state.openInEdit };
     state.openInEdit = false;
+    state.openSessionNext = null;
   }
   const onPlan = state.route.view === 'plan' && !!state.user;
-  $('#view-home').hidden = onPlan;
+  const onDiary = state.route.view === 'diary' && !!state.user;
+  $('#view-home').hidden = onPlan || onDiary;
   $('#view-plan').hidden = !onPlan;
-  if (onPlan) renderPlan(); else { document.title = 'Run Tracker'; renderHome(); }
+  $('#view-diary').hidden = !onDiary;
   window.scrollTo(0, 0);
+  if (onPlan) renderPlan(); else if (onDiary) renderDiary(); else { document.title = 'Run Tracker'; renderHome(); }
 }
 
 /** Fuori dall'app con un link di condivisione: spiega che serve accedere per aggiungere il piano. */
@@ -100,7 +111,9 @@ function showShareBanner() {
 }
 
 function render() {
-  if (state.route.view === 'plan' && state.user) renderPlan(); else renderHome();
+  if (state.route.view === 'plan' && state.user) renderPlan();
+  else if (state.route.view === 'diary' && state.user) renderDiary();
+  else renderHome();
 }
 
 /** "Cerca aggiornamenti": scarica sw.js; se c'è una versione nuova la pagina si ricarica da sola (controllerchange). */
@@ -130,6 +143,7 @@ async function start() {
   document.documentElement.dataset.mode = state.store.mode;
   initHome(openPlan);
   initPlan(goHome);
+  initDiary({ goHome, openSession: (planId, sid) => { state.openSessionNext = sid; state.backToDiary = true; openPlan(planId); } });
   $('#btn-theme').onclick = toggleTheme;
   $('#app-version').textContent = APP_VERSION;
   $('#btn-update').onclick = checkForUpdate;

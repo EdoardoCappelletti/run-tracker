@@ -205,6 +205,7 @@ function yearCard(t) {
       <section class="year-card" aria-label="Totali del ${t.year}">
         <span class="year-label">Nel ${t.year}</span>
         <div class="year-items">${items.map(([v, l]) => `<span class="year-item"><strong>${esc(v)}</strong> ${esc(l)}</span>`).join('')}</div>
+        <a class="year-link" href="#/diario">${icon('book')} Diario ${icon('chevron')}</a>
       </section>`;
 }
 
