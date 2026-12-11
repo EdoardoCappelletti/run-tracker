@@ -6,7 +6,7 @@
 import { emptyPlanRecord, duplicatePlanRecord, sanitizeSession, sanitizeInfo, sanitizeExercise, addSessionUpdates, editSessionUpdates,
   deleteSessionUpdates, moveSessionUpdates, duplicateWeekUpdates, deleteWeekUpdates, nextWeekNumber, weekNumbers, typeSuggestions,
   addItemUpdates, editItemUpdates, deleteItemUpdates, newId, repeatWeekUpdates, nextPlanTitle } from '../src/logic/planEdit.js';
-import { groupByWeek, progress, nextSession, toggleDoneUpdates, undoUpdates, fatigueLabel, FATIGUE_SCALE, focusPlan, weekStrip, dayShort, skipUpdates, isClosed, resetUpdates, yearTotals, diaryEntries, filterDiary, groupDiaryByMonth, diaryDay, diaryToCsv, diaryFileName } from '../src/logic/planStats.js';
+import { groupByWeek, progress, nextSession, toggleDoneUpdates, undoUpdates, fatigueLabel, FATIGUE_SCALE, focusPlan, weekStrip, dayShort, skipUpdates, isClosed, resetUpdates, yearTotals, diaryEntries, filterDiary, groupDiaryByMonth, diaryDay, diaryToCsv, diaryFileName, applyDiaryFilter, emptyDiaryFilter, diaryTypes, diaryPlans, diaryFilterChips, removeDiaryFilter, periodRange } from '../src/logic/planStats.js';
 import { parsePlan, planToRecord, planToCsv, sortedList } from '../src/logic/csvPlan.js';
 import { applyPathUpdates } from '../src/data/LocalStore.js';
 
@@ -254,6 +254,29 @@ t('diario: ordine, ricerca, mesi', () => {
   same(lines[1].endsWith(";Ginocchio un po' dolorante"), true);
   same(diaryToCsv([{ ...e[0], notes: 'a; "b"' }]).includes(String.fromCharCode(34) + 'a; ' + String.fromCharCode(34,34) + 'b' + String.fromCharCode(34,34,34)), true);
   same(diaryFileName(new Date(2026, 0, 5)), 'diario-2026-01-05.csv');
+  // filtri
+  const F = (o) => ({ ...emptyDiaryFilter(), ...o });
+  const ids = (f, t = '2026-12-11') => applyDiaryFilter(e, F(f), t).map(x => x.planId + x.sid);
+  same(diaryTypes(e), [{ type: 'Corsa', count: 3 }, { type: 'Camminata in salita', count: 1 }]);
+  same(diaryPlans(e).map(p => [p.id, p.count]), [['b', 2], ['a', 2]]);
+  same(ids({}), ['bx', 'ay', 'ax', 'bn']);
+  same(ids({ types: ['Camminata in salita'] }), ['ay']);
+  same(ids({ types: ['Corsa'], plans: ['a'] }), ['ax']);
+  same(ids({ fatigue: ['hard'] }), ['bx']);
+  same(ids({ fatigue: ['easy', 'mid'] }), []);
+  same(ids({ period: '30' }, '2026-12-30'), ['bx', 'ay']);
+  same(periodRange(F({ period: '30' }), '2026-12-30'), ['2026-12-01', '']);
+  same(ids({ period: 'custom', from: '2026-11-30', to: '2026-12-02' }), ['ay', 'ax']);
+  same(ids({ period: 'year' }, '2027-01-03'), []);
+  same(ids({ weekdays: ['lun'] }), ['ax']); same(ids({ weekdays: ['mar', 'mer'] }), ['bx', 'ay']);
+  same(ids({ kmMin: 2 }), ['ay']);
+  same(ids({ kmMax: 2 }), []);
+  same(ids({ onlyNotes: true }), ['ax']);
+  const ff = F({ types: ['Corsa'], fatigue: ['hard'], period: 'custom', from: '2026-11-01', kmMin: 3, weekdays: ['lun', 'sab'], onlyNotes: true });
+  same(diaryFilterChips(ff, e).map(c => c.label), ['Corsa', 'Fatica dura (7-8)', 'Dal 01/11/26', 'Lun, Sab', 'Almeno 3 km', 'Con note']);
+  same(diaryFilterChips(F({ plans: ['a'], period: '90', kmMin: 2.5, kmMax: 10 }), e).map(c => c.label), ['Mese 1', 'Ultimi 3 mesi', '2,5–10 km']);
+  const r = removeDiaryFilter(removeDiaryFilter(ff, 'types:Corsa'), 'period:');
+  same([r.types, r.period, r.from, ff.types.length], [[], 'all', '', 1]);
 });
 document.getElementById('summary').innerHTML = `<strong class="${fail ? 'ko' : 'ok'}" id="result">${fail ? 'FALLITI' : 'TUTTI OK'}: ${pass} ok, ${fail} falliti</strong>`;
 </script></body></html>

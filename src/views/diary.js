@@ -1,12 +1,19 @@
 // diary.js — Diario: tutte le sedute fatte di tutti i piani, dalla più recente, divise per mese.
-// Ricerca nelle note (e tipo, allenamento, piano), filtro "Con note"; toccando una voce si apre la seduta nel suo piano.
+// Ricerca libera, "Filtra" (tipo, piano, periodo, giorno, fatica, km, con note), "Note" mostra/nasconde le note
+// (vista compatta). Toccando una voce si apre la seduta nel suo piano. "Esporta" scarica le sedute mostrate.
 import { state } from '../utils/state.js';
 import { $, esc, icon, toast, download } from '../utils/dom.js';
-import { diaryEntries, filterDiary, groupDiaryByMonth, diaryDay, typeTone, paceSec, formatPace, fatigueLabel, diaryToCsv, diaryFileName } from '../logic/planStats.js';
-import { formatDistance, formatDuration } from '../logic/csvPlan.js';
+import {
+  diaryEntries, filterDiary, groupDiaryByMonth, diaryDay, typeTone, paceSec, formatPace, fatigueLabel, diaryToCsv, diaryFileName,
+  emptyDiaryFilter, applyDiaryFilter, diaryTypes, diaryPlans, diaryFilterChips, removeDiaryFilter, FATIGUE_BANDS, PERIODS, WEEKDAYS,
+} from '../logic/planStats.js';
+import { formatDistance, formatDuration, parseDistance } from '../logic/csvPlan.js';
+import { openCustom } from '../ui/dialogs.js';
 
+const NOTES_KEY = 'run-tracker:diary-notes';
 let goHome = () => {}, openSession = () => {};
-let query = '', onlyNotes = false;
+let query = '', filter = emptyDiaryFilter();
+let showNotes = (() => { try { return localStorage.getItem(NOTES_KEY) !== '0'; } catch { return true; } })();
 
 export function initDiary(nav) {
   goHome = nav.goHome;
@@ -15,16 +22,23 @@ export function initDiary(nav) {
   view.addEventListener('click', (e) => {
     const b = e.target.closest('[data-act]');
     if (!b) return;
-    if (b.dataset.act === 'home') goHome();
-    if (b.dataset.act === 'notes') { onlyNotes = !onlyNotes; renderDiary(); }
-    if (b.dataset.act === 'clear') { query = ''; renderDiary(); $('#diary-q')?.focus(); }
-    if (b.dataset.act === 'export') exportCsv();
-    if (b.dataset.act === 'entry') openSession(b.dataset.plan, b.dataset.sid);
+    const act = b.dataset.act;
+    if (act === 'home') goHome();
+    if (act === 'notes') {
+      showNotes = !showNotes;
+      try { localStorage.setItem(NOTES_KEY, showNotes ? '1' : '0'); } catch { /* ok */ }
+      renderTools(); renderList();
+    }
+    if (act === 'filter') openFilter();
+    if (act === 'unfilter') { filter = removeDiaryFilter(filter, b.dataset.key); renderTools(); renderList(); }
+    if (act === 'clear') { query = ''; filter = emptyDiaryFilter(); renderDiary(); }
+    if (act === 'export') exportCsv();
+    if (act === 'entry') openSession(b.dataset.plan, b.dataset.sid);
   });
   view.addEventListener('input', (e) => {
     if (e.target.id !== 'diary-q') return;
     query = e.target.value;
-    renderList();
+    renderTools(); renderList();
   });
 }
 
@@ -40,21 +54,39 @@ export function renderDiary() {
       ${all.length ? `<button class="btn ghost diary-export" type="button" data-act="export" aria-label="Esporta il diario in .csv">${icon('download')}<span>Esporta</span></button>` : ''}
     </header>
     ${all.length ? `
-    <div class="diary-tools">
-      <label class="diary-search">${icon('search')}
-        <input id="diary-q" type="search" placeholder="Cerca nelle note, es. ginocchio" value="${esc(query)}" autocomplete="off" enterkeyhint="search" aria-label="Cerca nel diario">
-      </label>
-      <button class="chip${onlyNotes ? ' on' : ''}" type="button" data-act="notes" aria-pressed="${onlyNotes}">Con note</button>
-    </div>` : ''}
+    <label class="diary-search">${icon('search')}
+      <input id="diary-q" type="search" placeholder="Cerca, es. ginocchio" value="${esc(query)}" autocomplete="off" enterkeyhint="search" aria-label="Cerca nel diario">
+    </label>
+    <div id="diary-tools"></div>` : ''}
     <div id="diary-list"></div>`;
+  renderTools();
   renderList();
 }
 
-/** Le sedute mostrate ora (rispettano ricerca e "Con note"). */
+/** Sedute mostrate ora: ricerca + filtri. */
 function shown() {
-  let list = filterDiary(diaryEntries(state.plans), query);
-  if (onlyNotes) list = list.filter(e => e.notes.trim());
-  return list;
+  return applyDiaryFilter(filterDiary(diaryEntries(state.plans), query), filter);
+}
+
+/** Riga Filtra / Note / conteggio + filtri attivi rimovibili (non tocca il campo di ricerca, che resta a fuoco). */
+function renderTools() {
+  const box = $('#diary-tools');
+  if (!box) return;
+  const all = diaryEntries(state.plans);
+  const chips = diaryFilterChips(filter, all);
+  const n = shown().length;
+  box.innerHTML = `
+    <div class="diary-tools">
+      <button class="chip diary-chip${chips.length ? ' on' : ''}" type="button" data-act="filter" aria-haspopup="dialog">
+        ${icon('filter')} Filtra${chips.length ? ` <span class="badge">${chips.length}</span>` : ''}</button>
+      <button class="chip diary-chip${showNotes ? ' on' : ''}" type="button" data-act="notes" aria-pressed="${showNotes}"
+        title="${showNotes ? 'Nascondi le note' : 'Mostra le note'}">${icon('note')} Note</button>
+      <span class="diary-found mute" aria-live="polite">${n === all.length ? '' : `${n} di ${all.length}`}</span>
+    </div>
+    ${chips.length ? `<div class="diary-active" aria-label="Filtri attivi">
+      ${chips.map(c => `<button class="f-chip" type="button" data-act="unfilter" data-key="${esc(c.key)}" aria-label="Togli il filtro ${esc(c.label)}">${esc(c.label)} ${icon('x')}</button>`).join('')}
+      <button class="link-btn f-clear" type="button" data-act="clear">Azzera</button>
+    </div>` : ''}`;
 }
 
 function exportCsv() {
@@ -62,7 +94,7 @@ function exportCsv() {
   if (!list.length) { toast('Nessuna seduta da esportare', 'error'); return; }
   download(diaryFileName(), diaryToCsv(list));
   const filtered = list.length < diaryEntries(state.plans).length;
-  toast(`Diario esportato: ${list.length} ${list.length === 1 ? 'seduta' : 'sedute'}${filtered ? ' (quelle trovate)' : ''}`, 'ok');
+  toast(`Diario esportato: ${list.length} ${list.length === 1 ? 'seduta' : 'sedute'}${filtered ? ' (quelle filtrate)' : ''}`, 'ok');
 }
 
 function renderList() {
@@ -78,15 +110,15 @@ function renderList() {
   const list = shown();
   if (!list.length) {
     box.innerHTML = `<div class="empty-state"><p><strong>Nessuna seduta trovata.</strong></p>
-      ${query ? `<p><button class="link-btn" type="button" data-act="clear">Cancella la ricerca</button></p>` : ''}</div>`;
+      <p><button class="link-btn" type="button" data-act="clear">Azzera ricerca e filtri</button></p></div>`;
     return;
   }
-  box.innerHTML = `${query || onlyNotes ? `<p class="mute diary-found">${list.length} ${list.length === 1 ? 'seduta' : 'sedute'}</p>` : ''}
-    ${groupDiaryByMonth(list).map(g => `
+  box.classList.toggle('compact', !showNotes);
+  box.innerHTML = groupDiaryByMonth(list).map(g => `
       <section class="diary-month">
         <h2 class="diary-month-title">${esc(g.label)}</h2>
         <ol class="diary-entries">${g.items.map(entryHtml).join('')}</ol>
-      </section>`).join('')}`;
+      </section>`).join('');
 }
 
 function entryHtml(e) {
@@ -97,17 +129,109 @@ function entryHtml(e) {
   const pc = paceSec(e.distance, e.duration);
   if (pc != null) meta.push(`${formatPace(pc)} /km`);
   if (e.fatigue != null) meta.push(`${icon('flame')} ${e.fatigue}/10 · ${fatigueLabel(e.fatigue)}`);
+  const hasNote = !!e.notes;
   return `
     <li class="d-entry tone-${typeTone(e.type)}">
       <button class="d-link" type="button" data-act="entry" data-plan="${esc(e.planId)}" data-sid="${esc(e.sid)}">
         <span class="d-date">${day ? `<span class="d-wd">${day.wd}</span><strong>${day.d}</strong>` : '<span class="d-wd">—</span>'}</span>
         <span class="d-body">
-          <span class="d-top"><strong>${esc(e.type || e.day || 'Seduta')}</strong></span>
+          <span class="d-top"><strong>${esc(e.type || e.day || 'Seduta')}</strong>${hasNote && !showNotes ? `<span class="d-has-note" title="Ha una nota">${icon('note')}<span class="sr-only">ha una nota</span></span>` : ''}</span>
           <span class="d-plan">${esc(e.planTitle)} · Sett. ${esc(e.week)}${e.day ? ' · ' + esc(e.day) : ''}</span>
           ${meta.length ? `<span class="d-meta">${meta.map(m => `<span class="nowrap">${m.includes('<svg') ? m : esc(m)}</span>`).join('<span class="dot">·</span>')}</span>` : ''}
-          ${e.notes ? `<span class="d-notes">${esc(e.notes)}</span>` : ''}
+          ${hasNote && showNotes ? `<span class="d-notes">${esc(e.notes)}</span>` : ''}
         </span>
         ${icon('chevron', 'd-go')}
       </button>
     </li>`;
+}
+
+// ── foglio "Filtra" ────────────────────────────────────────────
+
+function openFilter() {
+  const base = filterDiary(diaryEntries(state.plans), query);
+  const all = diaryEntries(state.plans);
+  const types = diaryTypes(all), plans = diaryPlans(all);
+  let d = structuredClone(filter);
+  const chip = (group, value, label, on) =>
+    `<button class="chip${on ? ' on' : ''}" type="button" data-g="${group}" data-v="${esc(value)}" aria-pressed="${on}">${label}</button>`;
+  const kmVal = (n) => (n == null ? '' : String(n).replace('.', ','));
+  const okLabel = (n) => (n ? `Mostra ${n} ${n === 1 ? 'seduta' : 'sedute'}` : 'Nessuna seduta');
+
+  return openCustom((body, done) => {
+    const draw = () => {
+      const n = applyDiaryFilter(base, d).length;
+      body.innerHTML = `
+        <h2 class="sheet-title">Filtra il diario</h2>
+        <div class="f-sheet">
+          <fieldset class="field"><legend class="field-label">Tipo di seduta</legend>
+            <div class="f-chips">${types.map(t => chip('types', t.type, `${esc(t.type)} <span class="f-n">${t.count}</span>`, d.types.includes(t.type))).join('')}</div>
+          </fieldset>
+          ${plans.length > 1 ? `<fieldset class="field"><legend class="field-label">Piano</legend>
+            <div class="f-chips">${plans.map(p => chip('plans', p.id, `${esc(p.title)} <span class="f-n">${p.count}</span>`, d.plans.includes(p.id))).join('')}</div>
+          </fieldset>` : ''}
+          <fieldset class="field"><legend class="field-label">Data dell'attività</legend>
+            <div class="f-chips">${PERIODS.map(p => chip('period', p.id, esc(p.label), d.period === p.id)).join('')}</div>
+            ${d.period === 'custom' ? `<div class="field-row f-dates">
+              <label class="field"><span class="field-label f-sub">Dal</span><input type="date" data-in="from" value="${esc(d.from)}"></label>
+              <label class="field"><span class="field-label f-sub">Al</span><input type="date" data-in="to" value="${esc(d.to)}"></label>
+            </div>` : ''}
+          </fieldset>
+          <fieldset class="field"><legend class="field-label">Giorno della settimana</legend>
+            <div class="f-chips f-week">${WEEKDAYS.map(w => chip('weekdays', w, w[0].toUpperCase() + w.slice(1), d.weekdays.includes(w))).join('')}</div>
+          </fieldset>
+          <fieldset class="field"><legend class="field-label">Fatica</legend>
+            <div class="f-chips">${FATIGUE_BANDS.map(b => chip('fatigue', b.id, `${esc(b.label)} <span class="f-n">${b.range.join('-')}</span>`, d.fatigue.includes(b.id))).join('')}</div>
+          </fieldset>
+          <fieldset class="field"><legend class="field-label">Distanza (km)</legend>
+            <div class="field-row">
+              <label class="field"><span class="field-label f-sub">Da</span><input inputmode="decimal" data-in="kmMin" placeholder="es. 3" value="${kmVal(d.kmMin)}"></label>
+              <label class="field"><span class="field-label f-sub">A</span><input inputmode="decimal" data-in="kmMax" placeholder="es. 10" value="${kmVal(d.kmMax)}"></label>
+            </div>
+          </fieldset>
+          <label class="check-line"><input type="checkbox" data-in="onlyNotes"${d.onlyNotes ? ' checked' : ''}> Solo sedute con note</label>
+        </div>
+        <div class="sheet-actions f-actions">
+          <button class="btn ghost" type="button" data-x="reset">Azzera</button>
+          <button class="btn primary" type="button" data-x="ok"${n ? '' : ' disabled'}>${okLabel(n)}</button>
+        </div>`;
+    };
+    const refreshCount = () => {
+      const n = applyDiaryFilter(base, d).length;
+      const ok = body.querySelector('[data-x="ok"]');
+      ok.disabled = !n;
+      ok.textContent = okLabel(n);
+    };
+    body.addEventListener('click', (e) => {
+      const c = e.target.closest('[data-g]');
+      if (c) {
+        const { g, v } = c.dataset;
+        if (g === 'period') { d.period = v; if (v !== 'custom') { d.from = ''; d.to = ''; } }
+        else d[g] = d[g].includes(v) ? d[g].filter(x => x !== v) : [...d[g], v];
+        if (g === 'period') { draw(); body.querySelector(`[data-g="period"][data-v="${CSS.escape(v)}"]`)?.focus({ preventScroll: true }); return; }
+        c.classList.toggle('on', d[g].includes(v));
+        c.setAttribute('aria-pressed', d[g].includes(v));
+        refreshCount();
+        return;
+      }
+      const x = e.target.closest('[data-x]');
+      if (x?.dataset.x === 'reset') { d = emptyDiaryFilter(); draw(); }
+      if (x?.dataset.x === 'ok') done(d);
+    });
+    body.addEventListener('input', (e) => {
+      const k = e.target.dataset.in;
+      if (!k) return;
+      if (k === 'onlyNotes') d.onlyNotes = e.target.checked;
+      else if (k === 'from' || k === 'to') d[k] = e.target.value;
+      else { const v = parseDistance(e.target.value); d[k] = Number.isFinite(v) ? v : null; }
+      refreshCount();
+    });
+    draw();
+  }).then((res) => {
+    if (!res || typeof res !== 'object') return;
+    if (res.kmMin != null && res.kmMax != null && res.kmMin > res.kmMax) [res.kmMin, res.kmMax] = [res.kmMax, res.kmMin];
+    if (res.period === 'custom' && res.from && res.to && res.from > res.to) [res.from, res.to] = [res.to, res.from];
+    if (res.period === 'custom' && !res.from && !res.to) res.period = 'all';
+    filter = res;
+    renderTools(); renderList();
+  });
 }

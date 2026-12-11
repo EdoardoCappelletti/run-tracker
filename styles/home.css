@@ -197,12 +197,33 @@ button.next-up-open:hover { color: var(--c-accent); }
 
 /* diario */
 .diary-title .count { font: 600 1rem var(--f-body); color: var(--c-mute); vertical-align: middle; }
-.diary-tools { display: flex; gap: 8px; align-items: center; margin-bottom: 14px; }
-.diary-search { flex: 1; position: relative; display: flex; align-items: center; }
+.diary-tools { display: flex; gap: 8px; align-items: center; margin: 10px 0 12px; flex-wrap: wrap; }
+.diary-search { position: relative; display: flex; align-items: center; }
 .diary-search .ic { position: absolute; left: 12px; width: 18px; height: 18px; color: var(--c-mute); pointer-events: none; }
 .diary-search input { width: 100%; padding-left: 38px; font-size: 16px; min-height: 46px; }
-.diary-tools .chip { flex: none; min-height: 46px; }
-.diary-found { margin: -4px 0 8px; font-size: .9rem; }
+.diary-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 42px; font-weight: 600; }
+.diary-chip .ic { width: 17px; height: 17px; }
+.diary-chip .badge { min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; background: var(--c-accent); color: #fff; font-size: .75rem; font-weight: 700; display: inline-grid; place-items: center; }
+.diary-active { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: -4px 0 14px; }
+.f-chip { display: inline-flex; align-items: center; gap: 4px; min-height: 34px; padding: 0 8px 0 12px; border-radius: 999px; border: 1px solid var(--c-accent); background: color-mix(in srgb, var(--c-accent) 12%, var(--c-surface)); color: var(--c-text); font: 600 .85rem var(--f-body); cursor: pointer; }
+.f-chip .ic { width: 14px; height: 14px; color: var(--c-mute); }
+.f-chip:hover .ic { color: var(--c-text); }
+.f-clear { min-height: 34px; font-size: .88rem; }
+/* vista compatta (note nascoste) */
+.compact .d-link { padding-top: 9px; padding-bottom: 9px; }
+.compact .d-date strong { font-size: 1.35rem; }
+.d-has-note { display: inline-flex; margin-left: 6px; color: var(--c-mute); vertical-align: -2px; }
+.d-has-note .ic { width: 15px; height: 15px; }
+/* foglio Filtra */
+.f-sheet { display: flex; flex-direction: column; gap: 16px; }
+.f-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.f-chips .chip { min-height: 38px; }
+.f-n { opacity: .6; font-size: .8em; margin-left: 2px; }
+.f-week .chip { min-width: 44px; padding: 0 8px; }
+.f-dates { margin-top: 10px; }
+.f-sub { text-transform: none; letter-spacing: 0; font-weight: 500; }
+.f-actions { position: sticky; bottom: -1px; background: var(--c-surface); padding: 10px 0 4px; margin-top: 12px; }
+.diary-found { margin-left: auto; font-size: .9rem; }
 .diary-month { margin-bottom: 18px; }
 .diary-month-title { font-size: 1.15rem; text-transform: uppercase; color: var(--c-mute); margin: 0 0 8px; }
 .diary-entries { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }

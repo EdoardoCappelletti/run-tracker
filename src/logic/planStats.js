@@ -416,3 +416,101 @@ export function diaryFileName(now = new Date()) {
   const p = (n) => String(n).padStart(2, '0');
   return `diario-${now.getFullYear()}-${p(now.getMonth() + 1)}-${p(now.getDate())}.csv`;
 }
+
+// ── filtri del diario ───────────────────────────────────────────
+
+export const FATIGUE_BANDS = [
+  { id: 'easy', label: 'Facile', range: [1, 3] },
+  { id: 'mid', label: 'Moderata', range: [4, 6] },
+  { id: 'hard', label: 'Dura', range: [7, 8] },
+  { id: 'max', label: 'Al limite', range: [9, 10] },
+];
+export const PERIODS = [
+  { id: 'all', label: 'Sempre' },
+  { id: '30', label: 'Ultimi 30 giorni' },
+  { id: '90', label: 'Ultimi 3 mesi' },
+  { id: 'year', label: "Quest'anno" },
+  { id: 'custom', label: 'Scegli le date' },
+];
+export const WEEKDAYS = ['lun', 'mar', 'mer', 'gio', 'ven', 'sab', 'dom'];
+
+export const emptyDiaryFilter = () => ({ types: [], plans: [], fatigue: [], weekdays: [], period: 'all', from: '', to: '', kmMin: null, kmMax: null, onlyNotes: false });
+
+/** Tipi di seduta presenti nel diario, per numero di sedute (poi alfabetico). */
+export function diaryTypes(entries) {
+  const n = new Map();
+  for (const e of entries) if (e.type) n.set(e.type, (n.get(e.type) || 0) + 1);
+  return [...n].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'it')).map(([type, count]) => ({ type, count }));
+}
+
+/** Piani presenti nel diario (id, titolo, sedute), nell'ordine del diario. */
+export function diaryPlans(entries) {
+  const m = new Map();
+  for (const e of entries) { const p = m.get(e.planId) || { id: e.planId, title: e.planTitle, count: 0 }; p.count++; m.set(e.planId, p); }
+  return [...m.values()];
+}
+
+/** Intervallo di date [from, to] (ISO, '' = aperto) del periodo scelto. */
+export function periodRange(f, today = todayIso()) {
+  const back = (days) => { const d = new Date(today + 'T12:00:00'); d.setDate(d.getDate() - days); return todayIso(d); };
+  if (f.period === '30') return [back(29), ''];
+  if (f.period === '90') return [back(89), ''];
+  if (f.period === 'year') return [today.slice(0, 4) + '-01-01', ''];
+  if (f.period === 'custom') return [f.from || '', f.to || ''];
+  return ['', ''];
+}
+
+const weekdayOf = (iso) => { const d = new Date(iso + 'T12:00:00'); return WEEKDAYS[(d.getDay() + 6) % 7]; };
+
+/** Applica i filtri (tutti in AND; dentro lo stesso gruppo in OR). Le sedute senza data escono se si filtra per data o giorno. */
+export function applyDiaryFilter(entries, f, today = todayIso()) {
+  if (!f) return entries;
+  const [from, to] = periodRange(f, today);
+  const bands = FATIGUE_BANDS.filter(b => f.fatigue.includes(b.id));
+  return entries.filter(e => {
+    if (f.types.length && !f.types.includes(e.type)) return false;
+    if (f.plans.length && !f.plans.includes(e.planId)) return false;
+    if (bands.length && !(e.fatigue != null && bands.some(b => e.fatigue >= b.range[0] && e.fatigue <= b.range[1]))) return false;
+    if ((from || to || f.weekdays.length) && !e.date) return false;
+    if (from && e.date < from) return false;
+    if (to && e.date > to) return false;
+    if (f.weekdays.length && !f.weekdays.includes(weekdayOf(e.date))) return false;
+    if (f.kmMin != null && !(e.distance != null && e.distance >= f.kmMin)) return false;
+    if (f.kmMax != null && !(e.distance != null && e.distance <= f.kmMax)) return false;
+    if (f.onlyNotes && !String(e.notes || '').trim()) return false;
+    return true;
+  });
+}
+
+/** Etichette dei filtri attivi (per i "chip" rimovibili): [{key, label}]. key = gruppo:valore. */
+export function diaryFilterChips(f, entries = []) {
+  const out = [];
+  const plans = new Map(diaryPlans(entries).map(p => [p.id, p.title]));
+  for (const t of f.types) out.push({ key: 'types:' + t, label: t });
+  for (const p of f.plans) out.push({ key: 'plans:' + p, label: plans.get(p) || 'Piano' });
+  for (const b of FATIGUE_BANDS) if (f.fatigue.includes(b.id)) out.push({ key: 'fatigue:' + b.id, label: `Fatica ${b.label.toLowerCase()} (${b.range.join('-')})` });
+  if (f.period !== 'all') {
+    const dIt = (iso) => iso ? iso.slice(8, 10) + '/' + iso.slice(5, 7) + '/' + iso.slice(2, 4) : '';
+    const label = f.period === 'custom'
+      ? (f.from && f.to ? `${dIt(f.from)} – ${dIt(f.to)}` : f.from ? `Dal ${dIt(f.from)}` : f.to ? `Fino al ${dIt(f.to)}` : '')
+      : PERIODS.find(p => p.id === f.period)?.label;
+    if (label) out.push({ key: 'period:', label });
+  }
+  if (f.weekdays.length) out.push({ key: 'weekdays:', label: WEEKDAYS.filter(w => f.weekdays.includes(w)).map(w => w[0].toUpperCase() + w.slice(1)).join(', ') });
+  const km = (n) => String(n).replace('.', ',');
+  if (f.kmMin != null || f.kmMax != null) out.push({ key: 'km:', label: f.kmMin != null && f.kmMax != null ? `${km(f.kmMin)}–${km(f.kmMax)} km` : f.kmMin != null ? `Almeno ${km(f.kmMin)} km` : `Fino a ${km(f.kmMax)} km` });
+  if (f.onlyNotes) out.push({ key: 'onlyNotes:', label: 'Con note' });
+  return out;
+}
+
+/** Toglie un filtro dato il key di diaryFilterChips. */
+export function removeDiaryFilter(f, key) {
+  const [g, v] = [key.slice(0, key.indexOf(':')), key.slice(key.indexOf(':') + 1)];
+  const n = { ...f, types: [...f.types], plans: [...f.plans], fatigue: [...f.fatigue], weekdays: [...f.weekdays] };
+  if (['types', 'plans', 'fatigue'].includes(g)) n[g] = n[g].filter(x => x !== v);
+  if (g === 'period') Object.assign(n, { period: 'all', from: '', to: '' });
+  if (g === 'weekdays') n.weekdays = [];
+  if (g === 'km') Object.assign(n, { kmMin: null, kmMax: null });
+  if (g === 'onlyNotes') n.onlyNotes = false;
+  return n;
+}
