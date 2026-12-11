@@ -4,11 +4,11 @@
 // Nota: questi valori NON sono segreti (finiscono comunque nel browser); la protezione sono le regole
 // del database (database.rules.json), che fanno leggere/scrivere a ogni utente solo i propri piani.
 export const FIREBASE_CONFIG = {
-  apiKey:            "",
-  authDomain:        "",
-  databaseURL:       "",
-  projectId:         "",
-  storageBucket:     "",
-  messagingSenderId: "",
-  appId:             ""
+  apiKey:            "AIzaSyC1tMmtsJHd4vHT_ia9lXOmwvUH4JJHoRc",
+  authDomain:        "run-tracker-1464ef.firebaseapp.com",
+  databaseURL:       "https://run-tracker-1464ef-default-rtdb.europe-west1.firebasedatabase.app",
+  projectId:         "run-tracker-1464ef",
+  storageBucket:     "run-tracker-1464ef.firebasestorage.app",
+  messagingSenderId: "406100295415",
+  appId:             "1:406100295415:web:bafc5bff894a1526809df2"
 };
