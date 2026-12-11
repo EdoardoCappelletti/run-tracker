@@ -337,3 +337,17 @@ a.extra-add { text-decoration: none; }
 .shoe-pick .chip .ic { width: 16px; height: 16px; }
 .d-meta .ic { flex: none; }
 .empty-note { margin: 6px 0 12px; }
+
+/* riepilogo del mese (Diario) */
+.recap-card { margin: 4px 0 12px; padding: 12px 16px 6px; border-radius: var(--r); border: 1px solid color-mix(in srgb, var(--c-accent) 45%, var(--c-line)); background: color-mix(in srgb, var(--c-accent) 7%, var(--c-surface)); }
+.recap-card .card-head { margin-bottom: 6px; }
+.recap-card .year-label { color: var(--c-text); }
+.recap-card .icon-btn.small { width: 40px; height: 40px; margin: -8px -10px -8px 0; }
+.recap-cmp { margin: 8px 0 0; font-size: .92rem; font-weight: 700; }
+.recap-cmp.up { color: var(--c-ok, #2e7d32); }
+.recap-cmp.down { color: var(--c-mute); }
+.recap-best { margin: 6px 0 0; font-size: .9rem; color: var(--c-mute); line-height: 1.5; }
+.recap-best strong { color: var(--c-text); }
+.recap-cal { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; font-size: .9rem; }
+.recap-cal .ic { width: 16px; height: 16px; }
+.f-chips .chip .ic { width: 15px; height: 15px; vertical-align: -2px; }

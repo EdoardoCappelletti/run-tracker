@@ -202,3 +202,46 @@ export function nextPlanTitle(title) {
   const out = m ? `${m[1]}${Number(m[2]) + 1}${m[3]}` : `${t} – 2`;
   return clip(out, LIMITS.title);
 }
+
+// ── sposta un'attività a un altro giorno ─────────────────────────
+
+const dayIndex = (d) => {
+  const k = String(d ?? '').trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').slice(0, 3);
+  return ['lun', 'mar', 'mer', 'gio', 'ven', 'sab', 'dom'].indexOf(k);
+};
+
+/**
+ * Sposta l'attività `id` al giorno `day` (es. "Martedì") nella stessa settimana e la rimette in ordine
+ * tra le altre della settimana (prima di quella col primo giorno successivo). Riusa gli `order` della settimana.
+ * Ritorna { updates, back } (back = aggiornamenti per "Annulla"); updates vuoto se non cambia nulla.
+ */
+export function moveToDayUpdates(plan, id, day) {
+  const s = plan?.sessions?.[id];
+  if (!s || !day) return { updates: {}, back: {} };
+  const week = s.week ?? 1;
+  const same = sortedList(plan.sessions).filter(x => (x.week ?? 1) === week);
+  const orders = same.map(x => x.order ?? 0).sort((a, b) => a - b);
+  const rest = same.filter(x => x.id !== id);
+  const di = dayIndex(day);
+  let at = rest.length;
+  if (di >= 0) {
+    const j = rest.findIndex(x => dayIndex(x.day) > di);
+    if (j >= 0) at = j;
+    else {   // nessuno dopo: subito dopo l'ultimo con un giorno riconosciuto ≤ di (gli altri restano dove sono)
+      let k = -1; rest.forEach((x, i) => { if (dayIndex(x.day) >= 0) k = i; });
+      at = k + 1;
+    }
+  }
+  const list = [...rest.slice(0, at), { ...s, id }, ...rest.slice(at)];
+  const updates = {}, back = {};
+  if ((s.day || '') !== day) { updates[`sessions/${id}/day`] = day; back[`sessions/${id}/day`] = s.day ?? null; }
+  list.forEach((x, i) => {
+    const o = orders[i];
+    if ((x.order ?? 0) !== o) { updates[`sessions/${x.id}/order`] = o; back[`sessions/${x.id}/order`] = x.order ?? 0; }
+  });
+  // order uguali (dati vecchi): se l'ordine non basta a separarli, li distanzio
+  if (new Set(orders).size !== orders.length) {
+    list.forEach((x, i) => { updates[`sessions/${x.id}/order`] = orders[0] + i; back[`sessions/${x.id}/order`] = x.order ?? 0; });
+  }
+  return { updates, back };
+}

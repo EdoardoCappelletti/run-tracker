@@ -14,6 +14,7 @@ import { newPlanForm, newPlanChooser } from '../ui/planForms.js';
 import { emptyPlanRecord } from '../logic/planEdit.js';
 import { useTemplate, chooseRecommended } from '../ui/recommended.js';
 import { addExtraSession } from '../ui/extraSession.js';
+import { moveSessionDay } from '../ui/moveDay.js';
 import { shoesCard, manageShoes } from '../ui/shoes.js';
 import { isPermissionError } from '../data/FirebaseStore.js';
 import { authSheet, authMessage, isCancelled } from '../ui/authForms.js';
@@ -240,6 +241,7 @@ function nextUpCard(f) {
         </div>
         <div class="next-up-links">
           <a class="next-up-open" href="${href}">Apri piano ${icon('chevron')}</a>
+          <button class="next-up-open" type="button" data-act="home-move" data-plan="${esc(id)}" data-sid="${esc(next.id)}">Sposta</button>
           <button class="next-up-open" type="button" data-act="home-skip" data-plan="${esc(id)}" data-sid="${esc(next.id)}">Salta questa attività</button>
         </div>
       </section>`;
@@ -249,6 +251,8 @@ function nextUpCard(f) {
 async function onNextUp(e) {
   const tm = e.target.closest('[data-act="home-timer"]');
   if (tm) return openTimer(tm.dataset.plan, tm.dataset.sid);
+  const mv = e.target.closest('[data-act="home-move"]');
+  if (mv) return moveSessionDay(mv.dataset.plan, mv.dataset.sid);
   const sk = e.target.closest('[data-act="home-skip"]');
   if (sk) {
     const planId = sk.dataset.plan;

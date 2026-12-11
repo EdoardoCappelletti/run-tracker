@@ -5,8 +5,8 @@
 <script type="module">
 import { emptyPlanRecord, duplicatePlanRecord, sanitizeSession, sanitizeInfo, sanitizeExercise, addSessionUpdates, editSessionUpdates,
   deleteSessionUpdates, moveSessionUpdates, duplicateWeekUpdates, deleteWeekUpdates, nextWeekNumber, weekNumbers, typeSuggestions,
-  addItemUpdates, editItemUpdates, deleteItemUpdates, newId, repeatWeekUpdates, nextPlanTitle } from '../src/logic/planEdit.js';
-import { groupByWeek, progress, nextSession, toggleDoneUpdates, undoUpdates, fatigueLabel, FATIGUE_SCALE, focusPlan, weekStrip, dayShort, skipUpdates, isClosed, resetUpdates, yearTotals, diaryEntries, filterDiary, groupDiaryByMonth, diaryDay, diaryToCsv, diaryFileName, applyDiaryFilter, emptyDiaryFilter, diaryTypes, diaryPlans, diaryFilterChips, removeDiaryFilter, periodRange, pinnedPlanId, pinUpdates, isExtraPlan, extraPlanId, extraSession, extraPlanRecord, dayName, personalRecords, yearTotals as yt2, sortDiary, DIARY_SORTS, isHiddenPlan, settingsPlanId, monthGrid, entriesByDay, monthTotals, shiftMonth, monthLabel, shoesList, shoeForSession, shoeAlerts, shoeUpdates, settingsWrite } from '../src/logic/planStats.js';
+  addItemUpdates, editItemUpdates, deleteItemUpdates, newId, repeatWeekUpdates, nextPlanTitle, moveToDayUpdates } from '../src/logic/planEdit.js';
+import { groupByWeek, progress, nextSession, toggleDoneUpdates, undoUpdates, fatigueLabel, FATIGUE_SCALE, focusPlan, weekStrip, dayShort, skipUpdates, isClosed, resetUpdates, yearTotals, diaryEntries, filterDiary, groupDiaryByMonth, diaryDay, diaryToCsv, diaryFileName, applyDiaryFilter, emptyDiaryFilter, diaryTypes, diaryPlans, diaryFilterChips, removeDiaryFilter, periodRange, pinnedPlanId, pinUpdates, isExtraPlan, extraPlanId, extraSession, extraPlanRecord, dayName, personalRecords, yearTotals as yt2, sortDiary, DIARY_SORTS, isHiddenPlan, settingsPlanId, monthGrid, entriesByDay, monthTotals, shiftMonth, monthLabel, shoesList, shoeForSession, shoeAlerts, shoeUpdates, settingsWrite, diaryShoes, monthRecap } from '../src/logic/planStats.js';
 import { parsePlan, planToRecord, planToCsv, sortedList } from '../src/logic/csvPlan.js';
 import { applyPathUpdates } from '../src/data/LocalStore.js';
 
@@ -348,6 +348,51 @@ t('calendario del diario', () => {
   same(monthTotals(e, '2026-12'), { sessions: 2, km: 4.5, min: 48, days: 1 });
   same([shiftMonth('2026-12', 1), shiftMonth('2026-01', -1), shiftMonth('2026-05', 0)], ['2027-01', '2025-12', '2026-05']);
   same(monthLabel('2026-12'), 'Dicembre 2026');
+});
+t('sposta a un altro giorno', () => {
+  const plan = { sessions: {
+    a: { order: 0, week: 1, day: 'Lunedì', type: 'Corsa' }, b: { order: 1, week: 1, day: 'Mercoledì', type: 'Pesi' },
+    c: { order: 2, week: 1, day: 'Venerdì', type: 'Corsa' }, d: { order: 3, week: 2, day: 'Lunedì', type: 'Corsa' } } };
+  // lunedì → giovedì: va tra mercoledì e venerdì
+  let r = moveToDayUpdates(plan, 'a', 'Giovedì');
+  let p2 = applyPathUpdates(structuredClone(plan), r.updates);
+  same(sortedList(p2.sessions).filter(x => x.week === 1).map(x => x.id + ':' + x.day), ['b:Mercoledì', 'a:Giovedì', 'c:Venerdì']);
+  same(sortedList(applyPathUpdates(structuredClone(p2), r.back).sessions).map(x => x.id + ':' + x.day), ['a:Lunedì', 'b:Mercoledì', 'c:Venerdì', 'd:Lunedì'], 'annulla');
+  // venerdì → domenica: resta ultimo; lunedì → martedì: nessun cambio d'ordine
+  r = moveToDayUpdates(plan, 'c', 'Domenica');
+  same(r.updates, { 'sessions/c/day': 'Domenica' });
+  same(moveToDayUpdates(plan, 'a', 'Martedì').updates, { 'sessions/a/day': 'Martedì' });
+  // venerdì → lunedì (stesso giorno di un'altra): va prima di mercoledì; la settimana 2 non si tocca
+  p2 = applyPathUpdates(structuredClone(plan), moveToDayUpdates(plan, 'c', 'Lunedì').updates);
+  same(sortedList(p2.sessions).map(x => x.id), ['a', 'c', 'b', 'd']);
+  same(moveToDayUpdates(plan, 'a', 'Lunedì').updates, {});
+  same(moveToDayUpdates(plan, 'zz', 'Lunedì').updates, {});
+});
+t('filtro scarpe nel diario', () => {
+  const e = [{ shoe: 'a', shoeName: 'Pegasus' }, { shoe: 'b', shoeName: 'Trail' }, { shoe: 'a', shoeName: 'Pegasus' }, { shoe: '' }];
+  same(diaryShoes(e), [{ id: 'a', name: 'Pegasus', count: 2 }, { id: 'b', name: 'Trail', count: 1 }]);
+  const f = { ...emptyDiaryFilter(), shoes: ['b'] };
+  same(applyDiaryFilter(e, f).length, 1);
+  same(applyDiaryFilter(e, { ...emptyDiaryFilter(), shoes: [] }).length, 4);
+  const old = emptyDiaryFilter(); delete old.shoes;   // filtro senza il campo (vecchio stato): nessun errore
+  same(applyDiaryFilter(e, old).length, 4);
+  same(diaryFilterChips(f, e), [{ key: 'shoes:b', label: '👟 Trail' }]);
+  same(removeDiaryFilter(f, 'shoes:b').shoes, []);
+});
+t('riepilogo del mese', () => {
+  const e = [
+    { date: '2026-11-03', type: 'Corsa', distance: 5, duration: 30 },
+    { date: '2026-11-20', type: 'Corsa', distance: 8, duration: 50 },
+    { date: '2026-11-20', type: 'Pesi', duration: 60 },
+    { date: '2026-10-10', type: 'Corsa', distance: 10, duration: 60 },
+    { date: '2026-12-02', type: 'Corsa', distance: 4, duration: 25 },
+  ];
+  const r = monthRecap(e, '2026-12-03');
+  same([r.ym, r.label, r.sessions, r.km, r.min, r.days, r.prevLabel, r.compare], ['2026-11', 'Novembre 2026', 3, 13, 140, 2, 'Ottobre 2026', { what: 'km', pct: 30 }]);
+  same([r.longestRun.distance, r.longestTime.type], [8, 'Pesi']);
+  same(monthRecap(e, '2026-11-02').compare, null, 'settembre vuoto');
+  same(monthRecap(e, '2026-09-05'), null);
+  same(monthRecap([{ date: '2026-12-30', type: 'Pesi' }], '2027-01-01').compare, null);
 });
 t('scarpe', () => {
   same(settingsWrite({}, { 'shoes/a/name': 'Pegasus', 'shoes/a/limit': 700, 'shoes/a/startKm': null, defaultShoe: 'a' }),

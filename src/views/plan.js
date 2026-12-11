@@ -10,6 +10,7 @@ import { askConfirm, askText, openCustom } from '../ui/dialogs.js';
 import { completeSession, skipSession } from '../ui/doneFlow.js';
 import { createNextPlan } from '../ui/nextPlan.js';
 import { openTimer } from '../ui/timer.js';
+import { moveSessionDay } from '../ui/moveDay.js';
 import { sharePlan } from '../ui/sharePlan.js';
 import { chooseRecommended } from '../ui/recommended.js';
 import {
@@ -156,7 +157,8 @@ function renderSummary(p) {
         <span class="next-label">Prossima attività · Sett. ${esc(next.week)} · ${esc(next.day)}</span>
         <strong>${esc(next.type || next.day || 'Attività')}</strong>
         <span>${next.workout ? esc(next.workout) : '<em class="mute">Allenamento da definire</em>'}</span>
-        <button class="link-btn skip-link" type="button" data-act="skip" data-sid="${esc(next.id)}">Salta questa attività</button>
+        <span class="next-links"><button class="link-btn skip-link" type="button" data-act="move" data-sid="${esc(next.id)}">Sposta</button>
+        <button class="link-btn skip-link" type="button" data-act="skip" data-sid="${esc(next.id)}">Salta questa attività</button></span>
       </div>
       <div class="next-btns">
         <button class="btn primary" data-act="timer" data-sid="${esc(next.id)}">${icon('play')} Avvia</button>
@@ -296,7 +298,8 @@ function editor(s) {
           : s.skipped
             ? `<button class="btn ghost" type="button" data-act="skip" data-sid="${esc(s.id)}">Non saltare</button>
                <button class="btn primary" type="button" data-act="done-close" data-sid="${esc(s.id)}">${icon('check')} Fatta</button>`
-            : `<button class="btn ghost" type="button" data-act="timer" data-sid="${esc(s.id)}">${icon('play')} Timer</button>
+            : `<button class="btn ghost" type="button" data-act="move" data-sid="${esc(s.id)}">${icon('calendar')} Sposta</button>
+               <button class="btn ghost" type="button" data-act="timer" data-sid="${esc(s.id)}">${icon('play')} Timer</button>
                <button class="btn ghost" type="button" data-act="skip" data-sid="${esc(s.id)}">${icon('skip')} Salta</button>
                <button class="btn primary" type="button" data-act="done-close" data-sid="${esc(s.id)}">${icon('check')} Fatta</button>`}
       </div>
@@ -536,6 +539,10 @@ async function onClick(e) {
       renderPlan();
       return;
     }
+    case 'move':
+      saveNotes.flush();
+      moveSessionDay(state.route.planId, sid);
+      return;
     case 'timer':
       saveNotes.flush();
       openTimer(state.route.planId, sid);

@@ -9,7 +9,7 @@ import {
   emptyDiaryFilter, applyDiaryFilter, diaryTypes, diaryPlans, diaryFilterChips, removeDiaryFilter, FATIGUE_BANDS, PERIODS, WEEKDAYS,
 } from '../logic/planStats.js';
 import { formatDistance, formatDuration, parseDistance } from '../logic/csvPlan.js';
-import { yearTotals } from '../logic/planStats.js';
+import { yearTotals, monthRecap, diaryShoes } from '../logic/planStats.js';
 import { openCustom } from '../ui/dialogs.js';
 import { addExtraSession, editExtraSession } from '../ui/extraSession.js';
 
@@ -42,6 +42,8 @@ export function initDiary(nav) {
     if (act === 'day') { selDay = selDay === b.dataset.day ? null : b.dataset.day; refresh(); }
     if (act === 'unday') { selDay = null; refresh(); }
     if (act === 'export') exportCsv();
+    if (act === 'recap-close') { try { localStorage.setItem(RECAP_KEY, b.dataset.ym); } catch { /* ok */ } $('#diary-recap')?.remove(); }
+    if (act === 'recap-cal') { calMonth = b.dataset.ym; selDay = null; refresh(); $('#diary-cal')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
     if (act === 'add') addExtraSession();
     if (act === 'entry') { if (b.dataset.extra) editExtraSession(b.dataset.plan, b.dataset.sid); else openSession(b.dataset.plan, b.dataset.sid); }
   });
@@ -68,6 +70,42 @@ function yearCard(t) {
       </section>`;
 }
 
+const RECAP_KEY = 'run-tracker:recap-closed';
+
+/** Riepilogo del mese appena finito: solo nei primi 7 giorni del mese, finché non lo chiudi. */
+function recapCard(entries, today = todayIso()) {
+  if (+today.slice(8, 10) > 7) return '';
+  const r = monthRecap(entries, today);
+  if (!r) return '';
+  try { if (localStorage.getItem(RECAP_KEY) === r.ym) return ''; } catch { /* ok */ }
+  const hours = (m) => (m >= 600 ? `${Math.round(m / 60)} h` : formatDuration(m));
+  const items = [
+    [r.sessions, 'attività'],
+    r.km ? [formatDistance(r.km), 'km'] : null,
+    r.min ? [hours(r.min), 'di allenamento'] : null,
+    [r.days, r.days === 1 ? 'giorno' : 'giorni'],
+  ].filter(Boolean);
+  const prev = r.prevLabel.split(' ')[0].toLowerCase();
+  const cmp = r.compare
+    ? `<p class="recap-cmp ${r.compare.pct >= 0 ? 'up' : 'down'}">${r.compare.pct >= 0 ? '▲' : '▼'} ${r.compare.pct > 0 ? '+' : ''}${r.compare.pct}% ${r.compare.what === 'km' ? 'km' : 'attività'} rispetto a ${esc(prev)}</p>` : '';
+  const dd = (iso) => { const p = dayParts(iso); return p ? `${p.wd} ${p.d}` : ''; };
+  const best = [
+    r.longestRun ? `Corsa più lunga: <strong>${formatDistance(r.longestRun.distance)} km</strong> (${dd(r.longestRun.date)})` : '',
+    r.longestTime ? `Attività più lunga: <strong>${formatDuration(r.longestTime.duration)}</strong> (${dd(r.longestTime.date)})` : '',
+  ].filter(Boolean);
+  return `
+    <section class="recap-card" id="diary-recap" aria-label="Riepilogo di ${esc(r.label)}">
+      <div class="card-head">
+        <span class="year-label">🏅 Il tuo ${esc(r.label.toLowerCase())}</span>
+        <button class="icon-btn small" type="button" data-act="recap-close" data-ym="${r.ym}" aria-label="Chiudi il riepilogo">${icon('x')}</button>
+      </div>
+      <div class="year-items">${items.map(([v, l]) => `<span class="year-item"><strong>${esc(v)}</strong> ${esc(l)}</span>`).join('')}</div>
+      ${cmp}
+      ${best.length ? `<p class="recap-best">${best.join('<br>')}</p>` : ''}
+      <button class="link-btn recap-cal" type="button" data-act="recap-cal" data-ym="${r.ym}">${icon('calendar')} Vedi nel calendario</button>
+    </section>`;
+}
+
 export function renderDiary() {
   const root = $('#diary-root');
   if (!root) return;
@@ -80,7 +118,7 @@ export function renderDiary() {
       <button class="btn ghost diary-export" type="button" data-act="add" aria-label="Aggiungi un’attività fuori piano" title="Aggiungi un’attività fuori piano">${icon('plus')}<span>Aggiungi</span></button>
       ${all.length ? `<button class="btn ghost diary-export diary-export-2" type="button" data-act="export" aria-label="Esporta il diario in .csv" title="Esporta .csv">${icon('download')}<span>Esporta</span></button>` : ''}
     </header>
-    ${all.length ? `${yearCard(yearTotals(state.plans))}
+    ${all.length ? `${recapCard(all)}${yearCard(yearTotals(state.plans))}
     <div id="diary-cal"></div>
     <label class="diary-search">${icon('search')}
       <input id="diary-q" type="search" placeholder="Cerca, es. ginocchio" value="${esc(query)}" autocomplete="off" enterkeyhint="search" aria-label="Cerca nel diario">
@@ -240,8 +278,9 @@ function entryHtml(e) {
 function openFilter() {
   const base = filterDiary(diaryEntries(state.plans), query);
   const all = diaryEntries(state.plans);
-  const types = diaryTypes(all), plans = diaryPlans(all);
+  const types = diaryTypes(all), plans = diaryPlans(all), shoes = diaryShoes(all);
   let d = structuredClone(filter);
+  if (!d.shoes) d.shoes = [];
   const chip = (group, value, label, on) =>
     `<button class="chip${on ? ' on' : ''}" type="button" data-g="${group}" data-v="${esc(value)}" aria-pressed="${on}">${label}</button>`;
   const kmVal = (n) => (n == null ? '' : String(n).replace('.', ','));
@@ -258,6 +297,9 @@ function openFilter() {
           </fieldset>
           ${plans.length > 1 ? `<fieldset class="field"><legend class="field-label">Piano</legend>
             <div class="f-chips">${plans.map(p => chip('plans', p.id, `${esc(p.title)} <span class="f-n">${p.count}</span>`, d.plans.includes(p.id))).join('')}</div>
+          </fieldset>` : ''}
+          ${shoes.length ? `<fieldset class="field"><legend class="field-label">Scarpe</legend>
+            <div class="f-chips">${shoes.map(x => chip('shoes', x.id, `${icon('shoe')} ${esc(x.name)} <span class="f-n">${x.count}</span>`, d.shoes.includes(x.id))).join('')}</div>
           </fieldset>` : ''}
           <fieldset class="field"><legend class="field-label">Data dell'attività</legend>
             <div class="f-chips">${PERIODS.map(p => chip('period', p.id, esc(p.label), d.period === p.id)).join('')}</div>

@@ -477,7 +477,14 @@ export const PERIODS = [
 ];
 export const WEEKDAYS = ['lun', 'mar', 'mer', 'gio', 'ven', 'sab', 'dom'];
 
-export const emptyDiaryFilter = () => ({ types: [], plans: [], fatigue: [], weekdays: [], period: 'all', from: '', to: '', kmMin: null, kmMax: null, onlyNotes: false });
+export const emptyDiaryFilter = () => ({ types: [], plans: [], fatigue: [], weekdays: [], shoes: [], period: 'all', from: '', to: '', kmMin: null, kmMax: null, onlyNotes: false });
+
+/** Scarpe usate nel diario (id, nome, attività), dalle più usate. */
+export function diaryShoes(entries) {
+  const m = new Map();
+  for (const e of entries) if (e.shoe) { const x = m.get(e.shoe) || { id: e.shoe, name: e.shoeName || 'Scarpe eliminate', count: 0 }; x.count++; m.set(e.shoe, x); }
+  return [...m.values()].sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, 'it'));
+}
 
 /** Tipi di attività presenti nel diario, per numero di attività (poi alfabetico). */
 export function diaryTypes(entries) {
@@ -513,6 +520,7 @@ export function applyDiaryFilter(entries, f, today = todayIso()) {
   return entries.filter(e => {
     if (f.types.length && !f.types.includes(e.type)) return false;
     if (f.plans.length && !f.plans.includes(e.planId)) return false;
+    if (f.shoes?.length && !f.shoes.includes(e.shoe)) return false;
     if (bands.length && !(e.fatigue != null && bands.some(b => e.fatigue >= b.range[0] && e.fatigue <= b.range[1]))) return false;
     if ((from || to || f.weekdays.length) && !e.date) return false;
     if (from && e.date < from) return false;
@@ -531,6 +539,8 @@ export function diaryFilterChips(f, entries = []) {
   const plans = new Map(diaryPlans(entries).map(p => [p.id, p.title]));
   for (const t of f.types) out.push({ key: 'types:' + t, label: t });
   for (const p of f.plans) out.push({ key: 'plans:' + p, label: plans.get(p) || 'Piano' });
+  const shoes = new Map(diaryShoes(entries).map(x => [x.id, x.name]));
+  for (const x of f.shoes || []) out.push({ key: 'shoes:' + x, label: '👟 ' + (shoes.get(x) || 'Scarpe') });
   for (const b of FATIGUE_BANDS) if (f.fatigue.includes(b.id)) out.push({ key: 'fatigue:' + b.id, label: `Fatica ${b.label.toLowerCase()} (${b.range.join('-')})` });
   if (f.period !== 'all') {
     const dIt = (iso) => iso ? iso.slice(8, 10) + '/' + iso.slice(5, 7) + '/' + iso.slice(2, 4) : '';
@@ -549,8 +559,8 @@ export function diaryFilterChips(f, entries = []) {
 /** Toglie un filtro dato il key di diaryFilterChips. */
 export function removeDiaryFilter(f, key) {
   const [g, v] = [key.slice(0, key.indexOf(':')), key.slice(key.indexOf(':') + 1)];
-  const n = { ...f, types: [...f.types], plans: [...f.plans], fatigue: [...f.fatigue], weekdays: [...f.weekdays] };
-  if (['types', 'plans', 'fatigue'].includes(g)) n[g] = n[g].filter(x => x !== v);
+  const n = { ...f, types: [...f.types], plans: [...f.plans], fatigue: [...f.fatigue], weekdays: [...f.weekdays], shoes: [...(f.shoes || [])] };
+  if (['types', 'plans', 'fatigue', 'shoes'].includes(g)) n[g] = n[g].filter(x => x !== v);
   if (g === 'period') Object.assign(n, { period: 'all', from: '', to: '' });
   if (g === 'weekdays') n.weekdays = [];
   if (g === 'km') Object.assign(n, { kmMin: null, kmMax: null });
@@ -682,6 +692,28 @@ export function shiftMonth(ym, n) {
   const [y, m] = ym.split('-').map(Number);
   const d = new Date(y, m - 1 + n, 1, 12);
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+}
+
+/**
+ * Riepilogo del mese appena finito (da mostrare nei primi giorni del mese): null se quel mese non ha attività.
+ * { ym, label, sessions, km, min, days, prevLabel, compare: { what: 'km'|'sessions', pct } | null,
+ *   longestRun: voce | null (corsa più lunga del mese), longestTime: voce | null }
+ */
+export function monthRecap(entries, today = todayIso()) {
+  const ym = shiftMonth(today.slice(0, 7), -1), prevYm = shiftMonth(ym, -1);
+  const t = monthTotals(entries, ym);
+  if (!t.sessions) return null;
+  const p = monthTotals(entries, prevYm);
+  let compare = null;
+  if (t.km > 0 && p.km > 0) compare = { what: 'km', pct: Math.round((t.km - p.km) / p.km * 100) };
+  else if (p.sessions > 0) compare = { what: 'sessions', pct: Math.round((t.sessions - p.sessions) / p.sessions * 100) };
+  let longestRun = null, longestTime = null;
+  for (const e of entries) {
+    if (!e.date || e.date.slice(0, 7) !== ym) continue;
+    if (e.distance > 0 && paceGroup(e.type) === 'run' && (!longestRun || e.distance > longestRun.distance)) longestRun = e;
+    if (e.duration > 0 && (!longestTime || e.duration > longestTime.duration)) longestTime = e;
+  }
+  return { ym, label: monthLabel(ym), ...t, prevLabel: monthLabel(prevYm), compare, longestRun, longestTime };
 }
 
 /** Etichetta "Dicembre 2026". */

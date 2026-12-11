@@ -12,10 +12,10 @@ Funziona dal browser e si installa sul telefono come un'app.
 | | |
 |---|---|
 | 📋 **Piani** | Scegli un piano consigliato, creane uno a mano o importa un file `.csv` |
-| ▶️ **Prossima attività** | In home trovi sempre cosa fare oggi: **Avvia** il timer guidato o segna **Fatta** |
+| ▶️ **Prossima attività** | In home trovi sempre cosa fare oggi: **Avvia** il timer guidato, segna **Fatta** o **Sposta** a un altro giorno |
 | ⏱️ **Timer guidato** | Ti accompagna fase per fase (corsa, camminata, recupero), solo a schermo |
 | 📝 **Com'è andata** | Fatica 1–10, km, durata, scarpe e note per ogni attività |
-| 📅 **Diario** | Totali dell'anno, calendario del mese e tutte le attività: cerca, filtra, ordina, esporta |
+| 📅 **Diario** | Riepilogo del mese, totali dell'anno, calendario e tutte le attività: cerca, filtra (anche per scarpe), ordina, esporta |
 | 📈 **Andamento** | Grafici di km, passo e fatica, record personali |
 | 👟 **Scarpe** | Km per ogni paio e avviso quando è ora di cambiarle |
 | 🔗 **Condivisione** | Manda un piano a un amico con un link (anche su WhatsApp) |
