@@ -145,3 +145,25 @@ button.next-up-open:hover { color: var(--c-accent); }
 .week-sum { margin: 8px 0 2px; font-size: .92rem; color: var(--c-mute); display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 6px; }
 .week-sum strong { color: var(--c-text); }
 .week-sum .dot { opacity: .6; }
+
+/* piani consigliati */
+.choice.featured { border-color: color-mix(in srgb, var(--c-accent) 45%, var(--c-line)); background: color-mix(in srgb, var(--c-accent) 7%, var(--c-surface)); }
+.tpl-lead { margin: -4px 0 6px; font-size: .92rem; }
+.tpl-level { font-size: .8rem; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: var(--c-mute); margin: 16px 0 8px; display: flex; align-items: center; gap: 8px; }
+.tpl-level::before { content: ''; width: 10px; height: 10px; border-radius: 50%; background: var(--lvl, var(--c-accent)); }
+.lvl-principiante { --lvl: var(--c-walk); } .lvl-intermedio { --lvl: var(--c-run); } .lvl-avanzato { --lvl: var(--c-accent); }
+.choice.tpl .choice-text strong { font-size: 1.05rem; }
+.tpl-meta { font-weight: 600; color: var(--c-text) !important; font-size: .84rem !important; }
+.tpl-tags { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
+.tpl-tag { padding: 3px 10px; border-radius: 999px; font-size: .82rem; font-weight: 600; background: var(--c-surface-2); border: 1px solid var(--c-line); }
+.tpl-tag[class*="lvl-"] { background: color-mix(in srgb, var(--lvl) 16%, var(--c-surface)); border-color: color-mix(in srgb, var(--lvl) 45%, transparent); }
+.tpl-who { display: flex; gap: 8px; align-items: flex-start; margin: 10px 0; padding: 10px 12px; border-radius: 12px; background: var(--c-surface-2); font-size: .92rem; }
+.tpl-who .ic { width: 18px; height: 18px; flex: none; margin-top: 1px; color: var(--c-accent); }
+.tpl-weeks { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.tpl-weeks > li { display: flex; flex-direction: column; gap: 4px; }
+.tpl-w { font-size: .78rem; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--c-mute); }
+.tpl-weeks ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 3px; font-size: .92rem; }
+.tpl-day { display: inline-block; min-width: 34px; font-weight: 700; }
+.tpl-more { margin-top: 10px; }
+.tpl-more summary { cursor: pointer; font-weight: 600; color: var(--c-accent); min-height: 40px; display: flex; align-items: center; }
+.tpl-actions .btn { flex: 1; justify-content: center; }

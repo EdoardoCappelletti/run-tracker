@@ -28,13 +28,13 @@ export function findDuration(text) {
 /** Tipo della fase per il colore: corsa / camminata (recupero) / altro. */
 export function phaseKind(label) {
   const l = String(label || '').toLowerCase();
-  if (/(cors|run|ripetut|allungo|progressiv)/.test(l)) return 'run';
+  if (/(cors|run|ripetut|allungo|progressiv|ritmo|gara)/.test(l)) return 'run';
   if (/(cammin|recuper|walk|passo|riposo|pausa)/.test(l)) return 'walk';
   return 'other';
 }
 
 function cleanLabel(s) {
-  let t = String(s || '').replace(/[()[\]]/g, ' ').replace(/^\s*(?:poi|e|di|da|\+|,|-|–)\s+/i, '').replace(/\s+/g, ' ').trim();
+  let t = String(s || '').replace(/\([^)]*\)/g, ' ').replace(/[()[\]]/g, ' ').replace(/^\s*(?:poi|e|di|da|\+|,|-|–)\s+/i, '').replace(/\s+/g, ' ').trim();
   t = t.replace(/^(?:di|da)\s+/i, '').replace(/[.;:,]+$/, '').trim();
   t = t.split(/\s+(?:al|a|@|con|in pendenza)\s+|,/i)[0].trim();
   if (!t || /^(al|a|in|con|@)\b/i.test(t) || /^[\d\s%,.\-–/kmh]+$/i.test(t)) return '';

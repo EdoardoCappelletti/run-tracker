@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="UTF-8"><title>Test · piani consigliati</title>
+<style>body{font:14px/1.4 system-ui;margin:20px} .ok{color:#2f7d4f} .ko{color:#b42318;font-weight:600}</style></head>
+<body><h1>Test piani consigliati</h1><div id="out"></div><p id="summary"></p>
+<script type="module">
+import { TEMPLATES, LEVELS, buildTemplate, templateStats, findTemplate } from '../src/logic/templates.js';
+import { parseWorkout, buildPhases, totalSeconds, warmupFromInfo } from '../src/logic/workoutTimer.js';
+import { sessionsInOrder, LIMITS } from '../src/logic/csvPlan.js';
+import { nextSession, isOptional } from '../src/logic/planStats.js';
+import { sanitizeSession, sanitizeInfo, sanitizeExercise } from '../src/logic/planEdit.js';
+const out = document.getElementById('out'); let pass = 0, fail = 0;
+function t(name, fn) { try { fn(); pass++; out.insertAdjacentHTML('beforeend', `<div class="ok">✓ ${name}</div>`); }
+  catch (e) { fail++; const d = document.createElement('div'); d.className = 'ko'; d.textContent = `✗ ${name}: ${e.message}`; out.append(d); } }
+function assert(c, m = 'assert') { if (!c) throw new Error(m); }
+function same(a, b, m = '') { if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error(`${m} atteso ${JSON.stringify(b)}, ottenuto ${JSON.stringify(a)}`); }
+
+t('elenco: livelli diversi e durate diverse', () => {
+  assert(TEMPLATES.length >= 5, 'pochi piani');
+  same(new Set(TEMPLATES.map(x => x.id)).size, TEMPLATES.length, 'id doppi');
+  for (const l of LEVELS) assert(TEMPLATES.some(x => x.level === l), 'manca livello ' + l);
+  assert(new Set(TEMPLATES.map(x => x.weeks)).size >= 4, 'durate poco varie');
+  assert(findTemplate('da-0-a-5') && !findTemplate('nessuno'));
+});
+for (const tp of TEMPLATES) {
+  t(`${tp.title}: settimane, sedute, limiti`, () => {
+    const st = templateStats(tp);
+    same(st.weeks, tp.weeks, 'settimane');
+    for (let w = 1; w <= tp.weeks; w++) {
+      const req = tp.sessions.filter(s => s.week === w && !isOptional(s));
+      same(req.length, tp.perWeek, `sedute obbligatorie settimana ${w}`);
+    }
+    for (const s of tp.sessions) assert(!sanitizeSession(s).error && s.workout.length <= LIMITS.text, 'seduta non valida ' + JSON.stringify(s));
+    for (const i of tp.info || []) assert(!sanitizeInfo(i).error && i.label.length <= 80, 'promemoria ' + i.label);
+    for (const e of tp.exercises || []) assert(!sanitizeExercise(e).error, 'esercizio ' + e.name);
+    assert((tp.info || []).length <= LIMITS.info && tp.title.length <= LIMITS.title);
+    assert(tp.desc && tp.who && tp.minutes, 'testi');
+  });
+  t(`${tp.title}: il timer legge ogni allenamento`, () => {
+    for (const s of tp.sessions) {
+      const ph = buildPhases(parseWorkout(s.workout, s.type));
+      const min = totalSeconds(ph) / 60;
+      assert(ph.length && min >= 10 && min <= 130, `"${s.workout}" → ${min} min`);
+    }
+  });
+}
+t('piano creato: in ordine, tutto da fare, con promemoria', () => {
+  const rec = buildTemplate(findTemplate('da-0-a-5'), 5);
+  const list = sessionsInOrder(rec.sessions);
+  same(list.length, 32);
+  assert(list.every((s, i) => s.order === i && s.done === false), 'ordine/da fare');
+  same([list[0].week, list[0].day, list[3].type, list.at(-2).type], [1, 'Lunedì', 'Opzionale', 'Test']);
+  same(nextSession(rec).id, list[0].id);
+  same([rec.source, rec.createdAt, Object.keys(rec.info).length, Object.keys(rec.exercises).length], ['consigliato', 5, 5, 4]);
+  same(warmupFromInfo(rec.info), { warmup: 5, cooldown: 5 });
+});
+document.getElementById('summary').innerHTML = `<strong class="${fail ? 'ko' : 'ok'}" id="result">${fail ? 'FALLITI' : 'TUTTI OK'}: ${pass} ok, ${fail} falliti</strong>`;
+</script></body></html>

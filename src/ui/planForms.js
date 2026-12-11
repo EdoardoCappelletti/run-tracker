@@ -3,6 +3,7 @@
 import { openCustom } from './dialogs.js';
 import { esc, icon } from '../utils/dom.js';
 import { DAYS, DAY_SHORT, MAX_WEEK, sanitizeSession, sanitizeInfo, sanitizeExercise } from '../logic/planEdit.js';
+import { TEMPLATES, LEVELS, findTemplate } from '../logic/templates.js';
 
 function formSheet(title, fieldsHtml, okLabel, validate) {
   return openCustom((body, done) => {
@@ -115,6 +116,11 @@ export function newPlanChooser({ pickFile }) {
           <button class="icon-btn info-btn" type="button" data-x="info" aria-label="Informazioni sul file .csv" title="Informazioni sul file .csv">${icon('info')}</button>
         </div>
         <div class="choice-list">
+          <button class="choice featured" type="button" data-x="recommended">
+            <span class="choice-ic">${icon('trophy')}</span>
+            <span class="choice-text"><strong>Piani consigliati</strong><span>Pronti da usare: dal primo passo alla mezza maratona.</span></span>
+            ${icon('chevron', 'choice-go')}
+          </button>
           <button class="choice" type="button" data-x="manual">
             <span class="choice-ic">${icon('edit')}</span>
             <span class="choice-text"><strong>Manuale</strong><span>Scegli settimane e giorni, poi scrivi le sedute.</span></span>
@@ -132,12 +138,61 @@ export function newPlanChooser({ pickFile }) {
           </a>
         </div>
         <div class="sheet-actions"><button class="btn ghost" type="button" data-x="cancel">Annulla</button></div>`;
+      body.querySelector('[data-x="recommended"]').onclick = () => recommended();
       body.querySelector('[data-x="manual"]').onclick = () => done('manual');
       body.querySelector('[data-x="import"]').onclick = () => { pickFile(); done(null); };
       body.querySelector('[data-x="template"]').onclick = () => setTimeout(() => done(null), 0);   // il download parte, poi si chiude
       body.querySelector('[data-x="info"]').onclick = info;
       body.querySelector('[data-x="cancel"]').onclick = () => done(null);
-      body.querySelector('[data-x="manual"]').focus();
+      body.querySelector('[data-x="recommended"]').focus();
+    };
+    const meta = (t) => `${t.weeks} settimane · ${t.perWeek} a settimana · ${t.minutes}`;
+    // elenco dei piani consigliati, per livello
+    const recommended = (focusId) => {
+      body.innerHTML = `
+        <div class="sheet-head">
+          <button class="icon-btn" type="button" data-x="back" aria-label="Indietro">${icon('back')}</button>
+          <h2 class="sheet-title">Piani consigliati</h2>
+        </div>
+        <p class="mute tpl-lead">Scegli in base a quello che riesci a fare oggi. Potrai modificare il piano come vuoi.</p>
+        ${LEVELS.map(level => `
+          <h3 class="tpl-level lvl-${esc(level.toLowerCase())}">${esc(level)}</h3>
+          <div class="choice-list">${TEMPLATES.filter(t => t.level === level).map(t => `
+            <button class="choice tpl" type="button" data-tpl="${esc(t.id)}">
+              <span class="choice-text"><strong>${esc(t.title)}</strong>
+                <span class="tpl-meta">${esc(meta(t))}</span>
+                <span>${esc(t.desc)}</span></span>
+              ${icon('chevron', 'choice-go')}
+            </button>`).join('')}
+          </div>`).join('')}`;
+      body.querySelector('[data-x="back"]').onclick = main;
+      body.querySelectorAll('[data-tpl]').forEach(b => { b.onclick = () => detail(b.dataset.tpl); });
+      (focusId ? body.querySelector(`[data-tpl="${CSS.escape(focusId)}"]`) : body.querySelector('[data-x="back"]'))?.focus();
+    };
+    // dettaglio: per chi è, settimane, promemoria → "Usa questo piano"
+    const detail = (id) => {
+      const t = findTemplate(id);
+      if (!t) return recommended();
+      const weeks = [...new Set(t.sessions.map(s => s.week))];
+      const weekHtml = (w) => `<li><span class="tpl-w">Sett. ${w}</span><ul>${t.sessions.filter(s => s.week === w).map(s => `
+        <li><span class="tpl-day">${esc(s.day.slice(0, 3))}</span> ${esc(s.workout)}${s.type === 'Opzionale' ? ' <em class="mute">(facoltativa)</em>' : ''}</li>`).join('')}</ul></li>`;
+      body.innerHTML = `
+        <div class="sheet-head">
+          <button class="icon-btn" type="button" data-x="back" aria-label="Indietro">${icon('back')}</button>
+          <h2 class="sheet-title">${esc(t.title)}</h2>
+        </div>
+        <p class="tpl-tags"><span class="tpl-tag lvl-${esc(t.level.toLowerCase())}">${esc(t.level)}</span><span class="tpl-tag">${t.weeks} settimane</span><span class="tpl-tag">${t.perWeek} a settimana</span><span class="tpl-tag">${esc(t.minutes)}</span></p>
+        <p>${esc(t.desc)}</p>
+        <p class="tpl-who">${icon('info')} <span>${esc(t.who)}</span></p>
+        <ol class="tpl-weeks">${weekHtml(weeks[0])}</ol>
+        ${weeks.length > 1 ? `<details class="tpl-more"><summary>Vedi tutte le ${weeks.length} settimane</summary><ol class="tpl-weeks">${weeks.slice(1).map(weekHtml).join('')}</ol></details>` : ''}
+        <div class="sheet-actions tpl-actions">
+          <button class="btn primary big" type="button" data-x="use">${icon('plus')} Usa questo piano</button>
+        </div>`;
+      body.querySelector('[data-x="back"]').onclick = () => recommended(id);
+      body.querySelector('[data-x="use"]').onclick = () => done({ template: id });
+      body.querySelector('[data-x="use"]').focus({ preventScroll: true });
+      body.scrollTop = 0;
     };
     const info = () => {
       body.innerHTML = `

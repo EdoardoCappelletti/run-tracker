@@ -12,6 +12,7 @@ import { formatDistance, formatDuration } from '../logic/csvPlan.js';
 import { importFile, importExample } from './importPlan.js';
 import { newPlanForm, newPlanChooser } from '../ui/planForms.js';
 import { emptyPlanRecord } from '../logic/planEdit.js';
+import { findTemplate, buildTemplate } from '../logic/templates.js';
 import { isPermissionError } from '../data/FirebaseStore.js';
 import { authSheet, authMessage, isCancelled } from '../ui/authForms.js';
 import { askConfirm } from '../ui/dialogs.js';
@@ -50,7 +51,22 @@ export function initHome(nav) {
 async function choosePlan() {
   const choice = await newPlanChooser({ pickFile: () => $('#file-input').click() });
   if (choice === 'manual') return createPlan();
+  if (choice?.template) return useTemplate(choice.template);
   if (choice === 'example') { const id = await importExample(); if (id) navigate(id); }
+}
+
+/** Piano consigliato → copia tutta da fare, si apre sulla prima seduta. */
+async function useTemplate(id) {
+  const t = findTemplate(id);
+  if (!t) return;
+  try {
+    const planId = await state.store.createPlan(buildTemplate(t));
+    toast(`“${t.title}” aggiunto ai tuoi piani`, 'ok');
+    navigate(planId);
+  } catch (err) {
+    console.error(err);
+    toast('Creazione non riuscita: ' + (err.message || err), 'error');
+  }
 }
 
 /** Nuovo piano da zero: nome, settimane, giorni → si apre in modifica. */
