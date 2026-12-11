@@ -167,3 +167,18 @@ button.next-up-open:hover { color: var(--c-accent); }
 .tpl-more { margin-top: 10px; }
 .tpl-more summary { cursor: pointer; font-weight: 600; color: var(--c-accent); min-height: 40px; display: flex; align-items: center; }
 .tpl-actions .btn { flex: 1; justify-content: center; }
+
+/* piani completati */
+#done-plans:empty { display: none; }
+.done-plans { margin-top: 18px; border-top: 1px solid var(--c-line); }
+.done-plans > summary { list-style: none; display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 52px; cursor: pointer; padding: 6px 2px; }
+.done-plans > summary::-webkit-details-marker { display: none; }
+.done-plans-title { display: inline-flex; align-items: center; gap: 8px; font: 700 1.3rem/1 var(--f-display); text-transform: uppercase; color: var(--c-mute); }
+.done-plans-title .ic { width: 20px; height: 20px; color: var(--c-ok); }
+.done-plans-title .count { font: 600 .95rem var(--f-body); }
+.done-plans-chev { width: 20px; height: 20px; color: var(--c-mute); transform: rotate(90deg); transition: transform .2s; }
+.done-plans[open] .done-plans-chev { transform: rotate(-90deg); }
+.done-plans > summary:hover .done-plans-title { color: var(--c-text); }
+.done-plans .plan-list { padding: 4px 0 8px; }
+.plan-card.finished .plan-card-bar span { background: var(--c-ok); }
+.plan-card.finished .ring-fill { stroke: var(--c-ok); }

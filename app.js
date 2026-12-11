@@ -12,7 +12,7 @@ import { resumeTimer } from './src/ui/timer.js';
 import { captureShareLink, hasPendingShare, importPendingShare } from './src/ui/sharePlan.js';
 
 // Versione del sito: alzarla a OGNI pubblicazione insieme a CACHE in sw.js (sw.js cambiato = aggiornamento automatico)
-export const APP_VERSION = '2026.12.11-26';
+export const APP_VERSION = '2026.12.11-27';
 
 applyTheme();
 watchSystemTheme();

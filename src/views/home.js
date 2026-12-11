@@ -140,23 +140,44 @@ export function renderHome() {
   const plans = Object.entries(state.plans)
     .map(([id, p]) => ({ id, ...p }))
     .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+  // completati (tutte le sedute fatte o saltate) in una sezione a parte, chiusa di default
+  const isDone = (p) => progress(p).total > 0 && !nextSession(p);
+  const active = plans.filter(p => !isDone(p));
+  const done = plans.filter(isDone)
+    .sort((a, b) => (lastActivity(b) || '').localeCompare(lastActivity(a) || '') || (b.updatedAt || 0) - (a.updatedAt || 0));
 
-  $('#plans-count').textContent = plans.length ? `${plans.length}` : '';
-  if (!plans.length) {
-    list.innerHTML = `
+  $('#plans-count').textContent = active.length ? `${active.length}` : '';
+  const doneBox = $('#done-plans');
+  doneBox.innerHTML = done.length ? `
+    <details class="done-plans"${doneOpen ? ' open' : ''}>
+      <summary><span class="done-plans-title">${icon('check')} Completati <span class="count">${done.length}</span></span>${icon('chevron', 'done-plans-chev')}</summary>
+      <div class="plan-list">${done.map(planCard).join('')}</div>
+    </details>` : '';
+  doneBox.querySelector('details')?.addEventListener('toggle', (e) => { doneOpen = e.target.open; });
+
+  if (!active.length) {
+    list.innerHTML = plans.length ? `
+      <div class="empty-state">
+        <p><strong>Nessun piano in corso.</strong></p>
+        <p class="mute">Tocca “Nuovo piano” per iniziarne uno: trovi anche i piani consigliati. I piani finiti sono qui sotto.</p>
+      </div>` : `
       <div class="empty-state">
         <p><strong>Nessun piano ancora.</strong></p>
-        <p class="mute">Tocca “Nuovo piano” per crearne uno a mano o importarlo da un file .csv.</p>
+        <p class="mute">Tocca “Nuovo piano”: scegli un piano consigliato, creane uno a mano o importalo da un file .csv.</p>
       </div>`;
     return;
   }
+  list.innerHTML = active.map(planCard).join('');
+}
 
-  list.innerHTML = plans.map(p => {
-    const pr = progress(p);
-    const next = nextSession(p);
-    const last = lastActivity(p);
-    return `
-      <a class="plan-card" href="#/piano/${encodeURIComponent(p.id)}">
+let doneOpen = false;
+
+function planCard(p) {
+  const pr = progress(p);
+  const next = nextSession(p);
+  const last = lastActivity(p);
+  return `
+      <a class="plan-card${!next && pr.total ? ' finished' : ''}" href="#/piano/${encodeURIComponent(p.id)}">
         <div class="plan-card-top">
           <h3>${esc(p.title)}</h3>
           ${ring(pr.pct)}
@@ -169,7 +190,6 @@ export function renderHome() {
             ? `<span class="mute">Prossima</span> Sett. ${esc(next.week)} · ${esc(next.day)} — ${esc(next.type || next.workout || 'da definire')}`
             : `<span class="done-tag">${icon('check')} Piano completato</span>`}</p>
       </a>`;
-  }).join('');
 }
 
 /** Riquadro "Prossima seduta" in cima alla home: Fatta con un tocco + riga della settimana. */
