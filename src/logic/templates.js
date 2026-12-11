@@ -153,6 +153,81 @@ export const TEMPLATES = [
       long ? ['Corsa lunga', long] : ['Test', "2h corsa a ritmo gara (mezza maratona, 21,1 km)"],
     ])),
   },
+  {
+    id: 'mantenimento-facile',
+    title: 'Mantenimento facile',
+    level: 'Principiante', weeks: 4, perWeek: 3, minutes: '30–40 min',
+    desc: 'Per restare in forma dopo i primi 5 km: corse facili e un po\' di varietà, senza obiettivi di gara.',
+    who: 'Per chi ha finito "Da 0 a 5 km" o corre 30 minuti di fila.',
+    info: [WALK_WARMUP, { label: 'Ritmo', value: 'Tutto facile: devi riuscire a parlare. Conta la costanza, non la velocità.' }, { label: 'Si ripete', value: 'Finite le 4 settimane, tocca "Crea il successivo" per ricominciare da capo.' }, SAFETY],
+    exercises: STRENGTH.slice(0, 4),
+    sessions: [
+      ['30\' corsa facile', '5 × (4\' corsa / 1\' camminata)', '35\' corsa facile'],
+      ['30\' corsa facile', '30\' corsa facile. Poi rinforzo 10\'', '35\' corsa facile'],
+      ['30\' corsa facile', '6 × (1\' corsa svelta / 2\' corsa lenta)', '40\' corsa facile'],
+      ['25\' corsa facile', '30\' corsa facile. Poi rinforzo 10\'', '30\' corsa facile'],
+    ].flatMap((w, i) => week(i + 1, D3, w.map(x => [/rinforzo/.test(x) ? 'Corsa + pesi' : 'Corsa', x]))),
+  },
+  {
+    id: 'mantenimento',
+    title: 'Mantenimento: 3 corse a settimana',
+    level: 'Intermedio', weeks: 4, perWeek: 3, minutes: '30–60 min',
+    desc: 'Una corsa facile, una con cambi di ritmo e un lungo: il minimo per non perdere la forma.',
+    who: 'Per chi corre 5–10 km e vuole restare in forma tra un obiettivo e l\'altro.',
+    info: [RUN_WARMUP, EASY_PACE, { label: 'Si ripete', value: 'Finite le 4 settimane, tocca "Crea il successivo" per ricominciare. La settimana 4 è più leggera.' }, SAFETY],
+    exercises: STRENGTH,
+    sessions: [
+      ['35\' corsa facile', '6 × (2\' corsa veloce / 2\' recupero)', '50\' corsa lenta'],
+      ['35\' corsa facile. Poi rinforzo 15\'', '10\' corsa facile + 15\' ritmo gara + 10\' corsa facile', '55\' corsa lenta'],
+      ['40\' corsa facile', '5 × (3\' corsa veloce / 2\' recupero)', '60\' corsa lenta'],
+      ['30\' corsa facile. Poi rinforzo 15\'', '8 × (1\' corsa veloce / 1\' recupero)', '45\' corsa lenta'],
+    ].flatMap((w, i) => week(i + 1, D3, [
+      [/rinforzo/.test(w[0]) ? 'Corsa + pesi' : 'Corsa', w[0]], ['Ripetute', w[1]], ['Corsa lunga', w[2]],
+    ])),
+  },
+  {
+    id: 'corsa-rinforzo',
+    title: 'Corsa + rinforzo',
+    level: 'Intermedio', weeks: 6, perWeek: 4, minutes: '30–45 min',
+    desc: 'Due corse e due sedute di rinforzo a corpo libero a settimana: gambe e schiena più forti, meno acciacchi.',
+    who: 'Per chi corre già 30 minuti e vuole irrobustirsi, anche per prevenire dolori.',
+    info: [
+      { label: 'Rinforzo', value: 'Fai gli esercizi della scheda "Esercizi" in giro: tutti di fila, poi riposo 1-2 minuti e ricominci.' },
+      { label: 'Riscaldamento', value: "5' di camminata o corsa lenta prima; 5' di camminata + stretching dopo." },
+      EASY_PACE, REPEAT, SAFETY,
+    ],
+    exercises: STRENGTH,
+    sessions: [
+      [30, '2 giri', "5 × (3' corsa veloce / 2' recupero)", '2 giri'],
+      [30, '2 giri', "6 × (3' corsa veloce / 2' recupero)", '3 giri'],
+      [35, '3 giri', "4 × (5' corsa veloce / 2' recupero)", '3 giri'],
+      [30, '2 giri', "6 × (2' corsa veloce / 2' recupero)", '2 giri'],
+      [35, '3 giri', "3 × (8' corsa veloce / 2' recupero)", '3 giri'],
+      [40, '3 giri', "10' corsa facile + 20' ritmo gara + 5' corsa facile", '3 giri'],
+    ].flatMap(([easy, r1, run2, r2], i) => week(i + 1, D4, [
+      ['Corsa', `${easy}' corsa facile`],
+      ['Pesi', `${r1 === '2 giri' ? 20 : 30}' rinforzo (${r1} degli esercizi)`],
+      ['Ripetute', run2],
+      ['Pesi', `${r2 === '2 giri' ? 20 : 30}' rinforzo (${r2} degli esercizi)`],
+    ])),
+  },
+  {
+    id: 'mantenimento-avanzato',
+    title: 'Mantenimento avanzato',
+    level: 'Avanzato', weeks: 4, perWeek: 4, minutes: '40–90 min',
+    desc: 'Quattro uscite con ritmo, ripetute e un lungo fino a 90 minuti: resti pronto per la prossima gara.',
+    who: 'Per chi ha finito una mezza maratona o corre 4 volte a settimana.',
+    info: [RUN_WARMUP, EASY_PACE, { label: 'Si ripete', value: 'Finite le 4 settimane, tocca "Crea il successivo" per ricominciare. La settimana 4 è più leggera.' }, SAFETY],
+    exercises: STRENGTH,
+    sessions: [
+      [45, "6 × (3' corsa veloce / 2' recupero)", 40, "75' corsa lenta"],
+      [45, "10' corsa facile + 20' ritmo gara + 10' corsa facile", 40, "85' corsa lenta"],
+      [50, "4 × (6' corsa veloce / 2' recupero)", 45, "90' corsa lenta"],
+      [40, "8 × (1' corsa veloce / 1' recupero)", 35, "60' corsa lenta"],
+    ].flatMap(([easy, q, mid, long], i) => week(i + 1, D4, [
+      ['Corsa', `${easy}' corsa facile`], ['Ripetute', q], ['Corsa + pesi', `${mid}' corsa facile. Poi rinforzo 15'`], ['Corsa lunga', long],
+    ])),
+  },
 ];
 
 export const findTemplate = (id) => TEMPLATES.find(t => t.id === id) || null;

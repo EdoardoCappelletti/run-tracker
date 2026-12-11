@@ -11,6 +11,7 @@ import { completeSession, skipSession } from '../ui/doneFlow.js';
 import { createNextPlan } from '../ui/nextPlan.js';
 import { openTimer } from '../ui/timer.js';
 import { sharePlan } from '../ui/sharePlan.js';
+import { chooseRecommended } from '../ui/recommended.js';
 import {
   addSessionUpdates, editSessionUpdates, deleteSessionUpdates, moveSessionUpdates,
   duplicateWeekUpdates, deleteWeekUpdates, repeatWeekUpdates, nextWeekNumber, typeSuggestions,
@@ -161,7 +162,8 @@ function renderSummary(p) {
         <button class="btn ghost" data-act="done-next" data-sid="${esc(next.id)}">${icon('check')} Fatta</button>
       </div>
     </div>` : `
-    <div class="next-card finished"><div class="next-text"><strong>Piano completato!</strong><span>Non ci sono altre sedute da fare. Continua con una copia senza progressi.</span></div>
+    <div class="next-card finished"><div class="next-text"><strong>Piano completato!</strong><span>Non ci sono altre sedute da fare. Continua con una copia senza progressi.</span>
+      <button class="link-btn skip-link" type="button" data-act="recommended">oppure scegli un piano consigliato</button></div>
       <button class="btn primary" data-act="next-plan">${icon('plus')} Crea il successivo</button></div>`}`;
 }
 
@@ -527,6 +529,9 @@ async function onClick(e) {
     case 'share':
       if (menu) menu.hidden = true;
       await sharePlan(state.route.planId);
+      return;
+    case 'recommended':
+      await chooseRecommended((id) => { location.hash = '#/piano/' + encodeURIComponent(id); });
       return;
     case 'next-plan':
       await createNextPlan(p);

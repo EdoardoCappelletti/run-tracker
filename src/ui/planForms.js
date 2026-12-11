@@ -107,7 +107,7 @@ export function newPlanForm() {
  * Scelta iniziale di "Nuovo piano". Ritorna 'manual' | 'example' | null.
  * "Importa .csv" chiama pickFile() nel clic stesso (gesto dell'utente) e chiude; "Scarica modello" è un link download.
  */
-export function newPlanChooser({ pickFile }) {
+export function newPlanChooser({ pickFile, start = 'main' }) {
   return openCustom((body, done) => {
     const main = () => {
       body.innerHTML = `
@@ -118,7 +118,7 @@ export function newPlanChooser({ pickFile }) {
         <div class="choice-list">
           <button class="choice featured" type="button" data-x="recommended">
             <span class="choice-ic">${icon('trophy')}</span>
-            <span class="choice-text"><strong>Piani consigliati</strong><span>Pronti da usare: dal primo passo alla mezza maratona.</span></span>
+            <span class="choice-text"><strong>Piani consigliati</strong><span>Pronti da usare: dal primo passo alla mezza maratona, e per restare in forma.</span></span>
             ${icon('chevron', 'choice-go')}
           </button>
           <button class="choice" type="button" data-x="manual">
@@ -225,6 +225,6 @@ Squat,3,10,</pre>
       body.querySelector('[data-x="example"]').onclick = () => done('example');
       body.querySelector('[data-x="back"]').focus();
     };
-    main();
+    if (start === 'recommended') recommended(); else main();
   }).then(v => v ?? null);
 }

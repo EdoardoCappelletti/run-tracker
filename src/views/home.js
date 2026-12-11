@@ -12,7 +12,7 @@ import { formatDistance, formatDuration } from '../logic/csvPlan.js';
 import { importFile, importExample } from './importPlan.js';
 import { newPlanForm, newPlanChooser } from '../ui/planForms.js';
 import { emptyPlanRecord } from '../logic/planEdit.js';
-import { findTemplate, buildTemplate } from '../logic/templates.js';
+import { useTemplate, chooseRecommended } from '../ui/recommended.js';
 import { isPermissionError } from '../data/FirebaseStore.js';
 import { authSheet, authMessage, isCancelled } from '../ui/authForms.js';
 import { askConfirm } from '../ui/dialogs.js';
@@ -51,22 +51,8 @@ export function initHome(nav) {
 async function choosePlan() {
   const choice = await newPlanChooser({ pickFile: () => $('#file-input').click() });
   if (choice === 'manual') return createPlan();
-  if (choice?.template) return useTemplate(choice.template);
+  if (choice?.template) return useTemplate(choice.template, navigate);
   if (choice === 'example') { const id = await importExample(); if (id) navigate(id); }
-}
-
-/** Piano consigliato → copia tutta da fare, si apre sulla prima seduta. */
-async function useTemplate(id) {
-  const t = findTemplate(id);
-  if (!t) return;
-  try {
-    const planId = await state.store.createPlan(buildTemplate(t));
-    toast(`“${t.title}” aggiunto ai tuoi piani`, 'ok');
-    navigate(planId);
-  } catch (err) {
-    console.error(err);
-    toast('Creazione non riuscita: ' + (err.message || err), 'error');
-  }
 }
 
 /** Nuovo piano da zero: nome, settimane, giorni → si apre in modifica. */
@@ -225,6 +211,7 @@ function nextUpCard(f) {
           <button class="btn primary" type="button" data-act="next-plan" data-plan="${esc(id)}">${icon('plus')} Crea il successivo</button>
           <a class="btn ghost" href="${href}">Apri piano</a>
         </div>
+        <button class="next-up-open" type="button" data-act="recommended">oppure scegli un piano consigliato ${icon('chevron')}</button>
       </section>`;
   }
   const w = weekStrip(plan);
@@ -275,6 +262,7 @@ async function onNextUp(e) {
     try { await skipSession(sk.dataset.sid, state.plans?.[planId]?.sessions?.[sk.dataset.sid], write); } catch { sk.disabled = false; }
     return;
   }
+  if (e.target.closest('[data-act="recommended"]')) return chooseRecommended(navigate);
   const np = e.target.closest('[data-act="next-plan"]');
   if (np) return createNextPlan(state.plans?.[np.dataset.plan]);
   const btn = e.target.closest('[data-act="home-done"]');
