@@ -777,3 +777,67 @@ export function shoeUpdates(id, v, now = Date.now(), isNew = false) {
   if (isNew) u[`shoes/${id}/createdAt`] = now;
   return u;
 }
+
+// ── avviso di carico troppo rapido ──────────────────────────────
+// Confronta la settimana in corso (lunedì–domenica, tutte le attività fatte, anche fuori piano) con la media
+// delle 4 settimane prima. Usa i km se ci sono, altrimenti i minuti. Serve una base affidabile: almeno 3 di
+// quelle 4 settimane con attività. Scatta oltre +30% e con un aumento che conta (≥ 3 km o ≥ 30 min).
+
+export const LOAD_PCT = 30;
+const LOAD_MIN_DIFF = { km: 3, min: 30 };
+
+const mondayOf = (iso) => { const d = new Date(iso + 'T12:00:00'); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return todayIso(d); };
+const addDays = (iso, n) => { const d = new Date(iso + 'T12:00:00'); d.setDate(d.getDate() + n); return todayIso(d); };
+
+/** Km e minuti per settimana (chiave = lunedì). */
+function weeklyLoad(entries) {
+  const m = new Map();
+  for (const e of entries) {
+    if (!e.date) continue;
+    const k = mondayOf(e.date);
+    const w = m.get(k) || { km: 0, min: 0 };
+    if (e.distance > 0) w.km += e.distance;
+    if (e.duration > 0) w.min += e.duration;
+    m.set(k, w);
+  }
+  return m;
+}
+
+/**
+ * Carico della settimana in corso rispetto alla media delle 4 precedenti:
+ * { what: 'km'|'min', value, avg, pct, over } oppure null se non c'è una base affidabile.
+ */
+export function loadCheck(entries, today = todayIso()) {
+  const weeks = weeklyLoad(entries), mon = mondayOf(today);
+  const cur = weeks.get(mon) || { km: 0, min: 0 };
+  const prev = [1, 2, 3, 4].map(i => weeks.get(addDays(mon, -7 * i)) || { km: 0, min: 0 });
+  const pick = (what) => {
+    const active = prev.filter(w => w[what] > 0).length;
+    if (active < 3) return null;
+    const avg = prev.reduce((s, w) => s + w[what], 0) / 4;
+    const value = Math.round(cur[what] * 10) / 10;
+    const pct = Math.round((cur[what] - avg) / avg * 100);
+    return { what, value, avg: Math.round(avg * 10) / 10, pct, over: pct > LOAD_PCT && cur[what] - avg >= LOAD_MIN_DIFF[what] };
+  };
+  return pick('km') || pick('min');
+}
+
+// ── "Ripeti la settimana?" ──────────────────────────────────────
+
+/**
+ * Se la settimana appena chiusa ha 2 o più attività saltate (non facoltative) e la successiva non è ancora
+ * iniziata, propone di ripeterla: { week, skipped } oppure null. `plan.repeatDismissed` = settimana già proposta.
+ */
+export function repeatOffer(plan, min = 2) {
+  const next = nextSession(plan);
+  if (!next) return null;
+  const list = sessionsInOrder(plan?.sessions);
+  const nw = next.week ?? 1;
+  if (list.some(s => (s.week ?? 1) === nw && (s.done || s.skipped))) return null;   // settimana già iniziata
+  const prevWeeks = list.map(s => s.week ?? 1).filter(w => w < nw);
+  if (!prevWeeks.length) return null;
+  const week = Math.max(...prevWeeks);
+  if (plan.repeatDismissed === week) return null;
+  const skipped = list.filter(s => (s.week ?? 1) === week && s.skipped && !s.done && !isOptional(s)).length;
+  return skipped >= min ? { week, skipped } : null;
+}

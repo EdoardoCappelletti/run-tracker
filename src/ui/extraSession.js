@@ -12,6 +12,7 @@ import {
 import { parseDistance, parseDuration, formatDistance } from '../logic/csvPlan.js';
 import { announceRecordsBetween } from './doneFlow.js';
 import { shoePicker, bindShoePicker, watchShoes } from './shoes.js';
+import { watchLoad } from './weekCare.js';
 import { shoeForSession } from '../logic/planStats.js';
 
 const NOTES_MAX = 2000;
@@ -115,7 +116,7 @@ export async function addExtraSession() {
   const v = await extraSheet(null);
   if (!v) return;
   const before = personalRecords(state.plans);
-  const shoeCheck = watchShoes();
+  const shoeCheck = watchShoes(), loadCheckAfter = watchLoad();
   const sid = newId('x');
   const session = extraSession(v);
   const planId = extraPlanId(state.plans);
@@ -133,6 +134,7 @@ export async function addExtraSession() {
   });
   if (session.distance != null || session.duration != null) announceRecordsBetween(before, state.plans);
   shoeCheck();
+  loadCheckAfter();
 }
 
 /** Modifica o elimina un’attività fuori piano. */
@@ -149,8 +151,9 @@ export async function editExtraSession(planId, sid) {
     toast('Attività eliminata', 'ok', { label: 'Annulla', run: () => state.store.updatePlan(planId, { [`sessions/${sid}`]: s }) });
     return;
   }
-  const shoeCheck = watchShoes();
+  const shoeCheck = watchShoes(), loadCheckAfter = watchLoad();
   await state.store.updatePlan(planId, { [`sessions/${sid}`]: extraSession(v, s.order) });
   shoeCheck();
+  loadCheckAfter();
   toast('Attività aggiornata', 'ok');
 }

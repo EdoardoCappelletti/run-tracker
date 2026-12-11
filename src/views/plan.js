@@ -11,6 +11,7 @@ import { completeSession, skipSession } from '../ui/doneFlow.js';
 import { createNextPlan } from '../ui/nextPlan.js';
 import { openTimer } from '../ui/timer.js';
 import { moveSessionDay } from '../ui/moveDay.js';
+import { repeatOfferBox, onRepeatOffer } from '../ui/weekCare.js';
 import { sharePlan } from '../ui/sharePlan.js';
 import { chooseRecommended } from '../ui/recommended.js';
 import {
@@ -151,7 +152,7 @@ function renderSummary(p) {
     </div>
     ${!pr.total ? `
     <div class="next-card empty-plan"><div class="next-text"><strong>Piano vuoto</strong><span>Aggiungi la prima attività per iniziare.</span></div>
-      <button class="btn primary" data-act="add-session" data-week="1">${icon('plus')} Attività</button></div>` : next ? `
+      <button class="btn primary" data-act="add-session" data-week="1">${icon('plus')} Attività</button></div>` : next ? `${repeatOfferBox(state.route.planId, p)}
     <div class="next-card tone-${typeTone(next.type)}">
       <div class="next-text">
         <span class="next-label">Prossima attività · Sett. ${esc(next.week)} · ${esc(next.day)}</span>
@@ -508,6 +509,7 @@ async function onClick(e) {
   const act = btn.dataset.act;
   const sid = btn.dataset.sid;
 
+  if (act === 'repeat-offer' || act === 'repeat-dismiss') { await onRepeatOffer(btn); return; }
   switch (act) {
     case 'home': goHome(); return;
     case 'menu': menu.hidden = !menu.hidden; return;

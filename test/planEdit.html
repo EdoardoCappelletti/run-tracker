@@ -6,7 +6,7 @@
 import { emptyPlanRecord, duplicatePlanRecord, sanitizeSession, sanitizeInfo, sanitizeExercise, addSessionUpdates, editSessionUpdates,
   deleteSessionUpdates, moveSessionUpdates, duplicateWeekUpdates, deleteWeekUpdates, nextWeekNumber, weekNumbers, typeSuggestions,
   addItemUpdates, editItemUpdates, deleteItemUpdates, newId, repeatWeekUpdates, nextPlanTitle, moveToDayUpdates } from '../src/logic/planEdit.js';
-import { groupByWeek, progress, nextSession, toggleDoneUpdates, undoUpdates, fatigueLabel, FATIGUE_SCALE, focusPlan, weekStrip, dayShort, skipUpdates, isClosed, resetUpdates, yearTotals, diaryEntries, filterDiary, groupDiaryByMonth, diaryDay, diaryToCsv, diaryFileName, applyDiaryFilter, emptyDiaryFilter, diaryTypes, diaryPlans, diaryFilterChips, removeDiaryFilter, periodRange, pinnedPlanId, pinUpdates, isExtraPlan, extraPlanId, extraSession, extraPlanRecord, dayName, personalRecords, yearTotals as yt2, sortDiary, DIARY_SORTS, isHiddenPlan, settingsPlanId, monthGrid, entriesByDay, monthTotals, shiftMonth, monthLabel, shoesList, shoeForSession, shoeAlerts, shoeUpdates, settingsWrite, diaryShoes, monthRecap } from '../src/logic/planStats.js';
+import { groupByWeek, progress, nextSession, toggleDoneUpdates, undoUpdates, fatigueLabel, FATIGUE_SCALE, focusPlan, weekStrip, dayShort, skipUpdates, isClosed, resetUpdates, yearTotals, diaryEntries, filterDiary, groupDiaryByMonth, diaryDay, diaryToCsv, diaryFileName, applyDiaryFilter, emptyDiaryFilter, diaryTypes, diaryPlans, diaryFilterChips, removeDiaryFilter, periodRange, pinnedPlanId, pinUpdates, isExtraPlan, extraPlanId, extraSession, extraPlanRecord, dayName, personalRecords, yearTotals as yt2, sortDiary, DIARY_SORTS, isHiddenPlan, settingsPlanId, monthGrid, entriesByDay, monthTotals, shiftMonth, monthLabel, shoesList, shoeForSession, shoeAlerts, shoeUpdates, settingsWrite, diaryShoes, monthRecap, loadCheck, repeatOffer } from '../src/logic/planStats.js';
 import { parsePlan, planToRecord, planToCsv, sortedList } from '../src/logic/csvPlan.js';
 import { applyPathUpdates } from '../src/data/LocalStore.js';
 
@@ -393,6 +393,33 @@ t('riepilogo del mese', () => {
   same(monthRecap(e, '2026-11-02').compare, null, 'settembre vuoto');
   same(monthRecap(e, '2026-09-05'), null);
   same(monthRecap([{ date: '2026-12-30', type: 'Pesi' }], '2027-01-01').compare, null);
+});
+t('avviso di carico', () => {
+  // settimane (lunedì): 16/11, 23/11, 30/11, 07/12 = settimana in corso (oggi 11/12)
+  const base = [
+    { date: '2026-11-16', distance: 15, duration: 90 }, { date: '2026-11-23', distance: 16, duration: 95 },
+    { date: '2026-11-30', distance: 17, duration: 100 }, { date: '2026-11-10', distance: 16, duration: 92 },
+  ];
+  same(loadCheck([...base, { date: '2026-12-08', distance: 18 }], '2026-12-11'), { what: 'km', value: 18, avg: 16, pct: 13, over: false });
+  same(loadCheck([...base, { date: '2026-12-08', distance: 12 }, { date: '2026-12-10', distance: 12 }], '2026-12-11').over, true, '24 km = +50%');
+  same(loadCheck(base.slice(2), '2026-12-11'), null, 'solo 2 settimane su 4: base non affidabile');
+  same(loadCheck([{ date: '2026-11-16', duration: 60 }, { date: '2026-11-23', duration: 60 }, { date: '2026-11-30', duration: 60 }, { date: '2026-12-08', duration: 120 }], '2026-12-11'), { what: 'min', value: 120, avg: 45, pct: 167, over: true }, 'senza km usa i minuti');
+});
+t('ripeti la settimana proposto', () => {
+  const S = (w, extra) => ({ week: w, workout: 'x', type: 'Corsa', ...extra });
+  const plan = { sessions: {
+    a: { ...S(1, { done: true }), order: 0 }, b: { ...S(1, { skipped: true }), order: 1 }, c: { ...S(1, { skipped: true }), order: 2 },
+    d: { ...S(2, {}), order: 3 }, e: { ...S(2, {}), order: 4 } } };
+  same(repeatOffer(plan), { week: 1, skipped: 2 });
+  same(repeatOffer({ ...plan, repeatDismissed: 1 }), null, 'già proposta');
+  same(repeatOffer({ sessions: { ...plan.sessions, c: { ...plan.sessions.c, skipped: false, done: true } } }), null, '1 sola saltata');
+  same(repeatOffer({ sessions: { ...plan.sessions, d: { ...plan.sessions.d, done: true } } }), null, 'settimana 2 iniziata');
+  same(repeatOffer({ sessions: { ...plan.sessions, c: { ...plan.sessions.c, type: 'Opzionale' } } }), null, 'le facoltative non contano');
+  same(repeatOffer({ sessions: { a: plan.sessions.a, b: plan.sessions.b, c: plan.sessions.c } }), null, 'piano finito');
+  // dopo "Ripeti": la copia non ha saltate → niente nuova proposta
+  const r = repeatWeekUpdates(plan, 1, ids);
+  const p2 = applyPathUpdates(structuredClone(plan), { ...r.updates, repeatDismissed: 1 });
+  same(repeatOffer(p2), null);
 });
 t('scarpe', () => {
   same(settingsWrite({}, { 'shoes/a/name': 'Pegasus', 'shoes/a/limit': 700, 'shoes/a/startKm': null, defaultShoe: 'a' }),

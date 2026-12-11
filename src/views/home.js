@@ -16,6 +16,7 @@ import { useTemplate, chooseRecommended } from '../ui/recommended.js';
 import { addExtraSession } from '../ui/extraSession.js';
 import { moveSessionDay } from '../ui/moveDay.js';
 import { renderAccount } from '../ui/accountMenu.js';
+import { loadLine, repeatOfferBox, onRepeatOffer } from '../ui/weekCare.js';
 import { shoesCard, manageShoes } from '../ui/shoes.js';
 import { isPermissionError } from '../data/FirebaseStore.js';
 import { authSheet, authMessage, isCancelled } from '../ui/authForms.js';
@@ -233,7 +234,7 @@ function nextUpCard(f) {
         <h2 class="next-up-title">${esc(next.type || next.day || 'Attività')}</h2>
         <p class="next-up-workout">${next.workout ? esc(next.workout) : '<em class="mute">Allenamento da definire</em>'}</p>
         <a class="next-up-plan" href="${href}">${plan.pinnedAt ? `<span class="pin-tag" title="Fissato in cima">${icon('pin')}</span>` : ''}${esc(plan.title)}</a>
-        ${strip}
+        ${strip}${loadLine(state.plans)}${repeatOfferBox(id, plan)}
         <div class="next-up-actions">
           <button class="btn primary" type="button" data-act="home-timer" data-plan="${esc(id)}" data-sid="${esc(next.id)}">${icon('play')} Avvia</button>
           <button class="btn ghost" type="button" data-act="home-done" data-plan="${esc(id)}" data-sid="${esc(next.id)}">${icon('check')} Fatta</button>
@@ -250,6 +251,7 @@ function nextUpCard(f) {
 async function onNextUp(e) {
   const tm = e.target.closest('[data-act="home-timer"]');
   if (tm) return openTimer(tm.dataset.plan, tm.dataset.sid);
+  if (await onRepeatOffer(e.target.closest('[data-act^="repeat-"]'))) return;
   const mv = e.target.closest('[data-act="home-move"]');
   if (mv) return moveSessionDay(mv.dataset.plan, mv.dataset.sid);
   const sk = e.target.closest('[data-act="home-skip"]');
