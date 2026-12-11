@@ -135,3 +135,10 @@ body.dragging .drop-overlay { display: grid; }
 .next-up-open { align-self: flex-start; display: inline-flex; align-items: center; gap: 2px; min-height: 40px; margin-top: 4px; font-size: .9rem; font-weight: 600; color: var(--c-mute); text-decoration: none; }
 .next-up-open .ic { width: 16px; height: 16px; }
 .next-up-open:hover { color: var(--c-accent); }
+.next-up-links { display: flex; justify-content: flex-start; align-items: center; gap: 8px 28px; flex-wrap: wrap; margin-top: 4px; }
+.next-up-links .next-up-open { margin-top: 0; }
+button.next-up-open { border: 0; background: none; padding: 0; font: inherit; font-size: .9rem; font-weight: 600; color: var(--c-mute); cursor: pointer; }
+button.next-up-open:hover { color: var(--c-accent); }
+.wd.skipped .wd-dot { background: var(--c-surface-2); border-style: dashed; }
+.wd-skip { display: block; width: 10px; height: 2px; border-radius: 1px; background: var(--c-mute); }
+.wd.skipped .wd-day { color: var(--c-mute); text-decoration: line-through; }

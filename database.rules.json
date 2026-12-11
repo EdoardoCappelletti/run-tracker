@@ -10,6 +10,7 @@
           "sessions": {
             "$sid": {
               "done":    { ".validate": "newData.isBoolean()" },
+              "skipped": { ".validate": "newData.isBoolean()" },
               "week":    { ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 99" },
               "workout": { ".validate": "newData.isString() && newData.val().length <= 2000" },
               "fatigue": { ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 10" },

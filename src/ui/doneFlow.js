@@ -3,7 +3,7 @@
 // "Annulla" che riporta TUTTO com'era (fatta, data, fatica, note).
 import { openCustom } from './dialogs.js';
 import { esc, toast } from '../utils/dom.js';
-import { toggleDoneUpdates, undoUpdates, FATIGUE_SCALE, paceSec, formatPace } from '../logic/planStats.js';
+import { toggleDoneUpdates, undoUpdates, skipUpdates, FATIGUE_SCALE, paceSec, formatPace } from '../logic/planStats.js';
 import { parseDistance, parseDuration, formatDistance } from '../logic/csvPlan.js';
 
 const NOTES_MAX = 2000;
@@ -109,4 +109,15 @@ export async function completeSession(sid, session, write, prefill = {}) {
   }
   const what = [session.day, session.type].filter(Boolean).join(' · ') || 'seduta';
   toast(`Fatta: ${what}`, 'ok', { label: 'Annulla', run: () => write(paths(back)) });
+}
+
+/** "Salta" / "Non saltare": il piano va avanti senza segnarla fatta; toast con Annulla. */
+export async function skipSession(sid, session, write) {
+  if (!session || session.done) return;
+  const u = skipUpdates(session);
+  const back = undoUpdates(session, u);
+  const paths = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [`sessions/${sid}/${k}`, v]));
+  await write(paths(u));
+  const what = [session.day, session.type].filter(Boolean).join(' · ') || 'seduta';
+  toast(u.skipped ? `Saltata: ${what}` : `Di nuovo da fare: ${what}`, '', { label: 'Annulla', run: () => write(paths(back)) });
 }

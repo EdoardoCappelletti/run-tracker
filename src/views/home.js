@@ -4,7 +4,7 @@ import { $, esc, icon, toast } from '../utils/dom.js';
 import {
   progress, nextSession, lastActivity, relativeDay, focusPlan, weekStrip, dayShort, typeTone,
 } from '../logic/planStats.js';
-import { completeSession } from '../ui/doneFlow.js';
+import { completeSession, skipSession } from '../ui/doneFlow.js';
 import { createNextPlan } from '../ui/nextPlan.js';
 import { openTimer } from '../ui/timer.js';
 import { nextPlanTitle } from '../logic/planEdit.js';
@@ -166,7 +166,7 @@ function nextUpCard(f) {
       <section class="next-up finished" aria-label="Piano completato">
         <p class="next-up-label">${esc(plan.title)}</p>
         <h2 class="next-up-title">Piano completato ${icon('check')}</h2>
-        <p class="next-up-workout mute">Tutte le sedute sono fatte. Continua con una copia di questo piano, senza progressi: “${esc(nextPlanTitle(plan.title))}”.</p>
+        <p class="next-up-workout mute">Non ci sono altre sedute da fare. Continua con una copia di questo piano, senza progressi: “${esc(nextPlanTitle(plan.title))}”.</p>
         <div class="next-up-actions">
           <button class="btn primary" type="button" data-act="next-plan" data-plan="${esc(id)}">${icon('plus')} Crea il successivo</button>
           <a class="btn ghost" href="${href}">Apri piano</a>
@@ -179,7 +179,7 @@ function nextUpCard(f) {
           <span class="week-strip-label">Sett. ${esc(w.week)} <strong>${w.done}/${w.total}</strong></span>
           <ol class="week-dots">${w.items.map(i => `
             <li class="wd ${i.state}${i.optional ? ' optional' : ''}" title="${esc([i.day, i.type].filter(Boolean).join(' · '))}">
-              <span class="wd-dot">${i.state === 'done' ? icon('check') : ''}</span>
+              <span class="wd-dot">${i.state === 'done' ? icon('check') : i.state === 'skipped' ? '<i class="wd-skip"></i>' : ''}</span>
               <span class="wd-day">${esc(dayShort(i.day))}</span>
             </li>`).join('')}
           </ol>
@@ -196,7 +196,10 @@ function nextUpCard(f) {
           <button class="btn primary" type="button" data-act="home-timer" data-plan="${esc(id)}" data-sid="${esc(next.id)}">${icon('play')} Avvia</button>
           <button class="btn ghost" type="button" data-act="home-done" data-plan="${esc(id)}" data-sid="${esc(next.id)}">${icon('check')} Fatta</button>
         </div>
-        <a class="next-up-open" href="${href}">Apri piano ${icon('chevron')}</a>
+        <div class="next-up-links">
+          <a class="next-up-open" href="${href}">Apri piano ${icon('chevron')}</a>
+          <button class="next-up-open" type="button" data-act="home-skip" data-plan="${esc(id)}" data-sid="${esc(next.id)}">Salta questa seduta</button>
+        </div>
       </section>`;
 }
 
@@ -204,6 +207,14 @@ function nextUpCard(f) {
 async function onNextUp(e) {
   const tm = e.target.closest('[data-act="home-timer"]');
   if (tm) return openTimer(tm.dataset.plan, tm.dataset.sid);
+  const sk = e.target.closest('[data-act="home-skip"]');
+  if (sk) {
+    const planId = sk.dataset.plan;
+    const write = (u) => state.store.updatePlan(planId, u).catch((err) => { toast('Salvataggio non riuscito: ' + (err.message || err), 'error'); throw err; });
+    sk.disabled = true;
+    try { await skipSession(sk.dataset.sid, state.plans?.[planId]?.sessions?.[sk.dataset.sid], write); } catch { sk.disabled = false; }
+    return;
+  }
   const np = e.target.closest('[data-act="next-plan"]');
   if (np) return createNextPlan(state.plans?.[np.dataset.plan]);
   const btn = e.target.closest('[data-act="home-done"]');

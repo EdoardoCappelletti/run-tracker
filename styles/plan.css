@@ -281,3 +281,11 @@ body.timer-open { overflow: hidden; }
 .chart-legend .lg { display: inline-flex; align-items: center; gap: 6px; }
 .chart-legend i { width: 14px; height: 3px; border-radius: 2px; background: var(--c-accent); }
 .chart-legend .g-run i { background: var(--c-run); } .chart-legend .g-walk i { background: var(--c-walk); } .chart-legend .g-other i { background: var(--c-mute); }
+
+/* seduta saltata */
+.skip-link { align-self: flex-start; margin-top: 6px; min-height: 36px; font-size: .88rem; color: var(--c-mute); }
+.skip-tag { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: .78rem; font-weight: 700; color: var(--c-mute); background: var(--c-surface-2); border: 1px dashed var(--c-line); }
+.session.skipped .workout, .session.skipped .day { color: var(--c-mute); }
+.session.skipped .workout { text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--c-mute) 60%, transparent); }
+.session.skipped { opacity: .85; }
+@media (max-width: 560px) { .editor-actions .btn { min-width: 0; padding-inline: 10px; } }

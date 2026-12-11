@@ -24,14 +24,19 @@ export function isOptional(s) {
   return /opzional/i.test(s?.type ?? '');
 }
 
+/** Seduta chiusa: fatta oppure saltata (la prossima seduta le ignora entrambe). */
+export const isClosed = (s) => !!(s?.done || s?.skipped);
+
 export function progress(plan) {
   const list = sortedList(plan?.sessions);
   const done = list.filter(s => s.done).length;
+  const skipped = list.filter(s => !s.done && s.skipped).length;
   const required = list.filter(s => !isOptional(s));
   const requiredDone = required.filter(s => s.done).length;
   return {
-    done, total: list.length,
-    pct: list.length ? Math.round((done / list.length) * 100) : 0,
+    done, skipped, total: list.length,
+    // avanzamento nel piano: le saltate contano come superate
+    pct: list.length ? Math.round(((done + skipped) / list.length) * 100) : 0,
     requiredDone, requiredTotal: required.length,
   };
 }
@@ -47,13 +52,14 @@ export function groupByWeek(plan) {
   return [...map.entries()].sort((a, b) => a[0] - b[0]).map(([week, sessions]) => ({
     week, sessions,
     done: sessions.filter(s => s.done).length,
+    closed: sessions.filter(isClosed).length,
     total: sessions.length,
   }));
 }
 
-/** Prima seduta non fatta che non sia opzionale (se sono rimaste solo opzionali, la prima di quelle). */
+/** Prima seduta non fatta né saltata che non sia opzionale (se sono rimaste solo opzionali, la prima di quelle). */
 export function nextSession(plan) {
-  const list = sessionsInOrder(plan?.sessions).filter(s => !s.done);
+  const list = sessionsInOrder(plan?.sessions).filter(s => !isClosed(s));
   return list.find(s => !isOptional(s)) || list[0] || null;
 }
 
@@ -93,7 +99,13 @@ export function toggleDoneUpdates(session, today = todayIso()) {
   const done = !session.done;
   const u = { done };
   if (done && !session.date) u.date = today;
+  if (done && session.skipped) u.skipped = null;   // fatta dopo averla saltata
   return u;
+}
+
+/** "Salta": la seduta resta non fatta ma il piano va avanti; di nuovo → torna da fare. */
+export function skipUpdates(session) {
+  return session?.skipped ? { skipped: null } : { skipped: true, done: false };
 }
 
 /** Aggiornamenti per azzerare i progressi del piano (sedute non fatte, senza data/fatica/note). */
@@ -101,6 +113,7 @@ export function resetUpdates(plan, keepNotes = false) {
   const u = {};
   for (const s of sortedList(plan?.sessions)) {
     u[`sessions/${s.id}/done`] = false;
+    u[`sessions/${s.id}/skipped`] = null;
     u[`sessions/${s.id}/date`] = null;
     u[`sessions/${s.id}/fatigue`] = null;
     u[`sessions/${s.id}/distance`] = null;
@@ -180,7 +193,7 @@ export function weekStrip(plan) {
     week, done: g.done, total: g.total,
     items: g.sessions.map(s => ({
       id: s.id, day: s.day || '', type: s.type || '',
-      state: s.done ? 'done' : (next && s.id === next.id ? 'next' : 'todo'),
+      state: s.done ? 'done' : s.skipped ? 'skipped' : (next && s.id === next.id ? 'next' : 'todo'),
       optional: isOptional(s),
     })),
   };

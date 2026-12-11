@@ -11,7 +11,7 @@ import { initPlan, renderPlan, flushPending } from './src/views/plan.js';
 import { resumeTimer } from './src/ui/timer.js';
 
 // Versione del sito: alzarla a OGNI pubblicazione insieme a CACHE in sw.js (sw.js cambiato = aggiornamento automatico)
-export const APP_VERSION = '2026.12.11-21';
+export const APP_VERSION = '2026.12.11-22';
 
 applyTheme();
 watchSystemTheme();

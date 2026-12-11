@@ -108,6 +108,11 @@ function matchColumn(label, aliases) {
   return null;
 }
 
+/** "Saltata" nella colonna Fatto */
+export function isSkippedText(v) {
+  return ['saltata', 'saltato', 'skip', 'skipped', 'salta'].includes(normalizeLabel(v));
+}
+
 export function parseBool(v) {
   const s = normalizeLabel(v);
   return ['true', 'vero', 'si', 'yes', 'x', '1', 'ok', 'fatto', 'fatta'].includes(s) || /[✓✔☑]/.test(String(v ?? ''));
@@ -260,6 +265,7 @@ export function parsePlan(text, fileName = '') {
       type: clip(type, 60),
       workout: clip(workout),
       done: parseBool(get(r, 'done')),
+      ...(isSkippedText(get(r, 'done')) ? { skipped: true } : {}),
       date,
       fatigue,
       ...(distance != null ? { distance } : {}),
@@ -299,7 +305,7 @@ export function planToCsv(plan) {
   rows.push([]);
   rows.push(SESSION_HEADER);
   for (const s of sessions) {
-    rows.push([s.week ?? '', s.day ?? '', s.type ?? '', s.workout ?? '', s.done ? 'TRUE' : 'FALSE',
+    rows.push([s.week ?? '', s.day ?? '', s.type ?? '', s.workout ?? '', s.done ? 'TRUE' : s.skipped ? 'SALTATA' : 'FALSE',
       formatDateIt(s.date), s.fatigue ?? '', Number.isFinite(s.distance) ? formatDistance(s.distance) : '', s.duration ?? '', s.notes ?? '']);
   }
   if (exercises.length) {
@@ -335,6 +341,7 @@ export function planToRecord(parsed, now = Date.now()) {
   parsed.info.forEach((it, i) => { rec.info['i' + pad(i)] = { order: i, label: it.label, value: it.value }; });
   parsed.sessions.forEach((s, i) => {
     const o = { order: i, week: s.week, day: s.day, type: s.type, workout: s.workout, done: !!s.done };
+    if (s.skipped && !s.done) o.skipped = true;
     if (s.date) o.date = s.date;
     if (s.fatigue != null) o.fatigue = s.fatigue;
     if (s.distance != null) o.distance = s.distance;

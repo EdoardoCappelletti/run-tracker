@@ -6,7 +6,7 @@
 import { emptyPlanRecord, duplicatePlanRecord, sanitizeSession, sanitizeInfo, sanitizeExercise, addSessionUpdates, editSessionUpdates,
   deleteSessionUpdates, moveSessionUpdates, duplicateWeekUpdates, deleteWeekUpdates, nextWeekNumber, weekNumbers, typeSuggestions,
   addItemUpdates, editItemUpdates, deleteItemUpdates, newId, repeatWeekUpdates, nextPlanTitle } from '../src/logic/planEdit.js';
-import { groupByWeek, progress, nextSession, toggleDoneUpdates, undoUpdates, fatigueLabel, FATIGUE_SCALE, focusPlan, weekStrip, dayShort } from '../src/logic/planStats.js';
+import { groupByWeek, progress, nextSession, toggleDoneUpdates, undoUpdates, fatigueLabel, FATIGUE_SCALE, focusPlan, weekStrip, dayShort, skipUpdates, isClosed, resetUpdates } from '../src/logic/planStats.js';
 import { parsePlan, planToRecord, planToCsv, sortedList } from '../src/logic/csvPlan.js';
 import { applyPathUpdates } from '../src/data/LocalStore.js';
 
@@ -197,5 +197,26 @@ t('nome del piano successivo', () => {
 });
 t('newId diversi', () => { assert(newId('s') !== newId('s')); assert(/^s[a-z0-9]+$/.test(newId('s'))); });
 
+t('salta seduta', () => {
+  const plan = { sessions: {
+    a: { order: 0, week: 1, day: 'Lun', type: 'Corsa', done: true },
+    b: { order: 1, week: 1, day: 'Mer', type: 'Corsa', done: false },
+    c: { order: 2, week: 1, day: 'Ven', type: 'Corsa', done: false },
+  } };
+  same(nextSession(plan).id, 'b');
+  const u = skipUpdates(plan.sessions.b); same(u, { skipped: true, done: false });
+  Object.assign(plan.sessions.b, u);
+  same([nextSession(plan).id, isClosed(plan.sessions.b), progress(plan).done, progress(plan).skipped, progress(plan).pct], ['c', true, 1, 1, 67]);
+  same(weekStrip(plan).items.map(i => i.state), ['done', 'skipped', 'next']);
+  same(groupByWeek(plan)[0].closed, 2);
+  same(undoUpdates({ ...plan.sessions.b, skipped: undefined }, u), { skipped: null, done: false });
+  same(skipUpdates(plan.sessions.b), { skipped: null });
+  same(toggleDoneUpdates(plan.sessions.b, '2026-12-11'), { done: true, date: '2026-12-11', skipped: null });
+  assert(resetUpdates(plan)['sessions/b/skipped'] === null, 'azzera anche le saltate');
+  plan.sessions.c.skipped = true;
+  same(nextSession(plan), null);
+  const rec = planToRecord(parsePlan(planToCsv(plan), 'x.csv'));
+  same(sortedList(rec.sessions).map(s => [s.done, s.skipped ?? false]), [[true, false], [false, true], [false, true]]);
+});
 document.getElementById('summary').innerHTML = `<strong class="${fail ? 'ko' : 'ok'}" id="result">${fail ? 'FALLITI' : 'TUTTI OK'}: ${pass} ok, ${fail} falliti</strong>`;
 </script></body></html>

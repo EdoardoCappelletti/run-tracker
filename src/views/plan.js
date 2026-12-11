@@ -4,10 +4,10 @@ import { $, $$, esc, icon, toast, download, debounce } from '../utils/dom.js';
 import { sortedList, planToCsv, exportFileName, formatDateIt, parseDistance, parseDuration, formatDistance, formatDuration } from '../logic/csvPlan.js';
 import {
   progress, groupByWeek, nextSession, currentWeek, avgFatigue, fatigueSeries,
-  typeTone, isOptional, weeklyVolume, paceSec, formatPace, paceSeries, PACE_GROUP_LABEL, toggleDoneUpdates, resetUpdates, relativeDay, todayIso, undoUpdates, fatigueLabel, FATIGUE_SCALE,
+  typeTone, isOptional, isClosed, weeklyVolume, paceSec, formatPace, paceSeries, PACE_GROUP_LABEL, toggleDoneUpdates, resetUpdates, relativeDay, todayIso, undoUpdates, fatigueLabel, FATIGUE_SCALE,
 } from '../logic/planStats.js';
 import { askConfirm, askText, openCustom } from '../ui/dialogs.js';
-import { completeSession } from '../ui/doneFlow.js';
+import { completeSession, skipSession } from '../ui/doneFlow.js';
 import { createNextPlan } from '../ui/nextPlan.js';
 import { openTimer } from '../ui/timer.js';
 import {
@@ -147,13 +147,14 @@ function renderSummary(p) {
         <span class="next-label">Prossima seduta · Sett. ${esc(next.week)} · ${esc(next.day)}</span>
         <strong>${esc(next.type || next.day || 'Seduta')}</strong>
         <span>${next.workout ? esc(next.workout) : '<em class="mute">Allenamento da definire</em>'}</span>
+        <button class="link-btn skip-link" type="button" data-act="skip" data-sid="${esc(next.id)}">Salta questa seduta</button>
       </div>
       <div class="next-btns">
         <button class="btn primary" data-act="timer" data-sid="${esc(next.id)}">${icon('play')} Avvia</button>
         <button class="btn ghost" data-act="done-next" data-sid="${esc(next.id)}">${icon('check')} Fatta</button>
       </div>
     </div>` : `
-    <div class="next-card finished"><div class="next-text"><strong>Piano completato!</strong><span>Tutte le sedute sono fatte. Continua con una copia senza progressi.</span></div>
+    <div class="next-card finished"><div class="next-text"><strong>Piano completato!</strong><span>Non ci sono altre sedute da fare. Continua con una copia senza progressi.</span></div>
       <button class="btn primary" data-act="next-plan">${icon('plus')} Crea il successivo</button></div>`}`;
 }
 
@@ -182,11 +183,11 @@ function sessionsBlock(p) {
   const weeks = groupByWeek(p);
   const filterBtn = (id, label) => `<button class="chip${f === id ? ' on' : ''}" data-act="filter" data-filter="${id}">${label}</button>`;
   const html = weeks.map(w => {
-    const list = w.sessions.filter(s => f === 'all' || (f === 'done' ? s.done : !s.done));
+    const list = w.sessions.filter(s => f === 'all' || (f === 'done' ? s.done : !isClosed(s)));
     if (!list.length) return '';
-    const pct = Math.round((w.done / w.total) * 100);
+    const pct = Math.round((w.closed / w.total) * 100);
     return `
-      <section class="week${w.week === cw ? ' current' : ''}${w.done === w.total ? ' complete' : ''}">
+      <section class="week${w.week === cw ? ' current' : ''}${w.closed === w.total ? ' complete' : ''}">
         <header class="week-head">
           <h2>Settimana ${esc(w.week)}${w.week === cw && !edit ? ' <span class="now-tag">in corso</span>' : ''}</h2>
           <span class="week-count">${w.done}/${w.total}</span>
@@ -213,6 +214,7 @@ function sessionCard(s) {
   const edit = !!state.ui.edit;
   const open = !edit && state.ui.openSession === s.id;
   const meta = [];
+  if (s.skipped && !s.done) meta.push('<span class="skip-tag">Saltata</span>');
   if (s.date) meta.push(`${icon('calendar')} ${esc(relativeDay(s.date))}`);
   const vol = [Number.isFinite(s.distance) ? `${formatDistance(s.distance)} km` : '', Number.isFinite(s.duration) ? formatDuration(s.duration) : ''].filter(Boolean).join(' · ');
   if (vol) meta.push(esc(vol));
@@ -221,7 +223,7 @@ function sessionCard(s) {
   if (Number.isFinite(s.fatigue)) meta.push(`${icon('flame')} ${esc(s.fatigue)}/10${fatigueLabel(s.fatigue) ? ' · ' + esc(fatigueLabel(s.fatigue)) : ''}`);
   if (s.notes && !open) meta.push(`<span class="note-snip">${esc(s.notes)}</span>`);
   return `
-    <li class="session tone-${typeTone(s.type)}${s.done ? ' done' : ''}${open ? ' open' : ''}${isOptional(s) ? ' optional' : ''}" data-sid="${esc(s.id)}">
+    <li class="session tone-${typeTone(s.type)}${s.done ? ' done' : ''}${s.skipped && !s.done ? ' skipped' : ''}${open ? ' open' : ''}${isOptional(s) ? ' optional' : ''}" data-sid="${esc(s.id)}">
       <div class="session-row">
         <button class="check" data-act="toggle" data-sid="${esc(s.id)}" role="checkbox" aria-checked="${!!s.done}"
           aria-label="${s.done ? 'Segna come da fare' : 'Segna come fatta'}: ${esc(s.day)} ${esc(s.type)}">${icon('check')}</button>
@@ -268,8 +270,12 @@ function editor(s) {
       <div class="editor-actions">
         ${s.done
           ? `<button class="btn ghost" type="button" data-act="open" data-sid="${esc(s.id)}">Chiudi</button>`
-          : `<button class="btn ghost" type="button" data-act="timer" data-sid="${esc(s.id)}">${icon('play')} Timer</button>
-             <button class="btn primary" type="button" data-act="done-close" data-sid="${esc(s.id)}">${icon('check')} Fatta</button>`}
+          : s.skipped
+            ? `<button class="btn ghost" type="button" data-act="skip" data-sid="${esc(s.id)}">Non saltare</button>
+               <button class="btn primary" type="button" data-act="done-close" data-sid="${esc(s.id)}">${icon('check')} Fatta</button>`
+            : `<button class="btn ghost" type="button" data-act="timer" data-sid="${esc(s.id)}">${icon('play')} Timer</button>
+               <button class="btn ghost" type="button" data-act="skip" data-sid="${esc(s.id)}">${icon('skip')} Salta</button>
+               <button class="btn primary" type="button" data-act="done-close" data-sid="${esc(s.id)}">${icon('check')} Fatta</button>`}
       </div>
     </div>`;
 }
@@ -466,6 +472,13 @@ async function onClick(e) {
         label: 'Annulla',
         run: () => write(paths(back)),
       });
+      return;
+    }
+    case 'skip': {   // salta (o ripristina) e chiude i dettagli
+      saveNotes.flush();
+      if (state.ui.openSession === sid) state.ui.openSession = null;
+      await skipSession(sid, p?.sessions?.[sid], write);
+      renderPlan();
       return;
     }
     case 'timer':
