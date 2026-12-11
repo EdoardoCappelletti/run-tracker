@@ -177,3 +177,14 @@ td.row-actions { white-space: nowrap; text-align: right; padding: 4px 8px; }
 .week-head { grid-template-columns: 1fr auto auto; }
 .week-repeat { align-self: center; min-height: 36px; }
 @media (pointer: coarse) { .week-repeat { min-height: 44px; } }
+
+/* km e tempo per settimana */
+.vol-total { margin: 0 0 10px; display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; }
+.vol-total strong { font: 700 1.4rem/1.1 var(--f-display); }
+.vol-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.vol-list li { display: grid; grid-template-columns: 34px 1fr auto; align-items: center; gap: 10px; font-size: .9rem; }
+.vol-w { font-weight: 700; color: var(--c-mute); }
+.vol-track { height: 10px; border-radius: 999px; background: var(--c-surface-2); overflow: hidden; }
+.vol-track span { display: block; height: 100%; border-radius: inherit; background: var(--c-accent); }
+.vol-v { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.session-editor .field-row input { font-size: 16px; }

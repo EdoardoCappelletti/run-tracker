@@ -4,6 +4,7 @@
 import { openCustom } from './dialogs.js';
 import { esc, toast } from '../utils/dom.js';
 import { toggleDoneUpdates, undoUpdates, FATIGUE_SCALE } from '../logic/planStats.js';
+import { parseDistance, parseDuration, formatDistance } from '../logic/csvPlan.js';
 
 const NOTES_MAX = 2000;
 
@@ -25,8 +26,15 @@ export function doneSheet(session) {
           <div class="fatigue-scale"><span>1 molto facile</span><span>10 al limite</span></div>
           <p class="fatigue-desc" aria-live="polite"></p>
         </div>
+        <div class="field-row">
+          <label class="field"><span class="field-label">Km <span class="mute">(facolt.)</span></span>
+            <input name="distance" inputmode="decimal" autocomplete="off" placeholder="es. 4,2" value="${esc(Number.isFinite(session.distance) ? formatDistance(session.distance) : '')}"></label>
+          <label class="field"><span class="field-label">Durata <span class="mute">(min)</span></span>
+            <input name="duration" inputmode="numeric" autocomplete="off" placeholder="40 o 1:05" value="${esc(session.duration ?? '')}"></label>
+        </div>
         <label class="field"><span class="field-label">Note <span class="mute">(facoltative)</span></span>
-          <textarea name="notes" rows="3" maxlength="${NOTES_MAX}" placeholder="Come è andata? Dolori, sensazioni, km…">${esc(session.notes || '')}</textarea></label>
+          <textarea name="notes" rows="3" maxlength="${NOTES_MAX}" placeholder="Come è andata? Dolori, sensazioni…">${esc(session.notes || '')}</textarea></label>
+        <p class="form-error" role="alert" hidden></p>
         <div class="sheet-actions">
           <button class="btn ghost" type="button" data-x="skip">Salta</button>
           <button class="btn primary" type="submit">Salva</button>
@@ -49,7 +57,12 @@ export function doneSheet(session) {
     body.querySelector('[data-x="undo"]').onclick = () => done({ undo: true });
     form.onsubmit = (e) => {
       e.preventDefault();
-      done({ fatigue: fat, notes: form.elements.namedItem('notes').value.trim().slice(0, NOTES_MAX) });
+      const err = body.querySelector('.form-error');
+      const distance = parseDistance(form.elements.namedItem('distance').value);
+      const duration = parseDuration(form.elements.namedItem('duration').value);
+      const bad = Number.isNaN(distance) ? 'Km: scrivi un numero, es. 4,2.' : Number.isNaN(duration) ? 'Durata: minuti, es. 40 oppure 1:05.' : '';
+      if (bad) { err.textContent = bad; err.hidden = false; form.elements.namedItem(Number.isNaN(distance) ? 'distance' : 'duration').focus(); return; }
+      done({ fatigue: fat, distance, duration, notes: form.elements.namedItem('notes').value.trim().slice(0, NOTES_MAX) });
     };
     form.addEventListener('keydown', (e) => {
       if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); form.requestSubmit(); }
@@ -68,7 +81,8 @@ export async function completeSession(sid, session, write) {
   const u = toggleDoneUpdates(session);
   await write(paths(u));
   const r = await doneSheet(session);
-  const back = { ...undoUpdates(session, u), fatigue: session.fatigue ?? null, notes: session.notes ?? null };
+  const back = { ...undoUpdates(session, u), fatigue: session.fatigue ?? null, notes: session.notes ?? null,
+    distance: session.distance ?? null, duration: session.duration ?? null };
   if (r?.undo) {
     await write(paths(back));
     toast('Annullato: la seduta è di nuovo da fare');
@@ -78,6 +92,8 @@ export async function completeSession(sid, session, write) {
     const extra = {};
     if ((r.fatigue ?? null) !== (session.fatigue ?? null)) extra.fatigue = r.fatigue ?? null;
     if ((r.notes || '') !== (session.notes || '')) extra.notes = r.notes || null;
+    if ((r.distance ?? null) !== (session.distance ?? null)) extra.distance = r.distance ?? null;
+    if ((r.duration ?? null) !== (session.duration ?? null)) extra.duration = r.duration ?? null;
     if (Object.keys(extra).length) await write(paths(extra));
   }
   const what = [session.day, session.type].filter(Boolean).join(' · ') || 'seduta';

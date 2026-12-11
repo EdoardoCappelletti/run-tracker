@@ -103,6 +103,8 @@ export function resetUpdates(plan, keepNotes = false) {
     u[`sessions/${s.id}/done`] = false;
     u[`sessions/${s.id}/date`] = null;
     u[`sessions/${s.id}/fatigue`] = null;
+    u[`sessions/${s.id}/distance`] = null;
+    u[`sessions/${s.id}/duration`] = null;
     if (!keepNotes) u[`sessions/${s.id}/notes`] = null;
   }
   return u;
@@ -190,4 +192,25 @@ export function dayShort(day) {
   if (!d) return '·';
   if (d.includes('/')) return d.length <= 7 ? d : d.slice(0, 7);
   return d.length <= 3 ? d : d.slice(0, 3);
+}
+
+/**
+ * Km e minuti per settimana (solo sedute fatte con almeno uno dei due).
+ * → { weeks: [{ week, km, min, count }], km, min, count } oppure null se non c'è niente.
+ */
+export function weeklyVolume(plan) {
+  const by = new Map();
+  let km = 0, min = 0, count = 0;
+  for (const s of sessionsInOrder(plan?.sessions)) {
+    const d = Number.isFinite(s.distance) ? s.distance : 0, t = Number.isFinite(s.duration) ? s.duration : 0;
+    if (!s.done || (!d && !t)) continue;
+    const w = s.week ?? 1;
+    if (!by.has(w)) by.set(w, { week: w, km: 0, min: 0, count: 0 });
+    const e = by.get(w);
+    e.km += d; e.min += t; e.count++;
+    km += d; min += t; count++;
+  }
+  if (!count) return null;
+  const r2 = (n) => Math.round(n * 100) / 100;
+  return { weeks: [...by.values()].map(e => ({ ...e, km: r2(e.km) })), km: r2(km), min, count };
 }

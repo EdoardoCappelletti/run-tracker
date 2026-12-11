@@ -3,7 +3,8 @@
 <style>body{font:14px/1.4 system-ui;margin:20px} .ok{color:#2f7d4f} .ko{color:#b42318;font-weight:600} pre{margin:0}</style></head>
 <body><h1>Test csvPlan + planStats + LocalStore</h1><div id="out"></div><p id="summary"></p>
 <script type="module">
-import { parseCsv, parsePlan, planToCsv, planToRecord, parseDate, parseFatigue, parseBool, titleFromFileName, exportFileName, sortedList } from '../src/logic/csvPlan.js';
+import { weeklyVolume } from '../src/logic/planStats.js';
+import { parseCsv, parsePlan, planToCsv, planToRecord, parseDate, parseFatigue, parseBool, parseDistance, parseDuration, formatDistance, formatDuration, titleFromFileName, exportFileName, sortedList } from '../src/logic/csvPlan.js';
 import { progress, groupByWeek, nextSession, avgFatigue, typeTone, toggleDoneUpdates, resetUpdates, relativeDay, currentWeek } from '../src/logic/planStats.js';
 import { applyPathUpdates } from '../src/data/LocalStore.js';
 
@@ -148,5 +149,25 @@ t('relativeDay', () => {
 });
 t('sortedList ordina per order', () => same(sortedList({ b: { order: 2 }, a: { order: 1 } }).map(x => x.id), ['a', 'b']));
 
+t('distanza e durata: lettura', () => {
+  same([parseDistance('4,2'), parseDistance('4.25 km'), parseDistance(' 10 '), parseDistance('')], [4.2, 4.25, 10, null]);
+  assert(Number.isNaN(parseDistance('abc')) && Number.isNaN(parseDistance('0')) && Number.isNaN(parseDistance('900')));
+  same([parseDuration('40'), parseDuration("40'"), parseDuration('40 min'), parseDuration('1:05'), parseDuration('1h05'), parseDuration('1 h 5'), parseDuration('2h'), parseDuration('')], [40, 40, 40, 65, 65, 65, 120, null]);
+  assert(Number.isNaN(parseDuration('mezz\'ora')) && Number.isNaN(parseDuration('0')) && Number.isNaN(parseDuration('99:00')));
+  same([formatDistance(4.2), formatDistance(10), formatDuration(40), formatDuration(65), formatDuration(120)], ['4,2', '10', '40 min', '1 h 05', '2 h 00']);
+});
+t('distanza e durata: csv avanti e indietro', () => {
+  const csv = 'Sett.,Giorno,Tipo,Allenamento,Fatto,Data,Fatica (1-10),Km,Minuti,Note\n1,Lun,Corsa,20\',TRUE,01/12/2026,5,"4,2",1:05,ok\n1,Mer,Corsa,25\',FALSE,,,,,\n2,Lun,Corsa,x,TRUE,,,boh,40,';
+  const p = parsePlan(csv, 'x.csv');
+  same(p.sessions.map(s => [s.distance ?? null, s.duration ?? null]), [[4.2, 65], [null, null], [null, 40]]);
+  assert(p.warnings.some(w => /distanza "boh"/.test(w)), 'avviso distanza');
+  const rec = planToRecord(p);
+  same([rec.sessions.s000.distance, rec.sessions.s000.duration, 'distance' in rec.sessions.s001], [4.2, 65, false]);
+  const q = parsePlan(planToCsv(rec), 'x.csv');
+  same(q.sessions.map(s => [s.distance ?? null, s.duration ?? null]), [[4.2, 65], [null, null], [null, 40]]);
+  const v = weeklyVolume(rec);
+  same([v.km, v.min, v.count, v.weeks.map(w => [w.week, w.km, w.min])], [4.2, 105, 2, [[1, 4.2, 65], [2, 0, 40]]]);
+  same(weeklyVolume({ sessions: { a: { done: true } } }), null);
+});
 document.getElementById('summary').innerHTML = `<strong class="${fail ? 'ko' : 'ok'}" id="result">${fail ? 'FALLITI' : 'TUTTI OK'}: ${pass} ok, ${fail} falliti</strong>`;
 </script></body></html>

@@ -17,6 +17,8 @@ const COLUMN_ALIASES = {
   done:    ['fatto', 'done', 'completato', 'completata', 'fatta'],
   date:    ['data', 'date', 'giorno fatto'],
   fatigue: ['fatica', 'rpe', 'sforzo', 'fatigue'],
+  distance: ['km', 'distanza', 'distance', 'chilometri'],
+  duration: ['minuti', 'min', 'durata', 'duration', 'tempo'],
   notes:   ['note', 'notes', 'commento', 'commenti'],
 };
 
@@ -27,7 +29,7 @@ const EXERCISE_ALIASES = {
   notes: ['note', 'notes'],
 };
 
-export const SESSION_HEADER = ['Sett.', 'Giorno', 'Tipo', 'Allenamento', 'Fatto', 'Data', 'Fatica (1-10)', 'Note'];
+export const SESSION_HEADER = ['Sett.', 'Giorno', 'Tipo', 'Allenamento', 'Fatto', 'Data', 'Fatica (1-10)', 'Km', 'Minuti', 'Note'];
 export const EXERCISE_HEADER = ['Esercizio', 'Serie', 'Ripetizioni', 'Note'];
 
 export const LIMITS = { sessions: 500, exercises: 100, info: 20, text: 2000, title: 120 };
@@ -132,6 +134,38 @@ export function formatDateIt(iso) {
   return m ? `${m[3]}/${m[2]}/${m[1]}` : '';
 }
 
+/** Distanza in km (accetta "4,2", "4.2 km"); > 0 e ≤ 500, due decimali; vuoto → null; non valido → NaN */
+export function parseDistance(v) {
+  const s = String(v ?? '').trim().toLowerCase().replace(/\s*km$/, '').replace(',', '.');
+  if (!s) return null;
+  const n = Number(s);
+  if (!Number.isFinite(n) || n <= 0 || n > 500) return NaN;
+  return Math.round(n * 100) / 100;
+}
+
+/** Durata in minuti interi: "40", "40'", "40 min", "1:05", "1h05", "1 h 5", "1h"; 1–1440; vuoto → null; non valido → NaN */
+export function parseDuration(v) {
+  const s = String(v ?? '').trim().toLowerCase().replace(/[’']/g, '').replace(/\s+/g, ' ');
+  if (!s) return null;
+  let min;
+  let m;
+  if ((m = s.match(/^(\d{1,2})\s*[:.h]\s*(\d{1,2})?\s*(min|m)?$/))) min = Number(m[1]) * 60 + Number(m[2] || 0);
+  else if ((m = s.match(/^(\d{1,4})(?:[.,]\d+)?\s*(min|minuti|m)?$/))) min = Math.round(Number(s.replace(/[^\d.,]/g, '').replace(',', '.')));
+  else return NaN;
+  return min >= 1 && min <= 1440 ? min : NaN;
+}
+
+/** 4.2 → "4,2" */
+export function formatDistance(n) {
+  return Number.isFinite(n) ? n.toLocaleString('it-IT', { maximumFractionDigits: 2 }) : '';
+}
+
+/** 40 → "40 min", 65 → "1 h 05" */
+export function formatDuration(min) {
+  if (!Number.isFinite(min)) return '';
+  return min < 60 ? `${min} min` : `${Math.floor(min / 60)} h ${String(min % 60).padStart(2, '0')}`;
+}
+
 /** Fatica 1–10 (accetta "7", "7,5", "7/10"); altro → null */
 export function parseFatigue(v) {
   const s = String(v ?? '').trim().replace(',', '.').replace(/\s*\/\s*10$/, '');
@@ -213,6 +247,10 @@ export function parsePlan(text, fileName = '') {
     const fatigueRaw = get(r, 'fatigue');
     const fatigue = parseFatigue(fatigueRaw);
     if (fatigueRaw && fatigue === null) warnings.push(`Riga ${i + 1}: fatica "${fatigueRaw}" ignorata (serve un numero da 1 a 10).`);
+    const kmRaw = get(r, 'distance'), minRaw = get(r, 'duration');
+    let distance = parseDistance(kmRaw), duration = parseDuration(minRaw);
+    if (Number.isNaN(distance)) { warnings.push(`Riga ${i + 1}: distanza "${kmRaw}" ignorata (serve un numero di km).`); distance = null; }
+    if (Number.isNaN(duration)) { warnings.push(`Riga ${i + 1}: durata "${minRaw}" ignorata (minuti, es. 40 o 1:05).`); duration = null; }
     const dateRaw = get(r, 'date');
     const date = parseDate(dateRaw);
     if (dateRaw && !date) warnings.push(`Riga ${i + 1}: data "${dateRaw}" non riconosciuta (usa gg/mm/aaaa).`);
@@ -224,6 +262,8 @@ export function parsePlan(text, fileName = '') {
       done: parseBool(get(r, 'done')),
       date,
       fatigue,
+      ...(distance != null ? { distance } : {}),
+      ...(duration != null ? { duration } : {}),
       notes: clip(get(r, 'notes')),
     });
     if (sessions.length >= LIMITS.sessions) { warnings.push(`Importate solo le prime ${LIMITS.sessions} sedute.`); break; }
@@ -260,7 +300,7 @@ export function planToCsv(plan) {
   rows.push(SESSION_HEADER);
   for (const s of sessions) {
     rows.push([s.week ?? '', s.day ?? '', s.type ?? '', s.workout ?? '', s.done ? 'TRUE' : 'FALSE',
-      formatDateIt(s.date), s.fatigue ?? '', s.notes ?? '']);
+      formatDateIt(s.date), s.fatigue ?? '', Number.isFinite(s.distance) ? formatDistance(s.distance) : '', s.duration ?? '', s.notes ?? '']);
   }
   if (exercises.length) {
     rows.push([]);
@@ -297,6 +337,8 @@ export function planToRecord(parsed, now = Date.now()) {
     const o = { order: i, week: s.week, day: s.day, type: s.type, workout: s.workout, done: !!s.done };
     if (s.date) o.date = s.date;
     if (s.fatigue != null) o.fatigue = s.fatigue;
+    if (s.distance != null) o.distance = s.distance;
+    if (s.duration != null) o.duration = s.duration;
     if (s.notes) o.notes = s.notes;
     rec.sessions['s' + pad(i)] = o;
   });

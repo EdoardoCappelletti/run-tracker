@@ -14,6 +14,8 @@
               "workout": { ".validate": "newData.isString() && newData.val().length <= 2000" },
               "fatigue": { ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 10" },
               "date":    { ".validate": "newData.isString() && newData.val().matches(/^\\d{4}-\\d{2}-\\d{2}$/)" },
+              "distance": { ".validate": "newData.isNumber() && newData.val() > 0 && newData.val() <= 500" },
+              "duration": { ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 1440" },
               "notes":   { ".validate": "newData.isString() && newData.val().length <= 2000" }
             }
           }

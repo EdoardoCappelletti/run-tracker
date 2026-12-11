@@ -14,6 +14,7 @@ Stessa struttura del [D&D Combat Tracker](https://github.com/Teom99/dnd-tracker)
 - **"Com'è andata?"** dopo Fatta (home e prossima seduta del piano): fatica 1–10 con etichette e note; "Salta" per lasciare solo la spunta. Le spunte nella lista restano rapide, senza popup. Nei dettagli di una seduta (data, fatica, note) c'è il bottone **Fatta** che salva, chiude i dettagli e torna all'elenco
 - **Ripeti settimana**: il bottone "Ripeti" accanto a ogni settimana la copia subito dopo (senza progressi) e sposta avanti le successive, con Annulla
 - **Funziona senza rete**: le modifiche vanno in una coda salvata sul telefono e partono appena torna la connessione, anche se nel frattempo chiudi l'app; in alto compare "Offline · N da sincronizzare". L'app si apre anche senza campo con l'ultima copia dei piani (serve la rete solo al primissimo avvio)
+- **Km e durata** facoltativi per seduta (in "Com'è andata?" e nei dettagli; durata come 40 o 1:05), mostrati nella seduta e in Andamento con i totali per settimana; colonne `Km` e `Minuti` nel .csv
 - **Annulla** subito dopo aver segnato una seduta come fatta (o da fare): compare per qualche secondo in basso
 - **Fatica con etichette** (1 Molto facile … 10 Al limite) e il "test della parola" per votare sempre allo stesso modo
 - **Crea il successivo** a piano completato (home e piano): copia senza progressi con il nome che continua la serie (Mese 1 → Mese 2), aperta in modifica
@@ -36,7 +37,7 @@ Stessa struttura del [D&D Combat Tracker](https://github.com/Teom99/dnd-tracker)
 Ritmo corsa,"8-8,5 km/h, pendenza 1%: devi riuscire a parlare"      ← info (facoltative)
 Ogni corsa,"5' di camminata prima; 5' di camminata + stretching dopo"
                                                                      ← riga vuota
-Sett.,Giorno,Tipo,Allenamento,Fatto,Data,Fatica (1-10),Note          ← intestazione
+Sett.,Giorno,Tipo,Allenamento,Fatto,Data,Fatica (1-10),Km,Minuti,Note          ← intestazione
 1,Lunedì,Corsa + pesi,8 × (1' corsa / 2' camminata). Poi pesi 25',FALSE,,,
 1,Mercoledì,Camminata in salita,"35' al 10-12%, 4,5 km/h",FALSE,,,
 ...

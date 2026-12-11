@@ -1,10 +1,10 @@
 // plan.js — vista di un piano: riepilogo, sedute per settimana (fatto, data, fatica, note), esercizi, andamento.
 import { state } from '../utils/state.js';
 import { $, $$, esc, icon, toast, download, debounce } from '../utils/dom.js';
-import { sortedList, planToCsv, exportFileName, formatDateIt } from '../logic/csvPlan.js';
+import { sortedList, planToCsv, exportFileName, formatDateIt, parseDistance, parseDuration, formatDistance, formatDuration } from '../logic/csvPlan.js';
 import {
   progress, groupByWeek, nextSession, currentWeek, avgFatigue, fatigueSeries,
-  typeTone, isOptional, toggleDoneUpdates, resetUpdates, relativeDay, todayIso, undoUpdates, fatigueLabel, FATIGUE_SCALE,
+  typeTone, isOptional, weeklyVolume, toggleDoneUpdates, resetUpdates, relativeDay, todayIso, undoUpdates, fatigueLabel, FATIGUE_SCALE,
 } from '../logic/planStats.js';
 import { askConfirm, askText, openCustom } from '../ui/dialogs.js';
 import { completeSession } from '../ui/doneFlow.js';
@@ -210,6 +210,8 @@ function sessionCard(s) {
   const open = !edit && state.ui.openSession === s.id;
   const meta = [];
   if (s.date) meta.push(`${icon('calendar')} ${esc(relativeDay(s.date))}`);
+  const vol = [Number.isFinite(s.distance) ? `${formatDistance(s.distance)} km` : '', Number.isFinite(s.duration) ? formatDuration(s.duration) : ''].filter(Boolean).join(' · ');
+  if (vol) meta.push(esc(vol));
   if (Number.isFinite(s.fatigue)) meta.push(`${icon('flame')} ${esc(s.fatigue)}/10${fatigueLabel(s.fatigue) ? ' · ' + esc(fatigueLabel(s.fatigue)) : ''}`);
   if (s.notes && !open) meta.push(`<span class="note-snip">${esc(s.notes)}</span>`);
   return `
@@ -248,8 +250,14 @@ function editor(s) {
           ? `<strong>${fat} · ${esc(FATIGUE_SCALE[fat].label)}</strong> — ${esc(FATIGUE_SCALE[fat].hint)}`
           : 'Quanto è stata dura? Pensa a quanto riuscivi a parlare mentre correvi.'}</p>
       </div>
+      <div class="field-row">
+        <label class="field"><span class="field-label">Km</span>
+          <input data-field="distance" data-sid="${esc(s.id)}" inputmode="decimal" autocomplete="off" placeholder="es. 4,2" value="${esc(Number.isFinite(s.distance) ? formatDistance(s.distance) : '')}"></label>
+        <label class="field"><span class="field-label">Durata (min)</span>
+          <input data-field="duration" data-sid="${esc(s.id)}" inputmode="numeric" autocomplete="off" placeholder="40 o 1:05" value="${esc(s.duration ?? '')}"></label>
+      </div>
       <label class="field"><span class="field-label">Note</span>
-        <textarea data-field="notes" data-sid="${esc(s.id)}" rows="2" maxlength="2000" placeholder="Come è andata? Dolori, sensazioni, km…">${esc(s.notes || '')}</textarea></label>
+        <textarea data-field="notes" data-sid="${esc(s.id)}" rows="2" maxlength="2000" placeholder="Come è andata? Dolori, sensazioni…">${esc(s.notes || '')}</textarea></label>
       <div class="editor-actions">
         ${s.done
           ? `<button class="btn ghost" type="button" data-act="open" data-sid="${esc(s.id)}">Chiudi</button>`
@@ -286,8 +294,25 @@ function trendBlock(p) {
           <span class="wb-lab">S${esc(w.week)}</span>
         </div>`).join('')}</div>
     </div>`;
+  const vol = weeklyVolume(p);
+  const volCard = vol ? (() => {
+    const useKm = vol.km > 0;
+    const max = Math.max(...vol.weeks.map(w => useKm ? w.km : w.min), 1);
+    const val = (w) => [w.km ? `${formatDistance(w.km)} km` : '', w.min ? formatDuration(w.min) : ''].filter(Boolean).join(' · ');
+    return `
+    <div class="chart-card">
+      <h3>Km e tempo per settimana</h3>
+      <p class="vol-total"><strong>${[vol.km ? `${formatDistance(vol.km)} km` : '', vol.min ? formatDuration(vol.min) : ''].filter(Boolean).join(' · ')}</strong>
+        <span class="mute">in ${vol.count} ${vol.count === 1 ? 'seduta' : 'sedute'}</span></p>
+      <ul class="vol-list">${vol.weeks.map(w => `
+        <li><span class="vol-w">S${esc(w.week)}</span>
+          <span class="vol-track"><span style="width:${Math.round(((useKm ? w.km : w.min) / max) * 100)}%"></span></span>
+          <span class="vol-v">${esc(val(w))}</span></li>`).join('')}
+      </ul>
+    </div>`;
+  })() : '';
   if (pts.length < 1) {
-    return weekBars + `<div class="chart-card"><h3>Fatica percepita</h3><p class="empty mute">Segna una seduta come fatta e dai un voto alla fatica (1–10) per vedere l'andamento.</p></div>`;
+    return weekBars + volCard + `<div class="chart-card"><h3>Fatica percepita</h3><p class="empty mute">Segna una seduta come fatta e dai un voto alla fatica (1–10) per vedere l'andamento.</p></div>`;
   }
   // disegnato alla larghezza reale (1 unità = 1 px): testi leggibili anche su telefono
   const W = Math.round(Math.min(Math.max(($('#plan-root')?.clientWidth || 640) - 34, 280), 880)), H = 240, L = 30, R = 12, T = 14, B = 34;
@@ -305,7 +330,7 @@ function trendBlock(p) {
       <circle cx="${x(i)}" cy="${y(pt.fatigue)}" r="4.5" class="dot-mark"/>
     </g>`).join('');
   const tipData = esc(JSON.stringify(pts.map(pt => ({ t: `Sett. ${pt.week} · ${pt.day}`, s: pt.type, v: pt.fatigue, d: pt.date ? formatDateIt(pt.date) : '' }))));
-  return weekBars + `
+  return weekBars + volCard + `
     <div class="chart-card">
       <h3>Fatica percepita <span class="mute">(1 = facile, 10 = al limite)</span></h3>
       <div class="chart" data-tips="${tipData}">
@@ -556,6 +581,16 @@ function onChange(e) {
   if (t.dataset.field === 'date') {
     const v = t.value;
     write({ [`sessions/${t.dataset.sid}/date`]: v || null });
+  }
+  if (t.dataset.field === 'distance' || t.dataset.field === 'duration') {
+    const km = t.dataset.field === 'distance';
+    const v = km ? parseDistance(t.value) : parseDuration(t.value);
+    if (Number.isNaN(v)) {
+      toast(km ? 'Km: scrivi un numero, es. 4,2' : 'Durata: minuti, es. 40 oppure 1:05', 'error');
+      t.focus();
+      return;
+    }
+    write({ [`sessions/${t.dataset.sid}/${t.dataset.field}`]: v });
   }
 }
 
