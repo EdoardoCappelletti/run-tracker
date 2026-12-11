@@ -11,7 +11,7 @@ import { initPlan, renderPlan, flushPending } from './src/views/plan.js';
 import { resumeTimer } from './src/ui/timer.js';
 
 // Versione del sito: alzarla a OGNI pubblicazione insieme a CACHE in sw.js (sw.js cambiato = aggiornamento automatico)
-export const APP_VERSION = '2026.12.11-19';
+export const APP_VERSION = '2026.12.11-20';
 
 applyTheme();
 watchSystemTheme();
@@ -44,19 +44,25 @@ function showBootError() {
 
 /** Indicatore in alto: "Offline · 2 da sincronizzare" / "Sincronizzo…"; avviso quando la coda si svuota. */
 function watchSync(store) {
+  // Sincronizzazione silenziosa: niente avvisi a ogni modifica. Si vede solo "Offline"
+  // e, se online la coda resta bloccata oltre 8 s, "Sincronizzo…".
   const pill = $('#sync-pill');
-  let lastPending = 0;
-  store.onStatus(({ online, pending }) => {
-    const label = !online
-      ? `Offline${pending ? ` · ${pending} da sincronizzare` : ''}`
-      : pending ? `Sincronizzo ${pending}…` : '';
-    const short = !online ? `Offline${pending ? ` · ${pending}` : ''}` : pending ? `Sync ${pending}…` : '';
+  let slowTimer = null, last = { online: true, pending: 0 };
+  const show = (slow) => {
+    const { online, pending } = last;
+    const label = !online ? `Offline${pending ? ` · ${pending} da sincronizzare` : ''}`
+      : slow && pending ? `Sincronizzo ${pending}…` : '';
+    const short = !online ? `Offline${pending ? ` · ${pending}` : ''}` : slow && pending ? `Sync ${pending}…` : '';
     pill.innerHTML = label ? `<span class="pill-long">${label}</span><span class="pill-short" aria-hidden="true">${short}</span>` : '';
     pill.title = label;
     pill.hidden = !label;
     pill.classList.toggle('offline', !online);
-    if (online && !pending && lastPending) toast('Modifiche sincronizzate', 'ok');
-    lastPending = pending;
+  };
+  store.onStatus((st) => {
+    last = st;
+    if (st.online && st.pending) { if (!slowTimer) slowTimer = setTimeout(() => { slowTimer = null; show(true); }, 8000); }
+    else { clearTimeout(slowTimer); slowTimer = null; }
+    show(false);
   });
 }
 
