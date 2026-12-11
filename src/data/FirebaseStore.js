@@ -3,7 +3,7 @@
 // Ogni utente vede e scrive solo plans/{proprio uid} (vedi database.rules.json).
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js';
 import {
-  getDatabase, ref, onValue, update, push, serverTimestamp,
+  getDatabase, ref, onValue, update, push, serverTimestamp, get, set, remove,
 } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js';
 import { applyPathUpdates } from './LocalStore.js';
 
@@ -184,6 +184,28 @@ export class FirebaseStore {
   }
 
   deletePlan(planId) { return this._write({ [planId]: null }); }
+
+  // ── condivisione: shares/{id} si legge con il link (anche senza account), lo scrive solo chi l'ha creato ──
+  // Serve la rete: un link creato offline non funzionerebbe per l'amico.
+  async saveShare(id, data) {
+    if (!this.uid) throw new Error('Accedi per condividere.');
+    await online(set(ref(this._db, `shares/${id}`), { ...data, owner: this.uid, updatedAt: serverTimestamp() }));
+    return id;
+  }
+
+  async getShare(id) {
+    const snap = await online(get(ref(this._db, `shares/${id}`)));
+    return snap.exists() ? snap.val() : null;
+  }
+
+  deleteShare(id) { return online(remove(ref(this._db, `shares/${id}`))); }
+}
+
+/** Promessa che richiede la rete: dopo 12 s senza risposta → errore chiaro. */
+function online(p, ms = 12000) {
+  let t;
+  const timeout = new Promise((_, rej) => { t = setTimeout(() => rej(new Error('Serve la connessione: riprova quando sei online.')), ms); });
+  return Promise.race([p, timeout]).finally(() => clearTimeout(t));
 }
 
 function useRedirect() {

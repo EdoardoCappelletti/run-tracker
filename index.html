@@ -4,7 +4,14 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Run Tracker</title>
-  <meta name="description" content="Tracker dei piani di allenamento: importa un piano in .csv e segna sedute, fatica e note.">
+  <meta name="description" content="Piani di allenamento semplici: segna le sedute fatte, la fatica e i progressi, da telefono e computer.">
+  <!-- anteprima dei link (WhatsApp, Telegram…) -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Run Tracker">
+  <meta property="og:title" content="Run Tracker · piano di allenamento">
+  <meta property="og:description" content="Apri il link per vedere il piano e aggiungerlo ai tuoi: segna le sedute fatte, la fatica e i progressi.">
+  <meta property="og:image" content="https://run-tracker.web.app/icons/icon-512.png">
+  <meta property="og:url" content="https://run-tracker.web.app/">
   <!-- App installabile (PWA) -->
   <link rel="manifest" href="manifest.webmanifest">
   <meta name="theme-color" content="#f4f2ed">
@@ -82,6 +89,7 @@
     <!-- ── HOME ── -->
     <main id="view-home" class="view">
       <section id="auth-panel" class="auth-panel" hidden>
+        <p class="share-banner" id="share-banner" hidden><strong>Ti hanno condiviso un piano di allenamento.</strong> Registrati o accedi: subito dopo potrai aggiungerlo ai tuoi piani.</p>
         <h1>I tuoi allenamenti,<br>una seduta alla volta.</h1>
         <p class="lead">Crea il tuo piano, segna le sedute fatte, la fatica e le note. Tutto sincronizzato tra telefono e computer.</p>
         <div class="auth-actions">

@@ -254,3 +254,22 @@ fieldset.field legend { padding: 0; margin-bottom: 6px; }
 .nowrap { white-space: nowrap; }
 .toast.record { background: var(--c-accent); color: #fff; font-weight: 700; }
 :root[data-theme="dark"] .toast.record { color: #1a0d05; }
+
+/* condivisione */
+.share-what { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.share-what li { display: flex; gap: 10px; align-items: flex-start; font-size: .95rem; }
+.share-what .ic { width: 18px; height: 18px; flex: none; margin-top: 2px; color: var(--c-accent); }
+.share-link input { width: 100%; font-size: 15px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--c-mute); }
+.share-btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.share-btns .btn { flex: 1 1 140px; justify-content: center; text-decoration: none; }
+.btn.wa { background: #25d366; border-color: #25d366; color: #fff; }
+.btn.wa:hover { background: #1fb857; }
+:root[data-theme="dark"] .btn.wa { color: #062b14; }
+.share-note { font-size: .88rem; margin-top: 12px; }
+.share-foot { justify-content: space-between; align-items: center; }
+.share-foot .link-btn { min-height: 44px; font-size: .9rem; }
+.share-busy { padding: 18px 0; }
+.share-eyebrow { display: flex; align-items: center; gap: 6px; font-size: .85rem; color: var(--c-mute); margin-bottom: 4px; }
+.share-eyebrow .ic { width: 16px; height: 16px; color: var(--c-accent); }
+.share-banner { margin: 0 auto 18px; max-width: 460px; padding: 12px 16px; border-radius: var(--r); background: color-mix(in srgb, var(--c-accent) 12%, var(--c-surface)); border: 1px solid color-mix(in srgb, var(--c-accent) 35%, var(--c-line)); font-size: .95rem; }
+@media (max-width: 560px) { .share-foot { flex-direction: row; } .share-foot .btn { flex: 0 0 auto; } }

@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="UTF-8"><title>Test · share</title>
+<style>body{font:14px/1.4 system-ui;margin:20px} .ok{color:#2f7d4f} .ko{color:#b42318;font-weight:600}</style></head>
+<body><h1>Test condivisione</h1><div id="out"></div><p id="summary"></p>
+<script type="module">
+import { newShareId, isShareId, shareUrl, shareIdFromHash, senderName, shareRecord, shareSummary, planFromShare, shareMessage } from '../src/logic/share.js';
+import { sortedList } from '../src/logic/csvPlan.js';
+const out = document.getElementById('out'); let pass = 0, fail = 0;
+function t(name, fn) { try { fn(); pass++; out.insertAdjacentHTML('beforeend', `<div class="ok">✓ ${name}</div>`); }
+  catch (e) { fail++; const d = document.createElement('div'); d.className = 'ko'; d.textContent = `✗ ${name}: ${e.message}`; out.append(d); } }
+function assert(c, m = 'assert') { if (!c) throw new Error(m); }
+function same(a, b, m = '') { if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error(`${m} atteso ${JSON.stringify(b)}, ottenuto ${JSON.stringify(a)}`); }
+const plan = {
+  title: 'Piano corsa – Mese 1', shareId: 'x',
+  info: { i1: { order: 1, label: 'Ritmo', value: 'lento' }, i0: { order: 0, label: 'Ogni corsa', value: "5' prima" } },
+  exercises: { e0: { order: 0, name: 'Squat', sets: '3', reps: '10', notes: '' } },
+  sessions: {
+    b: { order: 0, week: 2, day: 'Lun', type: 'Corsa', workout: "25'", done: true, date: '2026-12-01', fatigue: 6, distance: 4, duration: 25, notes: 'ginocchio', skipped: false },
+    a: { order: 5, week: 1, day: 'Mer', type: 'Camminata', workout: "40'", done: false, skipped: true },
+  },
+};
+t('id e link', () => {
+  const id = newShareId(); assert(isShareId(id) && id.length === 14, id);
+  assert(newShareId() !== newShareId());
+  same(shareUrl('https://run-tracker.web.app/', 'AbC123xyz0'), 'https://run-tracker.web.app/#/condividi/AbC123xyz0');
+  same([shareIdFromHash('#/condividi/AbC123xyz0'), shareIdFromHash('#/condividi/../x'), shareIdFromHash('#/piano/AbC123xyz0'), shareIdFromHash('')], ['AbC123xyz0', null, null, null]);
+});
+t('nome di chi condivide: mai l\'email', () => {
+  same([senderName({ name: 'Edoardo Rossi' }), senderName({ name: 'mario@example.com' }), senderName(null)], ['Edoardo', '', '']);
+});
+t('nel link solo la struttura, niente dati personali', () => {
+  const r = shareRecord(plan, 'Edo');
+  const txt = JSON.stringify(r);
+  for (const bad of ['ginocchio', '2026-12-01', 'fatigue', 'distance', 'duration', 'done', 'skipped', 'shareId']) assert(!txt.includes(bad), 'trapela ' + bad);
+  same(sortedList(r.plan.sessions).map(s => [s.week, s.day]), [[1, 'Mer'], [2, 'Lun']]);
+  same(sortedList(r.plan.info).map(i => i.label), ['Ogni corsa', 'Ritmo']);
+  same([r.title, r.from, sortedList(r.plan.exercises)[0].name], ['Piano corsa – Mese 1', 'Edo', 'Squat']);
+  same(shareSummary(r), { title: 'Piano corsa – Mese 1', from: 'Edo', weeks: 2, sessions: 2 });
+  assert(!('from' in shareRecord(plan, '')));
+});
+t('dal link a piano nuovo, tutto da fare', () => {
+  const rec = planFromShare(shareRecord(plan, 'Edo'), 1000);
+  same([rec.title, rec.source, rec.createdAt], ['Piano corsa – Mese 1', 'condiviso', 1000]);
+  same(sortedList(rec.sessions).map(s => [s.order, s.week, s.day, s.type, s.workout, s.done]), [[0, 1, 'Mer', 'Camminata', "40'", false], [1, 2, 'Lun', 'Corsa', "25'", false]]);
+  same(Object.keys(rec.info).length + Object.keys(rec.exercises).length, 3);
+});
+t('link scritto male o malevolo', () => {
+  same([planFromShare(null), planFromShare({}), planFromShare({ plan: 'x' }), planFromShare({ title: 'x', plan: { sessions: { a: { week: 999, workout: 'x' } } } })], [null, null, null, null]);
+  const rec = planFromShare({ title: 'T'.repeat(500), plan: { sessions: { a: { week: 1, day: 'Lun', workout: 'w'.repeat(5000), done: true, fatigue: 99, evil: '<img>' }, b: 'stringa' } } });
+  const s = Object.values(rec.sessions);
+  same([rec.title.length <= 120, s.length, s[0].done, 'fatigue' in s[0], 'evil' in s[0], s[0].workout.length <= 2000], [true, 1, false, false, false, true]);
+});
+t('messaggio', () => { assert(shareMessage('Mese 1', 'https://x/#/condividi/abc').endsWith('https://x/#/condividi/abc')); });
+document.getElementById('summary').innerHTML = `<strong class="${fail ? 'ko' : 'ok'}" id="result">${fail ? 'FALLITI' : 'TUTTI OK'}: ${pass} ok, ${fail} falliti</strong>`;
+</script></body></html>

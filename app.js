@@ -9,9 +9,10 @@ import { initHome, renderHome, renderAuth, plansErrorMessage } from './src/views
 import { authMessage, isCancelled } from './src/ui/authForms.js';
 import { initPlan, renderPlan, flushPending } from './src/views/plan.js';
 import { resumeTimer } from './src/ui/timer.js';
+import { captureShareLink, hasPendingShare, importPendingShare } from './src/ui/sharePlan.js';
 
 // Versione del sito: alzarla a OGNI pubblicazione insieme a CACHE in sw.js (sw.js cambiato = aggiornamento automatico)
-export const APP_VERSION = '2026.12.11-24';
+export const APP_VERSION = '2026.12.11-25';
 
 applyTheme();
 watchSystemTheme();
@@ -77,6 +78,7 @@ function openPlan(id) { location.hash = '#/piano/' + encodeURIComponent(id); }
 function goHome() { if (location.hash && location.hash !== '#/') location.hash = '#/'; else route(); }
 
 function route() {
+  if (captureShareLink()) { showShareBanner(); importPendingShare(openPlan); }
   flushPending();
   const prev = state.route;
   state.route = parseRoute();
@@ -89,6 +91,12 @@ function route() {
   $('#view-plan').hidden = !onPlan;
   if (onPlan) renderPlan(); else { document.title = 'Run Tracker'; renderHome(); }
   window.scrollTo(0, 0);
+}
+
+/** Fuori dall'app con un link di condivisione: spiega che serve accedere per aggiungere il piano. */
+function showShareBanner() {
+  const b = $('#share-banner');
+  if (b) b.hidden = !hasPendingShare();
 }
 
 function render() {
@@ -143,6 +151,7 @@ async function start() {
     state.plansLoaded = false;
     state.plansError = '';
     renderAuth();
+    showShareBanner();
     if (user) {
       state.unlistenPlans = state.store.listenPlans((plans) => {
         state.plans = plans;
@@ -150,6 +159,7 @@ async function start() {
         state.plansError = '';
         render();
         resumeTimer();
+        importPendingShare(openPlan);
       }, (err) => {
         console.error(err);
         state.plansError = plansErrorMessage(err);

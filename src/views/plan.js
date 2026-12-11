@@ -10,6 +10,7 @@ import { askConfirm, askText, openCustom } from '../ui/dialogs.js';
 import { completeSession, skipSession } from '../ui/doneFlow.js';
 import { createNextPlan } from '../ui/nextPlan.js';
 import { openTimer } from '../ui/timer.js';
+import { sharePlan } from '../ui/sharePlan.js';
 import {
   addSessionUpdates, editSessionUpdates, deleteSessionUpdates, moveSessionUpdates,
   duplicateWeekUpdates, deleteWeekUpdates, repeatWeekUpdates, nextWeekNumber, typeSuggestions,
@@ -79,6 +80,7 @@ export function renderPlan() {
         <div class="menu" id="plan-menu" hidden>
           <button data-act="edit-toggle">${icon('edit')} ${edit ? 'Fine modifica' : 'Modifica piano'}</button>
           <button data-act="rename">${icon('rename')} Rinomina</button>
+          <button data-act="share">${icon('share')} Condividi</button>
           <button data-act="duplicate">${icon('copy')} Duplica piano</button>
           <button data-act="export">${icon('download')} Esporta .csv</button>
           <button data-act="reset">${icon('reset')} Azzera progressi</button>
@@ -516,6 +518,10 @@ async function onClick(e) {
     case 'timer':
       saveNotes.flush();
       openTimer(state.route.planId, sid);
+      return;
+    case 'share':
+      if (menu) menu.hidden = true;
+      await sharePlan(state.route.planId);
       return;
     case 'next-plan':
       await createNextPlan(p);

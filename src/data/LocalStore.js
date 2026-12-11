@@ -78,4 +78,9 @@ export class LocalStore {
 
   /** Per il passaggio a Firebase: tutti i piani locali */
   exportAll() { return read(); }
+
+  // la condivisione richiede Firebase (il link deve funzionare su un altro telefono)
+  saveShare() { return Promise.reject(new Error('La condivisione funziona solo con Firebase configurato.')); }
+  getShare() { return Promise.reject(new Error('La condivisione funziona solo con Firebase configurato.')); }
+  deleteShare() { return Promise.resolve(); }
 }
