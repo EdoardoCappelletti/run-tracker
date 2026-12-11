@@ -273,3 +273,32 @@ fieldset.field legend { padding: 0; margin-bottom: 6px; }
 .share-eyebrow .ic { width: 16px; height: 16px; color: var(--c-accent); }
 .share-banner { margin: 0 auto 18px; max-width: 460px; padding: 12px 16px; border-radius: var(--r); background: color-mix(in srgb, var(--c-accent) 12%, var(--c-surface)); border: 1px solid color-mix(in srgb, var(--c-accent) 35%, var(--c-line)); font-size: .95rem; }
 @media (max-width: 560px) { .share-foot { flex-direction: row; } .share-foot .btn { flex: 0 0 auto; } }
+
+/* guida rapida (tour) */
+body.tour-open { overflow: hidden; }
+.tour { position: fixed; inset: 0; z-index: 120; }
+.tour.center { background: rgb(10 12 14 / .62); }
+.tour-spot { position: fixed; border-radius: 16px; box-shadow: 0 0 0 9999px rgb(10 12 14 / .62), 0 0 0 3px var(--c-accent); pointer-events: none; transition: left .25s, top .25s, width .25s, height .25s; }
+.tour-card { position: fixed; z-index: 1; background: var(--c-surface); color: var(--c-text); border-radius: 18px; padding: 16px 16px 12px; box-shadow: 0 14px 40px rgb(0 0 0 / .35); transition: left .25s, top .25s; }
+.tour-card[data-arrow]::before { content: ''; position: absolute; left: calc(var(--arrow-x, 50%) - 9px); width: 18px; height: 18px; background: var(--c-surface); transform: rotate(45deg); border-radius: 3px; }
+.tour-card[data-arrow="up"]::before { top: -8px; }
+.tour-card[data-arrow="down"]::before { bottom: -8px; }
+.tour-card[data-arrow=""]::before { display: none; }
+.tour-step { font-size: .75rem; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: var(--c-accent); margin: 0 0 2px; }
+.tour-title { font-size: 1.45rem; margin: 0 0 6px; text-transform: uppercase; }
+.tour-text { font-size: .95rem; line-height: 1.45; margin: 0; }
+.tour-text .ic { width: 16px; height: 16px; vertical-align: -3px; color: var(--c-accent); }
+.tour-demo { display: flex; gap: 8px; margin-top: 12px; }
+.tour-fake { flex: 1; justify-content: center; pointer-events: none; min-height: 42px; }
+.tour-year { align-items: baseline; gap: 14px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--c-line); font-size: .88rem; color: var(--c-mute); }
+.tour-year strong { font: 700 1.2rem/1 var(--f-display); color: var(--c-text); }
+.tour-link { margin-left: auto; display: inline-flex; gap: 4px; align-items: center; color: var(--c-accent); font-weight: 700; }
+.tour-link .ic { width: 15px; height: 15px; }
+.tour-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 14px; }
+.tour-skip { min-height: 44px; color: var(--c-mute); font-size: .92rem; }
+.tour-dots { display: flex; gap: 6px; }
+.tour-dots i { width: 7px; height: 7px; border-radius: 50%; background: var(--c-line); }
+.tour-dots i.on { background: var(--c-accent); width: 18px; border-radius: 4px; }
+.tour-btns { display: flex; align-items: center; gap: 4px; }
+.tour-btns .btn { min-width: 96px; justify-content: center; }
+@media (prefers-reduced-motion: reduce) { .tour-spot, .tour-card { transition: none; } }

@@ -10,10 +10,11 @@ import { authMessage, isCancelled } from './src/ui/authForms.js';
 import { initPlan, renderPlan, flushPending } from './src/views/plan.js';
 import { resumeTimer } from './src/ui/timer.js';
 import { initDiary, renderDiary } from './src/views/diary.js';
+import { maybeStartTour, startTour } from './src/ui/tour.js';
 import { captureShareLink, hasPendingShare, importPendingShare } from './src/ui/sharePlan.js';
 
 // Versione del sito: alzarla a OGNI pubblicazione insieme a CACHE in sw.js (sw.js cambiato = aggiornamento automatico)
-export const APP_VERSION = '2026.12.11-30';
+export const APP_VERSION = '2026.12.11-31';
 
 applyTheme();
 watchSystemTheme();
@@ -147,6 +148,7 @@ async function start() {
   $('#btn-theme').onclick = toggleTheme;
   $('#app-version').textContent = APP_VERSION;
   $('#btn-update').onclick = checkForUpdate;
+  $('#btn-tour').onclick = () => startTour();
   window.addEventListener('hashchange', route);
   window.addEventListener('beforeunload', flushPending);
   document.addEventListener('visibilitychange', () => { if (document.hidden) flushPending(); });
@@ -174,6 +176,7 @@ async function start() {
         render();
         resumeTimer();
         importPendingShare(openPlan);
+        setTimeout(maybeStartTour, 500);
       }, (err) => {
         console.error(err);
         state.plansError = plansErrorMessage(err);
