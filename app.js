@@ -10,7 +10,7 @@ import { authMessage, isCancelled } from './src/ui/authForms.js';
 import { initPlan, renderPlan, flushPending } from './src/views/plan.js';
 
 // Versione del sito: alzarla a OGNI pubblicazione insieme a CACHE in sw.js (sw.js cambiato = aggiornamento automatico)
-export const APP_VERSION = '2026.12.11-14';
+export const APP_VERSION = '2026.12.11-15';
 
 applyTheme();
 watchSystemTheme();
@@ -24,10 +24,39 @@ async function createStore() {
     const { FirebaseStore } = await import('./src/data/FirebaseStore.js');
     return new FirebaseStore(FIREBASE_CONFIG);
   } catch (err) {
-    console.error('Firebase non disponibile, uso il salvataggio locale', err);
-    toast('Firebase non raggiungibile: i dati restano in questo browser', 'error');
-    return new LocalStore();
+    // Niente ripiego sul salvataggio locale: i dati finirebbero in un posto che non si sincronizza mai.
+    // Succede solo se i file di Firebase non sono mai stati scaricati (primo avvio senza rete).
+    console.error('Firebase non disponibile', err);
+    return null;
   }
+}
+
+function showBootError() {
+  document.body.classList.remove('booting');
+  $('#view-home').innerHTML = `
+    <section class="auth-panel boot-error">
+      <h1>Serve la connessione</h1>
+      <p class="lead">Per il primo avvio Run Tracker deve scaricare alcuni file. Collegati a internet e riprova: dopo funziona anche senza rete.</p>
+      <div class="auth-actions"><button class="btn primary big" type="button" onclick="location.reload()">Riprova</button></div>
+    </section>`;
+}
+
+/** Indicatore in alto: "Offline · 2 da sincronizzare" / "Sincronizzo…"; avviso quando la coda si svuota. */
+function watchSync(store) {
+  const pill = $('#sync-pill');
+  let lastPending = 0;
+  store.onStatus(({ online, pending }) => {
+    const label = !online
+      ? `Offline${pending ? ` · ${pending} da sincronizzare` : ''}`
+      : pending ? `Sincronizzo ${pending}…` : '';
+    const short = !online ? `Offline${pending ? ` · ${pending}` : ''}` : pending ? `Sync ${pending}…` : '';
+    pill.innerHTML = label ? `<span class="pill-long">${label}</span><span class="pill-short" aria-hidden="true">${short}</span>` : '';
+    pill.title = label;
+    pill.hidden = !label;
+    pill.classList.toggle('offline', !online);
+    if (online && !pending && lastPending) toast('Modifiche sincronizzate', 'ok');
+    lastPending = pending;
+  });
 }
 
 // ── routing ─────────────────────────────────────────────────────
@@ -77,6 +106,12 @@ async function checkForUpdate() {
 
 async function start() {
   state.store = await createStore();
+  if (!state.store) return showBootError();
+  state.store.onSyncError = (err) => {
+    console.error(err);
+    toast('Una modifica non è stata accettata dal server: ' + (err?.message || err), 'error');
+  };
+  watchSync(state.store);
   document.documentElement.dataset.mode = state.store.mode;
   initHome(openPlan);
   initPlan(goHome);

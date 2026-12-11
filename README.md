@@ -13,6 +13,7 @@ Stessa struttura del [D&D Combat Tracker](https://github.com/Teom99/dnd-tracker)
 - **Prossima seduta in home** (sezione separata sopra "I miei piani"), con **Fatta** a un tocco (e Annulla) e la riga della settimana (●●○○ 2/4); mostra il piano usato più di recente
 - **"Com'è andata?"** dopo Fatta (home e prossima seduta del piano): fatica 1–10 con etichette e note; "Salta" per lasciare solo la spunta. Le spunte nella lista restano rapide, senza popup. Nei dettagli di una seduta (data, fatica, note) c'è il bottone **Fatta** che salva, chiude i dettagli e torna all'elenco
 - **Ripeti settimana**: il bottone "Ripeti" accanto a ogni settimana la copia subito dopo (senza progressi) e sposta avanti le successive, con Annulla
+- **Funziona senza rete**: le modifiche vanno in una coda salvata sul telefono e partono appena torna la connessione, anche se nel frattempo chiudi l'app; in alto compare "Offline · N da sincronizzare". L'app si apre anche senza campo con l'ultima copia dei piani (serve la rete solo al primissimo avvio)
 - **Annulla** subito dopo aver segnato una seduta come fatta (o da fare): compare per qualche secondo in basso
 - **Fatica con etichette** (1 Molto facile … 10 Al limite) e il "test della parola" per votare sempre allo stesso modo
 - **Crea il successivo** a piano completato (home e piano): copia senza progressi con il nome che continua la serie (Mese 1 → Mese 2), aperta in modifica

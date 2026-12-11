@@ -238,3 +238,16 @@ fieldset.field legend { padding: 0; margin-bottom: 6px; }
 .done-form textarea { font-size: 16px; }
 .done-undo { margin: 0; text-align: center; }
 .done-undo .link-btn { min-height: 44px; font-size: .9rem; color: var(--c-mute); }
+
+/* stato sincronizzazione (in alto) */
+.sync-pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; font-size: .78rem; font-weight: 600; background: var(--c-surface-2); color: var(--c-mute); white-space: nowrap; }
+.sync-pill::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--c-accent); }
+.sync-pill.offline { background: color-mix(in srgb, var(--c-danger) 14%, var(--c-surface)); color: var(--c-text); }
+.sync-pill.offline::before { background: var(--c-danger); }
+@media (max-width: 420px) { .topbar-right .user-chip span { max-width: 26vw; } }
+.pill-short { display: none; }
+.brand span { white-space: nowrap; }
+@media (max-width: 480px) {
+  .pill-long { display: none; }
+  .pill-short { display: inline; }
+}

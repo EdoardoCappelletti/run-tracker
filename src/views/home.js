@@ -12,6 +12,7 @@ import { newPlanForm, newPlanChooser } from '../ui/planForms.js';
 import { emptyPlanRecord } from '../logic/planEdit.js';
 import { isPermissionError } from '../data/FirebaseStore.js';
 import { authSheet, authMessage, isCancelled } from '../ui/authForms.js';
+import { askConfirm } from '../ui/dialogs.js';
 
 let navigate = () => {};
 
@@ -20,7 +21,15 @@ export function initHome(nav) {
   $('#btn-signup').onclick = () => authSheet(state.store, 'signup');
   $('#btn-signin').onclick = () => authSheet(state.store, 'signin');
   $('#btn-google').onclick = signInGoogle;
-  $('#btn-signout').onclick = () => state.store.signOut();
+  $('#btn-signout').onclick = async () => {
+    const n = state.store.pendingCount?.() || 0;
+    if (n && !await askConfirm({
+      title: 'Modifiche non sincronizzate',
+      message: `Hai ${n === 1 ? '1 modifica' : n + ' modifiche'} non ancora inviate (manca la rete). Se esci adesso le perdi.`,
+      ok: 'Esci comunque', danger: true,
+    })) return;
+    state.store.signOut();
+  };
   $('#btn-new').onclick = choosePlan;
   $('#next-up').onclick = onNextUp;
   $('#file-input').onchange = async (e) => {

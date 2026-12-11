@@ -2,7 +2,7 @@
 // Strategia "prima la rete" (come nel D&D Tracker): ogni file del sito va in rete con rivalidazione, la copia
 // salvata serve solo se la rete non risponde. SDK di Firebase (versione nell'indirizzo) e caratteri di Google
 // Fonts: prima la copia salvata. Database e accesso Google non passano di qui.
-const CACHE = 'run-tracker-v14';   // alzare a ogni pubblicazione, insieme ad APP_VERSION in app.js
+const CACHE = 'run-tracker-v15';   // alzare a ogni pubblicazione, insieme ad APP_VERSION in app.js
 const STATIC_HOSTS = new Set(['www.gstatic.com', 'fonts.googleapis.com', 'fonts.gstatic.com']);
 
 async function cacheFirst(req) {
@@ -34,8 +34,13 @@ self.addEventListener('fetch', (event) => {
   event.respondWith((async () => {
     const cache = await caches.open(CACHE);
     try {
-      const res = await fetch(req, { cache: 'no-cache' });
-      if (res.ok) cache.put(req, res.clone()).catch(() => {});
+      // con poco campo la rete può restare appesa: dopo 4 s si usa la copia (che intanto si aggiorna)
+      const net = fetch(req, { cache: 'no-cache' }).then((res) => {
+        if (res.ok) cache.put(req, res.clone()).catch(() => {});
+        return res;
+      });
+      const slow = new Promise((resolve) => setTimeout(resolve, 4000)).then(() => cache.match(req, { ignoreSearch: true }));
+      const res = await Promise.race([net, slow.then(hit => hit || net)]);
       return res;
     } catch {
       const hit = await cache.match(req, { ignoreSearch: true });
