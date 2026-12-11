@@ -41,7 +41,7 @@ export function typeSuggestions(plan) {
 
 // ── validazione ─────────────────────────────────────────────────
 
-/** Campi del modulo seduta → { value } oppure { error } */
+/** Campi del modulo attività → { value } oppure { error } */
 export function sanitizeSession(f) {
   const week = parseInt(f?.week, 10);
   if (!Number.isFinite(week) || week < 1 || week > MAX_WEEK) return { error: `La settimana deve essere un numero da 1 a ${MAX_WEEK}.` };
@@ -65,8 +65,8 @@ export function sanitizeExercise(f) {
 // ── piano nuovo ─────────────────────────────────────────────────
 
 /**
- * Piano nuovo: weeks settimane × i giorni scelti (indici 0–6 di DAYS), sedute con allenamento da scrivere.
- * Con days vuoto il piano nasce senza sedute.
+ * Piano nuovo: weeks settimane × i giorni scelti (indici 0–6 di DAYS), attività con allenamento da scrivere.
+ * Con days vuoto il piano nasce senza attività.
  */
 export function emptyPlanRecord({ title, weeks = 4, days = [], now = Date.now() } = {}) {
   const t = clip(title, LIMITS.title) || 'Nuovo piano';
@@ -86,7 +86,7 @@ export function emptyPlanRecord({ title, weeks = 4, days = [], now = Date.now() 
   return rec;
 }
 
-/** Copia del piano con i progressi azzerati (stesse sedute, promemoria, esercizi). */
+/** Copia del piano con i progressi azzerati (stesse attività, promemoria, esercizi). */
 export function duplicatePlanRecord(plan, title, now = Date.now()) {
   const rec = { title: clip(title, LIMITS.title) || 'Copia', createdAt: now, updatedAt: now };
   if (plan.info) rec.info = structuredClone(plan.info);
@@ -100,7 +100,7 @@ export function duplicatePlanRecord(plan, title, now = Date.now()) {
   return rec;
 }
 
-// ── sedute ──────────────────────────────────────────────────────
+// ── attività ──────────────────────────────────────────────────────
 
 export function addSessionUpdates(plan, value, id = newId('s')) {
   return { [`sessions/${id}`]: { ...value, order: maxOrder(plan?.sessions) + 1, done: false } };
@@ -114,7 +114,7 @@ export function editSessionUpdates(id, value) {
 
 export function deleteSessionUpdates(id) { return { [`sessions/${id}`]: null }; }
 
-/** Sposta una seduta su (-1) o giù (+1) dentro la sua settimana: scambia gli order. {} se è già in fondo/cima. */
+/** Sposta un’attività su (-1) o giù (+1) dentro la sua settimana: scambia gli order. {} se è già in fondo/cima. */
 export function moveSessionUpdates(plan, id, dir) {
   const s = plan?.sessions?.[id];
   if (!s) return {};
@@ -127,7 +127,7 @@ export function moveSessionUpdates(plan, id, dir) {
   return { [`sessions/${a.id}/order`]: ob, [`sessions/${b.id}/order`]: oa };
 }
 
-/** Copia la settimana in una nuova settimana in fondo (sedute da fare, senza data/fatica/note). */
+/** Copia la settimana in una nuova settimana in fondo (attività da fare, senza data/fatica/note). */
 export function duplicateWeekUpdates(plan, week, makeId = () => newId('s')) {
   const src = sortedList(plan?.sessions).filter(s => (s.week ?? 1) === week);
   if (!src.length) return {};
@@ -142,7 +142,7 @@ export function duplicateWeekUpdates(plan, week, makeId = () => newId('s')) {
 
 /**
  * "Ripeti questa settimana": la copia (senza progressi) diventa la settimana week+1 e quelle dopo
- * scalano di uno. Rinumera `order` di tutte le sedute così l'ordine resta settimana per settimana.
+ * scalano di uno. Rinumera `order` di tutte le attività così l'ordine resta settimana per settimana.
  * Ritorna { updates, undo, newWeek } oppure { error }.
  */
 export function repeatWeekUpdates(plan, week, makeId = () => newId('s')) {

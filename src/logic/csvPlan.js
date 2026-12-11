@@ -1,11 +1,11 @@
 // csvPlan.js — lettura e scrittura dei piani di allenamento in .csv (logica pura, niente DOM né Firebase).
 //
 // Formato (lo stesso dell'Excel "Piano corsa – Mese 1" esportato in .csv):
-//   1. righe di informazioni "Etichetta,Valore" (facoltative; "Sedute fatte" è calcolata e viene ignorata)
+//   1. righe di informazioni "Etichetta,Valore" (facoltative; "Attività fatte" è calcolata e viene ignorata)
 //   2. una riga vuota (facoltativa)
-//   3. intestazione delle sedute: Sett.,Giorno,Tipo,Allenamento,Fatto,Data,Fatica (1-10),Note
+//   3. intestazione delle attività: Sett.,Giorno,Tipo,Allenamento,Fatto,Data,Fatica (1-10),Note
 //      (le colonne si riconoscono per nome, in qualunque ordine; obbligatoria solo "Allenamento")
-//   4. una riga per seduta
+//   4. una riga per attività
 //   5. (facoltativo) riga vuota + intestazione Esercizio,Serie,Ripetizioni,Note + una riga per esercizio
 // Separatore: virgola, punto e virgola o tabulazione (rilevato da solo). Codifica UTF-8, con o senza BOM.
 
@@ -13,7 +13,7 @@ const COLUMN_ALIASES = {
   week:    ['sett', 'settimana', 'week', 'sett.', 'sett'],
   day:     ['giorno', 'day', 'giorni'],
   type:    ['tipo', 'type', 'categoria'],
-  workout: ['allenamento', 'workout', 'seduta', 'descrizione', 'esercizi'],
+  workout: ['allenamento', 'workout', 'seduta', 'attivita', 'descrizione', 'esercizi'],
   done:    ['fatto', 'done', 'completato', 'completata', 'fatta'],
   date:    ['data', 'date', 'giorno fatto'],
   fatigue: ['fatica', 'rpe', 'sforzo', 'fatigue'],
@@ -212,7 +212,7 @@ export function parsePlan(text, fileName = '') {
     return keys.includes('workout') && keys.filter(Boolean).length >= 2;
   });
   if (headerIdx < 0) {
-    throw new Error('Non trovo la riga di intestazione delle sedute: serve almeno una colonna "Allenamento" e un\'altra tra Sett., Giorno, Tipo, Fatto, Data, Fatica, Note.');
+    throw new Error('Non trovo la riga di intestazione delle attività: serve almeno una colonna "Allenamento" e un\'altra tra Sett., Giorno, Tipo, Fatto, Data, Fatica, Note.');
   }
 
   // informazioni sopra l'intestazione
@@ -220,7 +220,7 @@ export function parsePlan(text, fileName = '') {
   for (const r of rows.slice(0, headerIdx)) {
     const label = clip(r[0], 80), value = clip(r.slice(1).filter(c => String(c).trim()).join(', '));
     if (!label || !value) continue;
-    if (/^sedute (fatte|completate)$/.test(normalizeLabel(label)) || /^\d+\s*\/\s*\d+$/.test(value)) continue;
+    if (/^(sedute|attivita) (fatte|completate)$/.test(normalizeLabel(label)) || /^\d+\s*\/\s*\d+$/.test(value)) continue;
     if (info.length < LIMITS.info) info.push({ label, value });
   }
 
@@ -237,7 +237,7 @@ export function parsePlan(text, fileName = '') {
   for (; i < rows.length; i++) {
     const r = rows[i];
     if (isBlank(r)) {
-      // una riga vuota chiude le sedute solo se dopo c'è la tabella esercizi o la fine
+      // una riga vuota chiude le attività solo se dopo c'è la tabella esercizi o la fine
       const next = rows.slice(i + 1).find(x => !isBlank(x));
       if (!next || isExerciseHeader(next)) break;
       continue;
@@ -272,9 +272,9 @@ export function parsePlan(text, fileName = '') {
       ...(duration != null ? { duration } : {}),
       notes: clip(get(r, 'notes')),
     });
-    if (sessions.length >= LIMITS.sessions) { warnings.push(`Importate solo le prime ${LIMITS.sessions} sedute.`); break; }
+    if (sessions.length >= LIMITS.sessions) { warnings.push(`Importate solo le prime ${LIMITS.sessions} attività.`); break; }
   }
-  if (!sessions.length) throw new Error('L\'intestazione c\'è ma non trovo nessuna seduta sotto.');
+  if (!sessions.length) throw new Error('L\'intestazione c\'è ma non trovo nessuna attività sotto.');
 
   // tabella esercizi (facoltativa)
   const exercises = [];
@@ -300,7 +300,7 @@ export function planToCsv(plan) {
   const sessions = sessionsInOrder(plan.sessions);
   const exercises = sortedList(plan.exercises);
   const done = sessions.filter(s => s.done).length;
-  const rows = [['Sedute fatte', `${done} / ${sessions.length}`]];
+  const rows = [['Attività fatte', `${done} / ${sessions.length}`]];
   for (const it of sortedList(plan.info)) rows.push([it.label, it.value]);
   rows.push([]);
   rows.push(SESSION_HEADER);
@@ -323,7 +323,7 @@ export function sortedList(obj) {
   return arr.filter(Boolean).sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
 }
 
-/** Sedute in ordine di piano: prima la settimana, poi `order` (robusto se una seduta cambia settimana). */
+/** Attività in ordine di piano: prima la settimana, poi `order` (robusto se un’attività cambia settimana). */
 export function sessionsInOrder(sessions) {
   return sortedList(sessions).sort((a, b) => (a.week ?? 1) - (b.week ?? 1) || (a.order ?? 0) - (b.order ?? 0));
 }

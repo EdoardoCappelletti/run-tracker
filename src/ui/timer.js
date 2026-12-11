@@ -44,7 +44,7 @@ function mount(html) {
     ov.className = 'timer-ov';
     ov.setAttribute('role', 'dialog');
     ov.setAttribute('aria-modal', 'true');
-    ov.setAttribute('aria-label', 'Timer della seduta');
+    ov.setAttribute('aria-label', 'Timer dell’attività');
     document.body.append(ov);
     document.body.classList.add('timer-open');
     ov.addEventListener('keydown', (e) => { if (e.key === 'Escape') e.preventDefault(); });
@@ -62,7 +62,7 @@ function unmount() {
 }
 
 // ── 1. preparazione ─────────────────────────────────────────────
-/** Apre il timer per una seduta (dalla home, dal piano o dai dettagli). */
+/** Apre il timer per un’attività (dalla home, dal piano o dai dettagli). */
 export function openTimer(planId, sid) {
   const f = findSession(planId, sid);
   if (!f) return;
@@ -90,7 +90,7 @@ export function openTimer(planId, sid) {
     mount(`
       <div class="t-wrap t-setup">
         <header class="t-top">
-          <div><p class="t-eyebrow">${esc(sessionTitle(s))}</p><h2 class="t-title">Timer della seduta</h2></div>
+          <div><p class="t-eyebrow">${esc(sessionTitle(s))}</p><h2 class="t-title">Timer dell’attività</h2></div>
           <button class="icon-btn t-x" type="button" data-t="close" aria-label="Chiudi">${icon('back')}</button>
         </header>
         <p class="t-workout">${s.workout ? esc(s.workout) : '<em>Allenamento da definire</em>'}</p>
@@ -231,7 +231,7 @@ function showFinished(early) {
       <div class="t-main">
         <p class="t-eyebrow">${esc(done.title)}</p>
         <p class="t-big-check">${icon('check')}</p>
-        <h2 class="t-title">${early ? 'Timer terminato' : 'Seduta completata!'}</h2>
+        <h2 class="t-title">${early ? 'Timer terminato' : 'Attività completata!'}</h2>
         <p class="t-total">Tempo <strong>${clock(secs)}</strong></p>
       </div>
       <div class="t-actions t-col">

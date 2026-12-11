@@ -1,4 +1,4 @@
-// planForms.js — fogli per creare/modificare: piano nuovo, seduta, promemoria, esercizio.
+// planForms.js — fogli per creare/modificare: piano nuovo, attività, promemoria, esercizio.
 // Ritornano i valori già validati (logic/planEdit.js) oppure null se si annulla.
 import { openCustom } from './dialogs.js';
 import { esc, icon } from '../utils/dom.js';
@@ -35,8 +35,8 @@ function formSheet(title, fieldsHtml, okLabel, validate) {
 
 const options = (list) => list.map(v => `<option value="${esc(v)}"></option>`).join('');
 
-/** Seduta: { week, day, type, workout } */
-export function sessionForm({ title = 'Nuova seduta', ok = 'Aggiungi', initial = {}, types = [] } = {}) {
+/** Attività: { week, day, type, workout } */
+export function sessionForm({ title = 'Nuova attività', ok = 'Aggiungi', initial = {}, types = [] } = {}) {
   const i = { week: 1, day: '', type: '', workout: '', ...initial };
   return formSheet(title, `
     <div class="field-row">
@@ -91,7 +91,7 @@ export function newPlanForm() {
       <div class="chip-row">
         ${DAY_SHORT.map((d, i) => `<label class="day-chip"><input type="checkbox" name="days" value="${i}" ${[0, 2, 4].includes(i) ? 'checked' : ''}><span>${d}</span></label>`).join('')}
       </div>
-      <p class="hint mute">Creo una seduta per ogni giorno scelto in ogni settimana: poi scrivi tipo e allenamento. Nessun giorno = piano vuoto.</p>
+      <p class="hint mute">Creo un’attività per ogni giorno scelto in ogni settimana: poi scrivi tipo e allenamento. Nessun giorno = piano vuoto.</p>
     </fieldset>`,
     'Crea piano', (f) => {
       const title = f.title.value.trim();
@@ -123,7 +123,7 @@ export function newPlanChooser({ pickFile, start = 'main' }) {
           </button>
           <button class="choice" type="button" data-x="manual">
             <span class="choice-ic">${icon('edit')}</span>
-            <span class="choice-text"><strong>Manuale</strong><span>Scegli settimane e giorni, poi scrivi le sedute.</span></span>
+            <span class="choice-text"><strong>Manuale</strong><span>Scegli settimane e giorni, poi scrivi le attività.</span></span>
             ${icon('chevron', 'choice-go')}
           </button>
           <button class="choice" type="button" data-x="import">
@@ -204,8 +204,8 @@ export function newPlanChooser({ pickFile, start = 'main' }) {
           <p>Lo stesso formato dell'Excel “Piano corsa”, salvato come <em>CSV UTF-8</em> (Excel: File → Salva con nome → CSV UTF-8; Google Fogli: File → Scarica → .csv). Virgola o punto e virgola vanno bene.</p>
           <ol>
             <li><strong>Promemoria</strong> (facoltativi): righe <code>Titolo,Testo</code> in cima, es. <code>Ritmo corsa,8-8,5 km/h…</code>.</li>
-            <li><strong>Intestazione delle sedute</strong>: <code>Sett.,Giorno,Tipo,Allenamento,Fatto,Data,Fatica (1-10),Note</code>. Le colonne si riconoscono dal nome, anche in un altro ordine; obbligatoria solo <code>Allenamento</code>.</li>
-            <li><strong>Una riga per seduta</strong>. <code>Fatto</code> = TRUE/FALSE (o VERO/FALSO, sì, x) · <code>Data</code> = gg/mm/aaaa · <code>Fatica</code> = 1–10 · <code>Km</code> e <code>Minuti</code> facoltativi (es. 4,2 e 40). <code>Sett.</code> vuota = come la riga sopra.</li>
+            <li><strong>Intestazione delle attività</strong>: <code>Sett.,Giorno,Tipo,Allenamento,Fatto,Data,Fatica (1-10),Note</code>. Le colonne si riconoscono dal nome, anche in un altro ordine; obbligatoria solo <code>Allenamento</code>.</li>
+            <li><strong>Una riga per attività</strong>. <code>Fatto</code> = TRUE/FALSE (o VERO/FALSO, sì, x) · <code>Data</code> = gg/mm/aaaa · <code>Fatica</code> = 1–10 · <code>Km</code> e <code>Minuti</code> facoltativi (es. 4,2 e 40). <code>Sett.</code> vuota = come la riga sopra.</li>
             <li><strong>Esercizi</strong> (facoltativi): una riga vuota, poi <code>Esercizio,Serie,Ripetizioni,Note</code> e un esercizio per riga.</li>
           </ol>
           <pre class="csv-sample">Ritmo corsa,"8-8,5 km/h, devi riuscire a parlare"

@@ -9,6 +9,6 @@ export const state = {
   ui: {
     filter: 'all',    // all | todo | done (vista piano)
     tab: 'sessions',  // sessions | exercises | trend
-    openSession: null // id della seduta aperta (dettagli)
+    openSession: null // id dell’attività aperta (dettagli)
   },
 };

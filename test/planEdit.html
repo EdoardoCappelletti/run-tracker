@@ -24,7 +24,7 @@ t('emptyPlanRecord: 4 settimane × Lun/Mer/Ven', () => {
   same(sortedList(r.sessions).slice(0, 4).map(s => [s.week, s.day]), [[1, 'Lunedì'], [1, 'Mercoledì'], [1, 'Venerdì'], [2, 'Lunedì']]);
   same(r.sessions.s000.workout, ''); same(r.sessions.s000.done, false);
 });
-t('emptyPlanRecord: nessun giorno = piano senza sedute', () => {
+t('emptyPlanRecord: nessun giorno = piano senza attività', () => {
   const r = emptyPlanRecord({ title: 'Vuoto', weeks: 3, days: [] });
   assert(!('sessions' in r)); same(progress(r).total, 0); same(nextSession(r), null); same(groupByWeek(r), []);
   same(nextWeekNumber(r), 1);
@@ -136,13 +136,13 @@ t('etichette fatica', () => {
   same(fatigueLabel(1), 'Molto facile'); same(fatigueLabel(10), 'Al limite'); same(fatigueLabel(0), ''); same(fatigueLabel(null), ''); same(fatigueLabel(5.5), '');
   for (let i = 1; i <= 10; i++) assert(FATIGUE_SCALE[i].label && FATIGUE_SCALE[i].hint, 'etichetta ' + i);
 });
-t('focusPlan: il piano usato più di recente con sedute da fare', () => {
+t('focusPlan: il piano usato più di recente con attività da fare', () => {
   const mk = (sessions, updatedAt) => ({ title: 'x', updatedAt, sessions: Object.fromEntries(sessions.map((s, i) => ['s' + i, { order: i, week: 1, day: 'Lun', ...s }])) });
   const plans = {
     a: mk([{ done: true, date: '2026-12-01' }, { done: false }], 100),
     b: mk([{ done: true, date: '2026-12-10' }, { done: false, type: 'Corsa' }], 50),
-    c: mk([{ done: true, date: '2026-12-11' }], 999),          // completato: non scelto finché ce n'è uno con sedute da fare
-    v: { title: 'vuoto', updatedAt: 2000 },                    // senza sedute: ignorato
+    c: mk([{ done: true, date: '2026-12-11' }], 999),          // completato: non scelto finché ce n'è uno con attività da fare
+    v: { title: 'vuoto', updatedAt: 2000 },                    // senza attività: ignorato
   };
   const f = focusPlan(plans); same(f.id, 'b'); same(f.next.type, 'Corsa');
   same(focusPlan({ c: plans.c, v: plans.v }).id, 'c'); same(focusPlan({ c: plans.c }).next, null);
@@ -184,7 +184,7 @@ t('ripeti ultima settimana e limiti', () => {
   assert(repeatWeekUpdates(p, 7).error, 'settimana vuota');
   assert(repeatWeekUpdates({ sessions: { a: { order: 0, week: 99, day: 'L' } } }, 99).error, 'oltre 99');
 });
-t('prossima seduta segue la settimana anche se order è fuori posto', () => {
+t('prossima attività segue la settimana anche se order è fuori posto', () => {
   const p = { sessions: { a: { order: 5, week: 1, done: false }, b: { order: 1, week: 2, done: false } } };
   same(nextSession(p).id, 'a');
 });
@@ -197,7 +197,7 @@ t('nome del piano successivo', () => {
 });
 t('newId diversi', () => { assert(newId('s') !== newId('s')); assert(/^s[a-z0-9]+$/.test(newId('s'))); });
 
-t('salta seduta', () => {
+t('salta attività', () => {
   const plan = { sessions: {
     a: { order: 0, week: 1, day: 'Lun', type: 'Corsa', done: true },
     b: { order: 1, week: 1, day: 'Mer', type: 'Corsa', done: false },
@@ -293,10 +293,10 @@ t('piano fissato in cima', () => {
   same([pinnedPlanId(plans), focusPlan(plans).id], [null, 'p2']);
   plans.p2.pinnedAt = 50; plans.p1.pinnedAt = 40;
   same(pinnedPlanId(plans), 'p2');
-  plans.p2.sessions = {};   // piano vuoto fissato: la prossima seduta viene dagli altri
+  plans.p2.sessions = {};   // piano vuoto fissato: la prossima attività viene dagli altri
   same(focusPlan(plans).id, 'p1');
 });
-t('sedute fuori piano', () => {
+t('attività fuori piano', () => {
   same([dayName('2026-12-12'), dayName('x')], ['Sabato', '']);
   const s1 = extraSession({ date: '2026-12-12', type: ' Gara ', distance: 10, duration: 52, fatigue: 9, notes: 'Corsa di Natale' }, 7);
   same(s1, { order: 7, week: 1, day: 'Sabato', type: 'Gara', workout: '', done: true, date: '2026-12-12', distance: 10, duration: 52, fatigue: 9, notes: 'Corsa di Natale' });
@@ -306,7 +306,7 @@ t('sedute fuori piano', () => {
     x: { ...extraPlanRecord('e1', s1), createdAt: 5, updatedAt: 9 },
   };
   same([isExtraPlan(plans.x), isExtraPlan(plans.p), extraPlanId(plans), extraPlanId({ p: plans.p })], [true, false, 'x', null]);
-  same(focusPlan(plans).id, 'p');                         // la prossima seduta non viene mai dal fuori piano
+  same(focusPlan(plans).id, 'p');                         // la prossima attività non viene mai dal fuori piano
   plans.x.pinnedAt = 99; same(pinnedPlanId(plans), null); delete plans.x.pinnedAt;
   const e = diaryEntries(plans);
   same(e.map(x => [x.sid, !!x.extra, x.planTitle]), [['e1', true, 'Fuori piano'], ['a', false, 'Piano']]);

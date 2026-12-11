@@ -2,7 +2,7 @@
 import { state } from '../utils/state.js';
 import { $, esc, icon, toast } from '../utils/dom.js';
 import {
-  progress, nextSession, lastActivity, relativeDay, focusPlan, weekStrip, dayShort, typeTone, yearTotals, pinnedPlanId, isHiddenPlan,
+  progress, nextSession, lastActivity, relativeDay, focusPlan, weekStrip, dayShort, typeTone, pinnedPlanId, isHiddenPlan,
 } from '../logic/planStats.js';
 import { completeSession, skipSession } from '../ui/doneFlow.js';
 import { createNextPlan } from '../ui/nextPlan.js';
@@ -125,17 +125,18 @@ export function renderHome() {
   if (!state.plansLoaded) { list.innerHTML = '<p class="empty mute">Carico i piani…</p>'; return; }
   const shoes = shoesCard(state.plans);
   const adds = [
-    `<button class="extra-add" type="button" data-act="extra">${icon('plus')} Seduta fuori piano</button>`,
+    `<a class="extra-add" href="#/diario">${icon('book')} Diario</a>`,
+    `<button class="extra-add" type="button" data-act="extra">${icon('plus')} Attività fuori piano</button>`,
     shoes ? '' : `<button class="extra-add" type="button" data-act="shoes">${icon('shoe')} Le mie scarpe</button>`,
   ].filter(Boolean);
-  $('#next-up').innerHTML = nextUpCard(focusPlan(state.plans)) + yearCard(yearTotals(state.plans)) + shoes
+  $('#next-up').innerHTML = nextUpCard(focusPlan(state.plans)) + shoes
     + `<div class="home-adds n${adds.length}">${adds.join('')}</div>`;
 
   const plans = Object.entries(state.plans)
     .map(([id, p]) => ({ id, ...p }))
-    .filter(p => !isHiddenPlan(p))   // sedute fuori piano e impostazioni non sono piani da mostrare
+    .filter(p => !isHiddenPlan(p))   // attività fuori piano e impostazioni non sono piani da mostrare
     .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
-  // completati (tutte le sedute fatte o saltate) in una sezione a parte, chiusa di default
+  // completati (tutte le attività fatte o saltate) in una sezione a parte, chiusa di default
   const isDone = (p) => progress(p).total > 0 && !nextSession(p);
   // il piano fissato va in testa
   const pin = pinnedPlanId(state.plans);
@@ -180,44 +181,27 @@ function planCard(p) {
           ${ring(pr.pct)}
         </div>
         <div class="plan-card-bar"><span style="width:${pr.pct}%"></span></div>
-        <p class="plan-card-meta"><strong>${pr.done}</strong> / ${pr.total} sedute${last ? ` · ultima ${esc(relativeDay(last))}` : ''}</p>
+        <p class="plan-card-meta"><strong>${pr.done}</strong> / ${pr.total} attività${last ? ` · ultima ${esc(relativeDay(last))}` : ''}</p>
         <p class="plan-card-next">${!pr.total
-          ? '<span class="mute">Piano vuoto: aggiungi le sedute</span>'
+          ? '<span class="mute">Piano vuoto: aggiungi le attività</span>'
           : next
             ? `<span class="mute">Prossima</span> Sett. ${esc(next.week)} · ${esc(next.day)} — ${esc(next.type || next.workout || 'da definire')}`
             : `<span class="done-tag">${icon('check')} Piano completato</span>`}</p>
       </a>`;
 }
 
-/** Riga dei totali dell'anno (solo se nell'anno c'è almeno una seduta fatta). */
-function yearCard(t) {
-  if (!t.sessions) return '';
-  const hours = t.min >= 600 ? `${Math.round(t.min / 60)} h` : formatDuration(t.min);
-  const items = [
-    [t.sessions, t.sessions === 1 ? 'seduta' : 'sedute'],
-    t.km ? [formatDistance(t.km), 'km'] : null,
-    t.min ? [hours, 'di allenamento'] : null,
-  ].filter(Boolean);
-  return `
-      <section class="year-card" aria-label="Totali del ${t.year}">
-        <span class="year-label">Nel ${t.year}</span>
-        <div class="year-items">${items.map(([v, l]) => `<span class="year-item"><strong>${esc(v)}</strong> ${esc(l)}</span>`).join('')}</div>
-        <a class="year-link" href="#/diario">${icon('book')} Diario ${icon('chevron')}</a>
-      </section>`;
-}
-
-/** Riquadro "Prossima seduta" in cima alla home: Fatta con un tocco + riga della settimana. */
+/** Riquadro "Prossima attività" in cima alla home: Fatta con un tocco + riga della settimana. */
 function nextUpCard(f) {
   if (!f) return '';
   const { id, plan, next } = f;
   const href = `#/piano/${encodeURIComponent(id)}`;
   if (!next) {
     return `
-      <h2 class="block-title">Prossima seduta</h2>
+      <h2 class="block-title">Prossima attività</h2>
       <section class="next-up finished" aria-label="Piano completato">
         <p class="next-up-label">${esc(plan.title)}</p>
         <h2 class="next-up-title">Piano completato ${icon('check')}</h2>
-        <p class="next-up-workout mute">Non ci sono altre sedute da fare. Continua con una copia di questo piano, senza progressi: “${esc(nextPlanTitle(plan.title))}”.</p>
+        <p class="next-up-workout mute">Non ci sono altre attività da fare. Continua con una copia di questo piano, senza progressi: “${esc(nextPlanTitle(plan.title))}”.</p>
         <div class="next-up-actions">
           <button class="btn primary" type="button" data-act="next-plan" data-plan="${esc(id)}">${icon('plus')} Crea il successivo</button>
           <a class="btn ghost" href="${href}">Apri piano</a>
@@ -227,7 +211,7 @@ function nextUpCard(f) {
   }
   const w = weekStrip(plan);
   const strip = w ? `
-        <div class="week-strip" role="img" aria-label="Settimana ${esc(w.week)}: ${w.done} di ${w.total} sedute fatte">
+        <div class="week-strip" role="img" aria-label="Settimana ${esc(w.week)}: ${w.done} di ${w.total} attività fatte">
           <span class="week-strip-label">Sett. ${esc(w.week)}</span>
           <ol class="week-dots">${w.items.map(i => `
             <li class="wd ${i.state}${i.optional ? ' optional' : ''}" title="${esc([i.day, i.type].filter(Boolean).join(' · '))}">
@@ -237,16 +221,16 @@ function nextUpCard(f) {
           </ol>
         </div>
         <p class="week-sum">${[
-          `<strong>${w.done} di ${w.total}</strong> ${w.total === 1 ? 'seduta fatta' : 'sedute fatte'}`,
+          `<strong>${w.done} di ${w.total}</strong> ${w.total === 1 ? 'attività fatta' : 'attività fatte'}`,
           w.km ? `${esc(formatDistance(w.km))} km` : '',
           w.min ? esc(formatDuration(w.min)) : '',
           w.skipped ? `${w.skipped} ${w.skipped === 1 ? 'saltata' : 'saltate'}` : '',
         ].filter(Boolean).join('<span class="dot">·</span>')}</p>` : '';
   return `
-      <h2 class="block-title">Prossima seduta</h2>
-      <section class="next-up tone-${typeTone(next.type)}" aria-label="Prossima seduta">
+      <h2 class="block-title">Prossima attività</h2>
+      <section class="next-up tone-${typeTone(next.type)}" aria-label="Prossima attività">
         <p class="next-up-label">Sett. ${esc(next.week)}${next.day ? ' · ' + esc(next.day) : ''}</p>
-        <h2 class="next-up-title">${esc(next.type || next.day || 'Seduta')}</h2>
+        <h2 class="next-up-title">${esc(next.type || next.day || 'Attività')}</h2>
         <p class="next-up-workout">${next.workout ? esc(next.workout) : '<em class="mute">Allenamento da definire</em>'}</p>
         <a class="next-up-plan" href="${href}">${plan.pinnedAt ? `<span class="pin-tag" title="Fissato in cima">${icon('pin')}</span>` : ''}${esc(plan.title)}</a>
         ${strip}
@@ -256,7 +240,7 @@ function nextUpCard(f) {
         </div>
         <div class="next-up-links">
           <a class="next-up-open" href="${href}">Apri piano ${icon('chevron')}</a>
-          <button class="next-up-open" type="button" data-act="home-skip" data-plan="${esc(id)}" data-sid="${esc(next.id)}">Salta questa seduta</button>
+          <button class="next-up-open" type="button" data-act="home-skip" data-plan="${esc(id)}" data-sid="${esc(next.id)}">Salta questa attività</button>
         </div>
       </section>`;
 }

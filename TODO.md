@@ -9,11 +9,10 @@ Quando una voce viene fatta, si toglie da qui.
 
 | # | Cosa | Impegno | Perché |
 |---|---|---|---|
-| 1 | **Home più ordinata**: in vista solo prossima seduta e totali; "Seduta fuori piano", "Le mie scarpe" e "Diario" in una riga compatta di icone | Piccolo | Tenere la home corta: app semplice e chiara |
-| 2 | **Riepilogo del mese**: nei primi giorni del mese un riquadro in home con il mese finito (sedute, km, ore, confronto col mese prima, record del mese), chiudibile | Piccolo | Motivazione e colpo d'occhio sui progressi |
-| 3 | **Filtro per scarpe nel Diario**: voce "Scarpe" nel foglio Filtra | Piccolo | Vedere tutte le uscite fatte con un paio |
-| 4 | **Sposta una seduta a un altro giorno** con un tocco, senza entrare in modifica del piano | Piccolo | Capita spesso di saltare il giorno previsto |
-| 5 | **Note vocali**: pulsante microfono evidente per dettare le note | Medio | Comodo appena finita la corsa |
+| 1 | **Riepilogo del mese**: nei primi giorni del mese un riquadro in home con il mese finito (attività, km, ore, confronto col mese prima, record del mese), chiudibile | Piccolo | Motivazione e colpo d'occhio sui progressi |
+| 2 | **Filtro per scarpe nel Diario**: voce "Scarpe" nel foglio Filtra | Piccolo | Vedere tutte le uscite fatte con un paio |
+| 3 | **Sposta un'attività a un altro giorno** con un tocco, senza entrare in modifica del piano | Piccolo | Capita spesso di saltare il giorno previsto |
+| 4 | **Note vocali**: pulsante microfono evidente per dettare le note | Medio | Comodo appena finita la corsa |
 
 ---
 

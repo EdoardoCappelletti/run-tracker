@@ -22,14 +22,14 @@ t('elenco: livelli diversi e durate diverse', () => {
   assert(findTemplate('da-0-a-5') && !findTemplate('nessuno'));
 });
 for (const tp of TEMPLATES) {
-  t(`${tp.title}: settimane, sedute, limiti`, () => {
+  t(`${tp.title}: settimane, attività, limiti`, () => {
     const st = templateStats(tp);
     same(st.weeks, tp.weeks, 'settimane');
     for (let w = 1; w <= tp.weeks; w++) {
       const req = tp.sessions.filter(s => s.week === w && !isOptional(s));
-      same(req.length, tp.perWeek, `sedute obbligatorie settimana ${w}`);
+      same(req.length, tp.perWeek, `attività obbligatorie settimana ${w}`);
     }
-    for (const s of tp.sessions) assert(!sanitizeSession(s).error && s.workout.length <= LIMITS.text, 'seduta non valida ' + JSON.stringify(s));
+    for (const s of tp.sessions) assert(!sanitizeSession(s).error && s.workout.length <= LIMITS.text, 'attività non valida ' + JSON.stringify(s));
     for (const i of tp.info || []) assert(!sanitizeInfo(i).error && i.label.length <= 80, 'promemoria ' + i.label);
     for (const e of tp.exercises || []) assert(!sanitizeExercise(e).error, 'esercizio ' + e.name);
     assert((tp.info || []).length <= LIMITS.info && tp.title.length <= LIMITS.title);

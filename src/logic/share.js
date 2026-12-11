@@ -1,5 +1,5 @@
 // share.js — PURO: condivisione di un piano con un link (es. su WhatsApp).
-// Nel link va solo la struttura del piano (settimane, sedute, promemoria, esercizi): fatto/saltata, date,
+// Nel link va solo la struttura del piano (settimane, attività, promemoria, esercizi): fatto/saltata, date,
 // fatica, km, durata e note restano privati. Chi apre il link riceve una copia nuova, tutta da fare.
 import { sortedList, sessionsInOrder, LIMITS } from './csvPlan.js';
 import { sanitizeSession, sanitizeInfo, sanitizeExercise } from './planEdit.js';

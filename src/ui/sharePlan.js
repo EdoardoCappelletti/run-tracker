@@ -26,8 +26,8 @@ export function sharePlan(planId) {
         <h2 class="sheet-title">Condividi il piano</h2>
         <p class="sheet-msg"><strong>${esc(plan.title)}</strong></p>
         <ul class="share-what">
-          <li>${icon('check')}<span>Chi apre il link riceve una <strong>copia</strong> del piano: settimane, sedute, promemoria ed esercizi.</span></li>
-          <li>${icon('lock')}<span>I tuoi progressi restano privati: sedute fatte, fatica, km, tempi e note non vengono condivisi.</span></li>
+          <li>${icon('check')}<span>Chi apre il link riceve una <strong>copia</strong> del piano: settimane, attività, promemoria ed esercizi.</span></li>
+          <li>${icon('lock')}<span>I tuoi progressi restano privati: attività fatte, fatica, km, tempi e note non vengono condivisi.</span></li>
         </ul>
         <div class="sheet-actions">
           <button class="btn ghost" type="button" data-x="cancel">Annulla</button>
@@ -149,7 +149,7 @@ export async function importPendingShare(openPlan) {
       body.innerHTML = `
         <p class="share-eyebrow">${icon('share')} Piano condiviso${sum.from ? ` da <strong>${esc(sum.from)}</strong>` : ''}</p>
         <h2 class="sheet-title">${esc(sum.title)}</h2>
-        <p class="sheet-msg">${sum.weeks} ${sum.weeks === 1 ? 'settimana' : 'settimane'} · ${sum.sessions} ${sum.sessions === 1 ? 'seduta' : 'sedute'}</p>
+        <p class="sheet-msg">${sum.weeks} ${sum.weeks === 1 ? 'settimana' : 'settimane'} · ${sum.sessions} ${sum.sessions === 1 ? 'attività' : 'attività'}</p>
         <p class="mute">Aggiungilo ai tuoi piani: ricevi una copia tutta da fare, solo tua, che puoi modificare come vuoi.</p>
         ${again ? '<p class="share-note">Lo hai già aggiunto: aggiungendolo di nuovo avrai una seconda copia.</p>' : ''}
         <div class="sheet-actions">

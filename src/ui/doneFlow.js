@@ -1,4 +1,4 @@
-// doneFlow.js — "Fatta" dalla prossima seduta (home e piano): segna fatta subito, poi chiede com'è andata
+// doneFlow.js — "Fatta" dalla prossima attività (home e piano): segna fatta subito, poi chiede com'è andata
 // (fatica 1–10 con etichette + note) in un foglio. "Salta" lascia solo la spunta; alla fine compare
 // "Annulla" che riporta TUTTO com'era (fatta, data, fatica, note).
 import { openCustom } from './dialogs.js';
@@ -12,9 +12,9 @@ import { shoeForSession } from '../logic/planStats.js';
 const NOTES_MAX = 2000;
 
 /** Foglio "Com'è andata?". Ritorna { fatigue|null, notes } | { undo: true } | null (Salta / chiuso). */
-/** prefill: valori proposti (es. { duration } dal timer) se la seduta non li ha già. */
+/** prefill: valori proposti (es. { duration } dal timer) se l’attività non li ha già. */
 export function doneSheet(session, prefill = {}) {
-  const what = [session.day, session.type].filter(Boolean).join(' · ') || 'Seduta';
+  const what = [session.day, session.type].filter(Boolean).join(' · ') || 'Attività';
   let fat = Number.isInteger(session.fatigue) ? session.fatigue : null;
   const shoe = shoeForSession(state.plans, session);
   return openCustom((body, done) => {
@@ -95,7 +95,7 @@ export function doneSheet(session, prefill = {}) {
 export async function completeSession(sid, session, write, prefill = {}) {
   if (!session || session.done) return;
   const paths = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [`sessions/${sid}/${k}`, v]));
-  // record prima della seduta (per dire "Nuovo record!" se km/durata ne battono uno)
+  // record prima dell’attività (per dire "Nuovo record!" se km/durata ne battono uno)
   const plansNow = state.plans || {};
   const planId = Object.keys(plansNow).find(id => plansNow[id]?.sessions?.[sid] === session);
   const recBefore = planId ? personalRecords(plansNow) : null;
@@ -107,7 +107,7 @@ export async function completeSession(sid, session, write, prefill = {}) {
     distance: session.distance ?? null, duration: session.duration ?? null, shoe: session.shoe ?? null };
   if (r?.undo) {
     await write(paths(back));
-    toast('Annullato: la seduta è di nuovo da fare');
+    toast('Annullato: l’attività è di nuovo da fare');
     return;
   }
   if (r) {
@@ -119,7 +119,7 @@ export async function completeSession(sid, session, write, prefill = {}) {
     if ((r.shoe || null) !== (session.shoe || null)) extra.shoe = r.shoe || null;
     if (Object.keys(extra).length) await write(paths(extra));
   }
-  const what = [session.day, session.type].filter(Boolean).join(' · ') || 'seduta';
+  const what = [session.day, session.type].filter(Boolean).join(' · ') || 'attività';
   toast(`Fatta: ${what}`, 'ok', { label: 'Annulla', run: () => write(paths(back)) });
   if (recBefore && r && (r.distance != null || r.duration != null)) announceRecords(recBefore, plansNow, planId, sid, { ...session, ...u, ...r });
   shoeCheck();
@@ -128,7 +128,7 @@ export async function completeSession(sid, session, write, prefill = {}) {
 const RECORD_TEXT = {
   longestRun: (v) => `corsa più lunga, ${formatDistance(v)} km`,
   bestPace: (v) => `passo migliore, ${formatPace(v)} /km`,
-  longestTime: (v) => `seduta più lunga, ${formatDuration(v)}`,
+  longestTime: (v) => `attività più lunga, ${formatDuration(v)}`,
   bestWeek: (v) => `settimana con più km, ${formatDistance(v)} km`,
 };
 
@@ -153,6 +153,6 @@ export async function skipSession(sid, session, write) {
   const back = undoUpdates(session, u);
   const paths = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [`sessions/${sid}/${k}`, v]));
   await write(paths(u));
-  const what = [session.day, session.type].filter(Boolean).join(' · ') || 'seduta';
+  const what = [session.day, session.type].filter(Boolean).join(' · ') || 'attività';
   toast(u.skipped ? `Saltata: ${what}` : `Di nuovo da fare: ${what}`, '', { label: 'Annulla', run: () => write(paths(back)) });
 }

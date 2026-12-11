@@ -9,8 +9,8 @@ const D3 = ['Lunedì', 'Mercoledì', 'Sabato'];
 const D4 = ['Lunedì', 'Mercoledì', 'Venerdì', 'Domenica'];
 
 const SAFETY = { label: 'Salute', value: 'Se hai dolori, problemi di cuore o di salute, o non ti alleni da molto, chiedi prima al medico. Un dolore che non passa è un buon motivo per fermarsi qualche giorno.' };
-const REPEAT = { label: 'Se è troppo dura', value: 'Nessuna fretta: rifai la settimana con il pulsante "Ripeti" e vai avanti quando ti senti pronto. Una seduta saltata si può saltare con "Salta".' };
-const WALK_WARMUP = { label: 'Ogni seduta', value: "5' di camminata prima; 5' di camminata + stretching dopo." };
+const REPEAT = { label: 'Se è troppo dura', value: 'Nessuna fretta: rifai la settimana con il pulsante "Ripeti" e vai avanti quando ti senti pronto. Un’attività saltata si può saltare con "Salta".' };
+const WALK_WARMUP = { label: 'Ogni attività', value: "5' di camminata prima; 5' di camminata + stretching dopo." };
 const RUN_WARMUP = { label: 'Riscaldamento', value: "10' di corsa lenta e qualche esercizio di mobilità prima; 5' di camminata + stretching dopo." };
 const EASY_PACE = { label: 'Ritmo', value: 'Corsa facile = riesci a parlare a frasi intere. Veloce = riesci a dire solo poche parole. Ritmo gara = impegnativo ma costante.' };
 
@@ -22,7 +22,7 @@ const STRENGTH = [
   { name: 'Sollevamento sulle punte', sets: '3', reps: '15', notes: 'Polpacci, anche su un gradino' },
 ];
 
-/** w(week, [workout giorno 1, giorno 2, …], tipi) → sedute della settimana */
+/** w(week, [workout giorno 1, giorno 2, …], tipi) → attività della settimana */
 function week(n, days, items) {
   return items.map(([type, workout], i) => ({ week: n, day: days[i], type, workout }));
 }
@@ -189,7 +189,7 @@ export const TEMPLATES = [
     id: 'corsa-rinforzo',
     title: 'Corsa + rinforzo',
     level: 'Intermedio', weeks: 6, perWeek: 4, minutes: '30–45 min',
-    desc: 'Due corse e due sedute di rinforzo a corpo libero a settimana: gambe e schiena più forti, meno acciacchi.',
+    desc: 'Due corse e due attività di rinforzo a corpo libero a settimana: gambe e schiena più forti, meno acciacchi.',
     who: 'Per chi corre già 30 minuti e vuole irrobustirsi, anche per prevenire dolori.',
     info: [
       { label: 'Rinforzo', value: 'Fai gli esercizi della scheda "Esercizi" in giro: tutti di fila, poi riposo 1-2 minuti e ricominci.' },
@@ -232,7 +232,7 @@ export const TEMPLATES = [
 
 export const findTemplate = (id) => TEMPLATES.find(t => t.id === id) || null;
 
-/** Durata dei piani in sedute: { sessions, weeks } */
+/** Durata dei piani in attività: { sessions, weeks } */
 export function templateStats(t) {
   return { sessions: t.sessions.length, weeks: new Set(t.sessions.map(s => s.week)).size };
 }

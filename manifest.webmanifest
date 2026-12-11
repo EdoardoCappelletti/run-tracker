@@ -1,7 +1,7 @@
 {
   "name": "Run Tracker",
   "short_name": "Run Tracker",
-  "description": "Tracker dei piani di allenamento: importa un piano in .csv e segna sedute, fatica e note.",
+  "description": "Tracker dei piani di allenamento: importa un piano in .csv e segna attività, fatica e note.",
   "lang": "it",
   "start_url": "./",
   "scope": "./",

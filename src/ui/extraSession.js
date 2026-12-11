@@ -1,6 +1,6 @@
-// extraSession.js — "Seduta fuori piano": una corsa non prevista (con un amico, una gara…) che conta
+// extraSession.js — "Attività fuori piano": una corsa non prevista (con un amico, una gara…) che conta
 // in diario, totali dell'anno e record. Si salvano nel piano nascosto "Fuori piano" (kind: 'extra'),
-// creato alla prima seduta. Lo stesso foglio serve per aggiungere, modificare ed eliminare.
+// creato alla prima attività. Lo stesso foglio serve per aggiungere, modificare ed eliminare.
 import { openCustom, askConfirm } from './dialogs.js';
 import { esc, toast } from '../utils/dom.js';
 import { state } from '../utils/state.js';
@@ -16,7 +16,7 @@ import { shoeForSession } from '../logic/planStats.js';
 
 const NOTES_MAX = 2000;
 
-/** Foglio. s = seduta esistente (modifica) o null (nuova). Ritorna {date,type,distance,duration,fatigue,notes} | {remove:true} | null. */
+/** Foglio. s = attività esistente (modifica) o null (nuova). Ritorna {date,type,distance,duration,fatigue,notes} | {remove:true} | null. */
 function extraSheet(s) {
   const editing = !!s;
   let fat = Number.isInteger(s?.fatigue) ? s.fatigue : null;
@@ -24,7 +24,7 @@ function extraSheet(s) {
   const shoeSel = shoeForSession(state.plans, s || { type });
   return openCustom((body, done) => {
     body.innerHTML = `
-      <h2 class="sheet-title">${editing ? 'Seduta fuori piano' : 'Aggiungi una seduta fuori piano'}</h2>
+      <h2 class="sheet-title">${editing ? 'Attività fuori piano' : 'Aggiungi un’attività fuori piano'}</h2>
       <p class="mute x-intro">${editing ? 'Correggi i dati o eliminala.' : 'Una corsa non prevista dai piani: con un amico, una gara, una camminata… Conta nel diario, nei totali e nei record.'}</p>
       <form class="sheet-form done-form" novalidate>
         <div class="field-row">
@@ -110,7 +110,7 @@ function extraSheet(s) {
   }).then(v => v ?? null);
 }
 
-/** Aggiunge una seduta fuori piano (crea il piano nascosto la prima volta). */
+/** Aggiunge un’attività fuori piano (crea il piano nascosto la prima volta). */
 export async function addExtraSession() {
   const v = await extraSheet(null);
   if (!v) return;
@@ -135,7 +135,7 @@ export async function addExtraSession() {
   shoeCheck();
 }
 
-/** Modifica o elimina una seduta fuori piano. */
+/** Modifica o elimina un’attività fuori piano. */
 export async function editExtraSession(planId, sid) {
   const plan = state.plans?.[planId];
   const s = plan?.sessions?.[sid];
@@ -143,14 +143,14 @@ export async function editExtraSession(planId, sid) {
   const v = await extraSheet(s);
   if (!v) return;
   if (v.remove) {
-    const ok = await askConfirm({ title: 'Eliminare questa seduta?', message: `${s.type} del ${s.date.split('-').reverse().join('/')} sparisce dal diario, dai totali e dai record.`, ok: 'Elimina', danger: true });
+    const ok = await askConfirm({ title: 'Eliminare questa attività?', message: `${s.type} del ${s.date.split('-').reverse().join('/')} sparisce dal diario, dai totali e dai record.`, ok: 'Elimina', danger: true });
     if (!ok) return;
     await state.store.updatePlan(planId, { [`sessions/${sid}`]: null });
-    toast('Seduta eliminata', 'ok', { label: 'Annulla', run: () => state.store.updatePlan(planId, { [`sessions/${sid}`]: s }) });
+    toast('Attività eliminata', 'ok', { label: 'Annulla', run: () => state.store.updatePlan(planId, { [`sessions/${sid}`]: s }) });
     return;
   }
   const shoeCheck = watchShoes();
   await state.store.updatePlan(planId, { [`sessions/${sid}`]: extraSession(v, s.order) });
   shoeCheck();
-  toast('Seduta aggiornata', 'ok');
+  toast('Attività aggiornata', 'ok');
 }

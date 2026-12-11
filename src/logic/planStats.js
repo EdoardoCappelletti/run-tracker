@@ -1,4 +1,4 @@
-// planStats.js — conti sul piano (logica pura): avanzamento, settimane, prossima seduta, fatica, colori dei tipi.
+// planStats.js — conti sul piano (logica pura): avanzamento, settimane, prossima attività, fatica, colori dei tipi.
 import { sortedList, sessionsInOrder, formatDateIt, formatDistance } from './csvPlan.js';
 
 /** Colori dei tipi dell'Excel originale; ogni altro tipo prende un colore fisso dal suo nome. */
@@ -24,7 +24,7 @@ export function isOptional(s) {
   return /opzional/i.test(s?.type ?? '');
 }
 
-/** Seduta chiusa: fatta oppure saltata (la prossima seduta le ignora entrambe). */
+/** Attività chiusa: fatta oppure saltata (la prossima attività le ignora entrambe). */
 export const isClosed = (s) => !!(s?.done || s?.skipped);
 
 export function progress(plan) {
@@ -57,13 +57,13 @@ export function groupByWeek(plan) {
   }));
 }
 
-/** Prima seduta non fatta né saltata che non sia opzionale (se sono rimaste solo opzionali, la prima di quelle). */
+/** Prima attività non fatta né saltata che non sia opzionale (se sono rimaste solo opzionali, la prima di quelle). */
 export function nextSession(plan) {
   const list = sessionsInOrder(plan?.sessions).filter(s => !isClosed(s));
   return list.find(s => !isOptional(s)) || list[0] || null;
 }
 
-/** Settimana "corrente": quella della prossima seduta, altrimenti l'ultima. */
+/** Settimana "corrente": quella della prossima attività, altrimenti l'ultima. */
 export function currentWeek(plan) {
   const n = nextSession(plan);
   if (n) return n.week ?? 1;
@@ -77,7 +77,7 @@ export function avgFatigue(plan) {
   return Math.round((vals.reduce((a, b) => a + b, 0) / vals.length) * 10) / 10;
 }
 
-/** Punti del grafico della fatica: sedute fatte con fatica, in ordine di piano. */
+/** Punti del grafico della fatica: attività fatte con fatica, in ordine di piano. */
 export function fatigueSeries(plan) {
   return sessionsInOrder(plan?.sessions)
     .filter(s => s.done && Number.isFinite(s.fatigue))
@@ -103,12 +103,12 @@ export function toggleDoneUpdates(session, today = todayIso()) {
   return u;
 }
 
-/** "Salta": la seduta resta non fatta ma il piano va avanti; di nuovo → torna da fare. */
+/** "Salta": l’attività resta non fatta ma il piano va avanti; di nuovo → torna da fare. */
 export function skipUpdates(session) {
   return session?.skipped ? { skipped: null } : { skipped: true, done: false };
 }
 
-/** Aggiornamenti per azzerare i progressi del piano (sedute non fatte, senza data/fatica/note). */
+/** Aggiornamenti per azzerare i progressi del piano (attività non fatte, senza data/fatica/note). */
 export function resetUpdates(plan, keepNotes = false) {
   const u = {};
   for (const s of sortedList(plan?.sessions)) {
@@ -138,7 +138,7 @@ export function relativeDay(iso, today = todayIso()) {
 
 /**
  * Scala della fatica percepita (RPE 1–10) con etichette e "test della parola",
- * così il voto è coerente da una seduta all'altra.
+ * così il voto è coerente da un’attività all'altra.
  */
 export const FATIGUE_SCALE = [
   null,
@@ -160,7 +160,7 @@ export function fatigueLabel(n) {
   return Number.isInteger(n) && e ? e.label : '';
 }
 
-/** Aggiornamenti che riportano la seduta com'era prima di `updates` (per "Annulla"). */
+/** Aggiornamenti che riportano l’attività com'era prima di `updates` (per "Annulla"). */
 export function undoUpdates(session, updates) {
   const u = {};
   for (const k of Object.keys(updates)) u[k] = session?.[k] ?? null;
@@ -169,9 +169,9 @@ export function undoUpdates(session, updates) {
 }
 
 /**
- * Piano da mostrare in home: tra quelli con una seduta da fare, il più usato di recente
- * (ultima seduta fatta, poi ultima modifica). Ritorna { id, plan, next } oppure, se sono tutti
- * completati, { id, plan, next: null } del più recente; null se non c'è nessuna seduta.
+ * Piano da mostrare in home: tra quelli con un’attività da fare, il più usato di recente
+ * (ultima attività fatta, poi ultima modifica). Ritorna { id, plan, next } oppure, se sono tutti
+ * completati, { id, plan, next: null } del più recente; null se non c'è nessuna attività.
  * plans: { id: plan }
  */
 export function focusPlan(plans) {
@@ -185,13 +185,13 @@ export function focusPlan(plans) {
   return pick ? { id: pick.id, plan: pick.plan, next: pick.next } : null;
 }
 
-/** Riga "questa settimana": sedute della settimana corrente con stato done / next / todo e opzionali. */
+/** Riga "questa settimana": attività della settimana corrente con stato done / next / todo e opzionali. */
 export function weekStrip(plan) {
   const week = currentWeek(plan);
   const next = nextSession(plan);
   const g = groupByWeek(plan).find(w => w.week === week);
   if (!g) return null;
-  // riepilogo: km e minuti delle sedute fatte in questa settimana del piano
+  // riepilogo: km e minuti delle attività fatte in questa settimana del piano
   let km = 0, min = 0;
   for (const s of g.sessions) {
     if (!s.done) continue;
@@ -219,7 +219,7 @@ export function dayShort(day) {
 }
 
 /**
- * Km e minuti per settimana (solo sedute fatte con almeno uno dei due).
+ * Km e minuti per settimana (solo attività fatte con almeno uno dei due).
  * → { weeks: [{ week, km, min, count }], km, min, count } oppure null se non c'è niente.
  */
 /** Passo in secondi al km da km e minuti; null se manca un dato o è fuori scala (1:30–30:00 /km). */
@@ -244,7 +244,7 @@ export function paceGroup(type) {
 }
 export const PACE_GROUP_LABEL = { run: 'Corsa', walk: 'Camminata', other: 'Altro' };
 
-/** Sedute fatte con km e durata, in ordine: [{ id, week, day, type, date, distance, duration, pace, group }] */
+/** Attività fatte con km e durata, in ordine: [{ id, week, day, type, date, distance, duration, pace, group }] */
 export function paceSeries(plan) {
   const out = [];
   for (const s of sessionsInOrder(plan?.sessions)) {
@@ -257,8 +257,8 @@ export function paceSeries(plan) {
 }
 
 /**
- * Record personali su tutti i piani (solo sedute fatte):
- * corsa più lunga (km), passo migliore di corsa (almeno 1 km), seduta più lunga (minuti), settimana con più km.
+ * Record personali su tutti i piani (solo attività fatte):
+ * corsa più lunga (km), passo migliore di corsa (almeno 1 km), attività più lunga (minuti), settimana con più km.
  * Ognuno → { value, planId, planTitle, sid, week, day, type, date } oppure null. A parità resta il primo.
  */
 export function personalRecords(plans) {
@@ -275,7 +275,7 @@ export function personalRecords(plans) {
       const p = run && d >= 1 ? paceSec(d, t) : null;
       if (p != null && (!bestPace || p < bestPace.value)) bestPace = { ...ref, value: p };
       if (t && (!longestTime || t > longestTime.value)) longestTime = { ...ref, value: t };
-      if (d && !ref.extra) {   // le sedute fuori piano non hanno una settimana del piano
+      if (d && !ref.extra) {   // le attività fuori piano non hanno una settimana del piano
         const k = planId + '|' + ref.week;
         if (!weeks.has(k)) weeks.set(k, { planId, planTitle: ref.planTitle, week: ref.week, value: 0 });
         weeks.get(k).value += d;
@@ -300,7 +300,7 @@ export function brokenRecords(before, after) {
 export function weeklyVolume(plan) {
   const by = new Map();
   let km = 0, min = 0, count = 0;
-  const pg = {};   // passo per gruppo (corsa/camminata/altro): km e minuti delle sedute con entrambi i dati
+  const pg = {};   // passo per gruppo (corsa/camminata/altro): km e minuti delle attività con entrambi i dati
   for (const s of sessionsInOrder(plan?.sessions)) {
     const d = Number.isFinite(s.distance) ? s.distance : 0, t = Number.isFinite(s.duration) ? s.duration : 0;
     if (!s.done || (!d && !t)) continue;
@@ -319,7 +319,7 @@ export function weeklyVolume(plan) {
 }
 
 /**
- * Totali dell'anno su tutti i piani: sedute fatte con data in quell'anno, km e minuti.
+ * Totali dell'anno su tutti i piani: attività fatte con data in quell'anno, km e minuti.
  * → { year, sessions, km, min } (sessions 0 se nell'anno non c'è niente).
  */
 export function yearTotals(plans, year = new Date().getFullYear()) {
@@ -337,7 +337,7 @@ export function yearTotals(plans, year = new Date().getFullYear()) {
 }
 
 /**
- * Diario: tutte le sedute fatte di tutti i piani, dalla più recente.
+ * Diario: tutte le attività fatte di tutti i piani, dalla più recente.
  * [{ planId, planTitle, sid, date, week, day, type, workout, distance, duration, fatigue, notes }]
  * Quelle senza data vanno in fondo.
  */
@@ -441,7 +441,7 @@ export function sortDiary(entries, id = 'recent') {
 export const DIARY_HEADER = ['Data', 'Giorno', 'Piano', 'Settimana', 'Tipo', 'Allenamento', 'Km', 'Durata (min)', 'Passo (min/km)', 'Fatica (1-10)', 'Note', 'Scarpe'];
 
 /** Voci del diario → testo .csv per Excel in italiano: separatore ";", virgola decimale, BOM UTF-8.
- *  Ordine cronologico (dalla più vecchia), le sedute senza data in fondo. */
+ *  Ordine cronologico (dalla più vecchia), le attività senza data in fondo. */
 export function diaryToCsv(entries) {
   const dated = entries.filter(e => e.date).slice().reverse();
   const rows = [DIARY_HEADER, ...[...dated, ...entries.filter(e => !e.date)].map(e => {
@@ -479,14 +479,14 @@ export const WEEKDAYS = ['lun', 'mar', 'mer', 'gio', 'ven', 'sab', 'dom'];
 
 export const emptyDiaryFilter = () => ({ types: [], plans: [], fatigue: [], weekdays: [], period: 'all', from: '', to: '', kmMin: null, kmMax: null, onlyNotes: false });
 
-/** Tipi di seduta presenti nel diario, per numero di sedute (poi alfabetico). */
+/** Tipi di attività presenti nel diario, per numero di attività (poi alfabetico). */
 export function diaryTypes(entries) {
   const n = new Map();
   for (const e of entries) if (e.type) n.set(e.type, (n.get(e.type) || 0) + 1);
   return [...n].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'it')).map(([type, count]) => ({ type, count }));
 }
 
-/** Piani presenti nel diario (id, titolo, sedute), nell'ordine del diario. */
+/** Piani presenti nel diario (id, titolo, attività), nell'ordine del diario. */
 export function diaryPlans(entries) {
   const m = new Map();
   for (const e of entries) { const p = m.get(e.planId) || { id: e.planId, title: e.planTitle, count: 0 }; p.count++; m.set(e.planId, p); }
@@ -505,7 +505,7 @@ export function periodRange(f, today = todayIso()) {
 
 const weekdayOf = (iso) => { const d = new Date(iso + 'T12:00:00'); return WEEKDAYS[(d.getDay() + 6) % 7]; };
 
-/** Applica i filtri (tutti in AND; dentro lo stesso gruppo in OR). Le sedute senza data escono se si filtra per data o giorno. */
+/** Applica i filtri (tutti in AND; dentro lo stesso gruppo in OR). Le attività senza data escono se si filtra per data o giorno. */
 export function applyDiaryFilter(entries, f, today = todayIso()) {
   if (!f) return entries;
   const [from, to] = periodRange(f, today);
@@ -575,9 +575,9 @@ export function pinUpdates(plans, planId, pin = true, now = Date.now()) {
   return rel;
 }
 
-// ── sedute fuori piano ──────────────────────────────────────────
+// ── attività fuori piano ──────────────────────────────────────────
 // Vivono in un "piano" nascosto (kind: 'extra'): così contano da sole in diario, totali e record,
-// ma non compaiono tra i piani né nella Prossima seduta.
+// ma non compaiono tra i piani né nella Prossima attività.
 
 export const EXTRA_TITLE = 'Fuori piano';
 export const EXTRA_TYPES = ['Corsa', 'Corsa lunga', 'Ripetute', 'Camminata', 'Gara', 'Bici', 'Pesi'];
@@ -585,7 +585,7 @@ const DAY_NAMES = ['Lunedì', 'Martedì', 'Mercoledì', 'Giovedì', 'Venerdì', 
 
 export const isExtraPlan = (p) => p?.kind === 'extra';
 
-/** Id del piano delle sedute fuori piano (il più vecchio, se per caso ce n'è più d'uno), o null. */
+/** Id del piano delle attività fuori piano (il più vecchio, se per caso ce n'è più d'uno), o null. */
 export function extraPlanId(plans) {
   const list = Object.entries(plans || {}).filter(([, p]) => isExtraPlan(p))
     .sort((a, b) => (a[1].createdAt || 0) - (b[1].createdAt || 0) || a[0].localeCompare(b[0]));
@@ -598,7 +598,7 @@ export function dayName(iso) {
   return Number.isNaN(d.getTime()) ? '' : DAY_NAMES[(d.getDay() + 6) % 7];
 }
 
-/** Seduta fuori piano pronta da salvare (già fatta). v = {date, type, distance, duration, fatigue, notes}. */
+/** Attività fuori piano pronta da salvare (già fatta). v = {date, type, distance, duration, fatigue, notes}. */
 export function extraSession(v, order = Date.now()) {
   const s = { order, week: 1, day: dayName(v.date), type: String(v.type || 'Corsa').trim().slice(0, 60) || 'Corsa', workout: '', done: true, date: v.date };
   if (Number.isFinite(v.distance)) s.distance = v.distance;
@@ -609,7 +609,7 @@ export function extraSession(v, order = Date.now()) {
   return s;
 }
 
-/** Nuovo piano "Fuori piano" con la prima seduta. */
+/** Nuovo piano "Fuori piano" con la prima attività. */
 export function extraPlanRecord(sid, session) {
   return { title: EXTRA_TITLE, kind: 'extra', source: 'extra', sessions: { [sid]: session } };
 }
@@ -619,7 +619,7 @@ export function extraPlanRecord(sid, session) {
 // e funzionano offline come il resto.
 
 export const isSettingsPlan = (p) => p?.kind === 'settings';
-/** Record nascosti (sedute fuori piano, impostazioni): non sono piani da mostrare. */
+/** Record nascosti (attività fuori piano, impostazioni): non sono piani da mostrare. */
 export const isHiddenPlan = (p) => !!p?.kind;
 
 export function settingsPlanId(plans) {
@@ -689,7 +689,7 @@ export const monthLabel = (ym) => `${MONTHS[+ym.slice(5, 7) - 1].replace(/^./, c
 
 // ── scarpe ──────────────────────────────────────────────────────
 // Nel record impostazioni: shoes/{id} = { name, limit, startKm, retired, createdAt }, defaultShoe = id.
-// Ogni seduta può avere shoe = id. Km di una scarpa = startKm + km delle sedute fatte con quella scarpa.
+// Ogni attività può avere shoe = id. Km di una scarpa = startKm + km delle attività fatte con quella scarpa.
 
 export const SHOE_LIMIT = 700;
 export const SHOE_WARN = 0.85;   // "quasi da cambiare" dall'85% del limite
@@ -720,7 +720,7 @@ export function shoesList(plans) {
   }).sort((a, b) => a.retired - b.retired || a.createdAt - b.createdAt || a.name.localeCompare(b.name, 'it'));
 }
 
-/** Scarpe proposte per una seduta: quelle già scelte, altrimenti le preferite (se attive) per corse e camminate. */
+/** Scarpe proposte per un’attività: quelle già scelte, altrimenti le preferite (se attive) per corse e camminate. */
 export function shoeForSession(plans, session) {
   const list = shoesList(plans);
   if (session?.shoe && list.some(x => x.id === session.shoe)) return session.shoe;
@@ -728,7 +728,7 @@ export function shoeForSession(plans, session) {
   return def && paceGroup(session?.type) !== 'other' ? def.id : '';
 }
 
-/** Scarpe che con le nuove sedute hanno passato la soglia: [{ shoe, level: 'warn'|'over' }]. */
+/** Scarpe che con le nuove attività hanno passato la soglia: [{ shoe, level: 'warn'|'over' }]. */
 export function shoeAlerts(before, after) {
   const old = new Map(before.map(x => [x.id, x.state]));
   const rank = { ok: 0, warn: 1, over: 2 };

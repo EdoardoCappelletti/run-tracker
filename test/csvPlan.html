@@ -45,15 +45,15 @@ t('titleFromFileName (suffisso del foglio di Google Fogli)', () => {
 });
 
 const p = parsePlan(example, 'Piano corsa – Mese 1 - Piano mese 1.csv');
-t('esempio: 16 sedute su 4 settimane', () => {
+t('esempio: 16 attività su 4 settimane', () => {
   same(p.sessions.length, 16);
   same([...new Set(p.sessions.map(s => s.week))], [1, 2, 3, 4]);
 });
-t('esempio: info senza "Sedute fatte"', () => {
+t('esempio: info senza "Attività fatte"', () => {
   same(p.info.map(i => i.label), ['Ritmo corsa', 'Ogni corsa']);
   assert(p.info[0].value.startsWith('8-8,5 km/h'));
 });
-t('esempio: campi della prima e quinta seduta', () => {
+t('esempio: campi della prima e quinta attività', () => {
   same(p.sessions[0], { week: 1, day: 'Lunedì', type: 'Corsa + pesi', workout: "8 × (1' corsa / 2' camminata). Poi pesi 25'", done: false, date: '', fatigue: null, notes: '' });
   same(p.sessions[4].workout, `6 × (3' corsa / 1'30" camminata). Poi pesi 25'`);
 });
@@ -68,7 +68,7 @@ t('CSV originale (senza esercizi) si legge uguale', () => {
   const q = parsePlan(orig, 'x.csv');
   same(q.sessions.length, 16); same(q.exercises.length, 0);
 });
-t('modello: 6 sedute, 2 esercizi, settimana 2', () => {
+t('modello: 6 attività, 2 esercizi, settimana 2', () => {
   const m = parsePlan(template, 'modello-piano.csv');
   same(m.sessions.length, 6); same(m.exercises.length, 2); same(m.sessions[5].week, 2);
 });
@@ -101,7 +101,7 @@ t('andata e ritorno: planToCsv → parsePlan conserva tutto', () => {
   const r = planToRecord(p, 1);
   applyPathUpdates(r, { 'sessions/s000/done': true, 'sessions/s000/date': '2026-12-01', 'sessions/s000/fatigue': 6.5, 'sessions/s000/notes': 'gambe, "pesanti"\nma ok' });
   const csv = planToCsv(r);
-  assert(csv.startsWith('﻿Sedute fatte,1 / 16'), csv.slice(0, 30));
+  assert(csv.startsWith('﻿Attività fatte,1 / 16'), csv.slice(0, 30));
   const q = parsePlan(csv, 'x');
   same(q.sessions[0], { week: 1, day: 'Lunedì', type: 'Corsa + pesi', workout: p.sessions[0].workout, done: true, date: '2026-12-01', fatigue: 6.5, notes: 'gambe, "pesanti"\nma ok' });
   same(q.sessions.slice(1), p.sessions.slice(1));
@@ -114,7 +114,7 @@ t('progress / nextSession / currentWeek', () => {
   same(progress(rec).total, 16); same(progress(rec).done, 0);
   same(nextSession(rec).id, 's000');
   applyPathUpdates(rec, { 'sessions/s000/done': true, 'sessions/s001/done': true, 'sessions/s002/done': true });
-  same(nextSession(rec).id, 's004', 'salta la seduta opzionale');
+  same(nextSession(rec).id, 's004', 'salta l’attività opzionale');
   same(currentWeek(rec), 2);
   same(progress(rec).pct, 19);
 });

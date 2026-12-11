@@ -1,4 +1,4 @@
-// plan.js — vista di un piano: riepilogo, sedute per settimana (fatto, data, fatica, note), esercizi, andamento.
+// plan.js — vista di un piano: riepilogo, attività per settimana (fatto, data, fatica, note), esercizi, andamento.
 import { state } from '../utils/state.js';
 import { $, $$, esc, icon, toast, download, debounce } from '../utils/dom.js';
 import { sortedList, planToCsv, exportFileName, formatDateIt, parseDistance, parseDuration, formatDistance, formatDuration } from '../logic/csvPlan.js';
@@ -90,11 +90,11 @@ export function renderPlan() {
         </div>
       </div>
     </header>
-    ${edit ? `<div class="edit-banner">${icon('edit')}<p><strong>Modifica del piano.</strong> Tocca una seduta per cambiarla; usa i bottoni per aggiungere, spostare o eliminare.</p></div>` : ''}
+    ${edit ? `<div class="edit-banner">${icon('edit')}<p><strong>Modifica del piano.</strong> Tocca un’attività per cambiarla; usa i bottoni per aggiungere, spostare o eliminare.</p></div>` : ''}
     <section id="plan-summary"></section>
     ${infoBlock(p)}
     <nav class="tabs" role="tablist">
-      ${tabBtn('sessions', 'Sedute')}
+      ${tabBtn('sessions', 'Attività')}
       ${hasEx ? tabBtn('exercises', 'Esercizi') : ''}
       ${tabBtn('trend', 'Andamento')}
     </nav>
@@ -102,7 +102,7 @@ export function renderPlan() {
   renderSummary(p);
   bindChartTips();
 
-  if (state.ui.scrollToSession) {   // arrivo dal diario: la seduta è aperta, la porto in vista
+  if (state.ui.scrollToSession) {   // arrivo dal diario: l’attività è aperta, la porto in vista
     const card = root.querySelector(`.session[data-sid="${CSS.escape(state.ui.scrollToSession)}"]`);
     state.ui.scrollToSession = null;
     card?.scrollIntoView({ block: 'center' });
@@ -135,7 +135,7 @@ function renderSummary(p) {
   box.innerHTML = `
     <div class="stats">
       <div class="stat stat-main">
-        <span class="stat-label">Sedute fatte</span>
+        <span class="stat-label">Attività fatte</span>
         <span class="stat-value">${pr.done}<small> / ${pr.total}</small></span>
         <div class="bar"><span style="width:${pr.pct}%"></span></div>
       </div>
@@ -149,21 +149,21 @@ function renderSummary(p) {
       </div>
     </div>
     ${!pr.total ? `
-    <div class="next-card empty-plan"><div class="next-text"><strong>Piano vuoto</strong><span>Aggiungi la prima seduta per iniziare.</span></div>
-      <button class="btn primary" data-act="add-session" data-week="1">${icon('plus')} Seduta</button></div>` : next ? `
+    <div class="next-card empty-plan"><div class="next-text"><strong>Piano vuoto</strong><span>Aggiungi la prima attività per iniziare.</span></div>
+      <button class="btn primary" data-act="add-session" data-week="1">${icon('plus')} Attività</button></div>` : next ? `
     <div class="next-card tone-${typeTone(next.type)}">
       <div class="next-text">
-        <span class="next-label">Prossima seduta · Sett. ${esc(next.week)} · ${esc(next.day)}</span>
-        <strong>${esc(next.type || next.day || 'Seduta')}</strong>
+        <span class="next-label">Prossima attività · Sett. ${esc(next.week)} · ${esc(next.day)}</span>
+        <strong>${esc(next.type || next.day || 'Attività')}</strong>
         <span>${next.workout ? esc(next.workout) : '<em class="mute">Allenamento da definire</em>'}</span>
-        <button class="link-btn skip-link" type="button" data-act="skip" data-sid="${esc(next.id)}">Salta questa seduta</button>
+        <button class="link-btn skip-link" type="button" data-act="skip" data-sid="${esc(next.id)}">Salta questa attività</button>
       </div>
       <div class="next-btns">
         <button class="btn primary" data-act="timer" data-sid="${esc(next.id)}">${icon('play')} Avvia</button>
         <button class="btn ghost" data-act="done-next" data-sid="${esc(next.id)}">${icon('check')} Fatta</button>
       </div>
     </div>` : `
-    <div class="next-card finished"><div class="next-text"><strong>Piano completato!</strong><span>Non ci sono altre sedute da fare. Continua con una copia senza progressi.</span>
+    <div class="next-card finished"><div class="next-text"><strong>Piano completato!</strong><span>Non ci sono altre attività da fare. Continua con una copia senza progressi.</span>
       <button class="link-btn skip-link" type="button" data-act="recommended">oppure scegli un piano consigliato</button></div>
       <button class="btn primary" data-act="next-plan">${icon('plus')} Crea il successivo</button></div>`}`;
 }
@@ -186,8 +186,8 @@ function sessionsBlock(p) {
   const edit = !!state.ui.edit;
   const f = edit ? 'all' : state.ui.filter;
   if (!sortedList(p.sessions).length) {
-    return `<div class="empty-state"><p><strong>Nessuna seduta.</strong></p><p class="mute">Aggiungi la prima: settimana, giorno, tipo e allenamento.</p>
-      <button class="btn primary" data-act="add-session" data-week="1">${icon('plus')} Aggiungi seduta</button></div>`;
+    return `<div class="empty-state"><p><strong>Nessuna attività.</strong></p><p class="mute">Aggiungi la prima: settimana, giorno, tipo e allenamento.</p>
+      <button class="btn primary" data-act="add-session" data-week="1">${icon('plus')} Aggiungi attività</button></div>`;
   }
   const cw = currentWeek(p);
   const weeks = groupByWeek(p);
@@ -204,7 +204,7 @@ function sessionsBlock(p) {
           ${edit ? '' : `<button class="btn ghost tiny week-repeat" data-act="repeat-week" data-week="${esc(w.week)}" title="Rifai questa settimana: la copia va subito dopo" aria-label="Ripeti la settimana ${esc(w.week)}">${icon('repeat')} Ripeti</button>`}
           <div class="bar thin"><span style="width:${pct}%"></span></div>
           ${edit ? `<div class="week-actions">
-            <button class="btn ghost tiny" data-act="add-session" data-week="${esc(w.week)}">${icon('plus')} Seduta</button>
+            <button class="btn ghost tiny" data-act="add-session" data-week="${esc(w.week)}">${icon('plus')} Attività</button>
             <button class="btn ghost tiny" data-act="dup-week" data-week="${esc(w.week)}">${icon('copy')} Duplica settimana</button>
             <button class="btn ghost tiny danger-text" data-act="del-week" data-week="${esc(w.week)}">${icon('trash')} Elimina</button>
           </div>` : ''}
@@ -217,7 +217,7 @@ function sessionsBlock(p) {
   }
   return `
     <div class="filter-row">${filterBtn('all', 'Tutte')}${filterBtn('todo', 'Da fare')}${filterBtn('done', 'Fatte')}</div>
-    ${html || `<p class="empty mute">${f === 'done' ? 'Nessuna seduta fatta ancora.' : 'Niente da fare: piano completato.'}</p>`}`;
+    ${html || `<p class="empty mute">${f === 'done' ? 'Nessuna attività fatta ancora.' : 'Niente da fare: piano completato.'}</p>`}`;
 }
 
 function sessionCard(s) {
@@ -237,7 +237,7 @@ function sessionCard(s) {
       <div class="session-row">
         <button class="check" data-act="toggle" data-sid="${esc(s.id)}" role="checkbox" aria-checked="${!!s.done}"
           aria-label="${s.done ? 'Segna come da fare' : 'Segna come fatta'}: ${esc(s.day)} ${esc(s.type)}">${icon('check')}</button>
-        <button class="session-main" data-act="${edit ? 'edit-session' : 'open'}" data-sid="${esc(s.id)}" ${edit ? 'aria-label="Modifica seduta"' : `aria-expanded="${open}"`}>
+        <button class="session-main" data-act="${edit ? 'edit-session' : 'open'}" data-sid="${esc(s.id)}" ${edit ? 'aria-label="Modifica attività"' : `aria-expanded="${open}"`}>
           <span class="session-top"><span class="day">${esc(s.day || 'Giorno?')}</span>${s.type ? `<span class="type-chip tone-${typeTone(s.type)}">${esc(s.type)}</span>` : ''}</span>
           <span class="workout">${s.workout ? esc(s.workout) : '<em class="mute">Allenamento da definire</em>'}</span>
           ${meta.length ? `<span class="session-meta">${meta.join('<span class="dot">·</span>')}</span>` : ''}
@@ -245,14 +245,14 @@ function sessionCard(s) {
         ${edit ? `<div class="session-tools">
           <button class="icon-btn small" data-act="move" data-dir="-1" data-sid="${esc(s.id)}" aria-label="Sposta su">${icon('up')}</button>
           <button class="icon-btn small" data-act="move" data-dir="1" data-sid="${esc(s.id)}" aria-label="Sposta giù">${icon('down')}</button>
-          <button class="icon-btn small danger-text" data-act="del-session" data-sid="${esc(s.id)}" aria-label="Elimina seduta">${icon('trash')}</button>
+          <button class="icon-btn small danger-text" data-act="del-session" data-sid="${esc(s.id)}" aria-label="Elimina attività">${icon('trash')}</button>
         </div>` : ''}
       </div>
       ${open ? editor(s) : ''}
     </li>`;
 }
 
-/** Scelta delle scarpe nell'editor (solo sedute fatte e se ci sono scarpe). */
+/** Scelta delle scarpe nell'editor (solo attività fatte e se ci sono scarpe). */
 function shoeSelect(s) {
   if (!s.done) return '';
   const list = shoesList(state.plans).filter(x => !x.retired || x.id === s.shoe);
@@ -312,7 +312,7 @@ function exercisesBlock(p) {
       ${edit ? `<td class="row-actions">
         <button class="icon-btn small" data-act="edit-ex" data-id="${esc(e.id)}" aria-label="Modifica ${esc(e.name)}">${icon('edit')}</button>
         <button class="icon-btn small danger-text" data-act="del-ex" data-id="${esc(e.id)}" aria-label="Elimina ${esc(e.name)}">${icon('trash')}</button></td>` : ''}</tr>`).join('')}</tbody>
-  </table></div>` : '<p class="empty mute">Nessun esercizio: aggiungi quelli di forza o di mobilità che fai nelle sedute.</p>';
+  </table></div>` : '<p class="empty mute">Nessun esercizio: aggiungi quelli di forza o di mobilità che fai nelle attività.</p>';
   return table + (edit ? `<button class="add-tile" data-act="add-ex">${icon('plus')} Aggiungi esercizio</button>` : '');
 }
 
@@ -323,7 +323,7 @@ function trendBlock(p) {
   const weeks = groupByWeek(p);
   const weekBars = `
     <div class="chart-card">
-      <h3>Sedute fatte per settimana</h3>
+      <h3>Attività fatte per settimana</h3>
       <div class="week-bars">${weeks.map(w => `
         <div class="wb" title="Settimana ${esc(w.week)}: ${w.done} di ${w.total}">
           <div class="wb-track"><span style="height:${Math.round((w.done / w.total) * 100)}%"></span></div>
@@ -341,7 +341,7 @@ function trendBlock(p) {
     <div class="chart-card">
       <h3>Km e tempo per settimana</h3>
       <p class="vol-total"><strong>${[vol.km ? `${formatDistance(vol.km)} km` : '', vol.min ? formatDuration(vol.min) : ''].filter(Boolean).join(' · ')}</strong>
-        <span class="mute">in ${vol.count} ${vol.count === 1 ? 'seduta' : 'sedute'}</span></p>
+        <span class="mute">in ${vol.count} ${vol.count === 1 ? 'attività' : 'attività'}</span></p>
       ${paces.length ? `<p class="vol-pace">Passo medio: ${paces.join(' · ')}</p>` : ''}
       <ul class="vol-list">${vol.weeks.map(w => `
         <li><span class="vol-w">S${esc(w.week)}</span>
@@ -351,19 +351,19 @@ function trendBlock(p) {
     </div>`;
   })() : '';
   const fatigueCard = pts.length < 1
-    ? `<div class="chart-card"><h3>Fatica percepita</h3><p class="empty mute">Segna una seduta come fatta e dai un voto alla fatica (1–10) per vedere l'andamento.</p></div>`
+    ? `<div class="chart-card"><h3>Fatica percepita</h3><p class="empty mute">Segna un’attività come fatta e dai un voto alla fatica (1–10) per vedere l'andamento.</p></div>`
     : lineChart({
       title: 'Fatica percepita', sub: '(1 = facile, 10 = al limite)',
-      aria: `Fatica percepita per ognuna delle ${pts.length} sedute fatte`,
+      aria: `Fatica percepita per ognuna delle ${pts.length} attività fatte`,
       pts: pts.map(pt => ({ ...pt, v: pt.fatigue, g: 'main' })),
       top: 10, bottom: 1, ticks: [1, 4, 7, 10].map(v => ({ v, label: String(v) })),
       tip: (pt) => ({ h: `Fatica ${pt.fatigue}/10`, t: `Sett. ${pt.week} · ${pt.day}${pt.date ? ' · ' + formatDateIt(pt.date) : ''}`, s: pt.type }),
-      table: { head: ['Seduta', 'Tipo', 'Data', 'Fatica'], row: (pt) => [`Sett. ${pt.week} · ${pt.day}`, pt.type, formatDateIt(pt.date), pt.fatigue] },
+      table: { head: ['Attività', 'Tipo', 'Data', 'Fatica'], row: (pt) => [`Sett. ${pt.week} · ${pt.day}`, pt.type, formatDateIt(pt.date), pt.fatigue] },
     });
   return weekBars + volCard + recordsCard() + paceCard(p) + fatigueCard;
 }
 
-/** Record personali su tutti i piani: corsa più lunga, passo migliore, seduta più lunga, settimana con più km. */
+/** Record personali su tutti i piani: corsa più lunga, passo migliore, attività più lunga, settimana con più km. */
 function recordsCard() {
   const r = personalRecords(state.plans);
   const here = state.route.planId;
@@ -376,11 +376,11 @@ function recordsCard() {
   const tiles = [
     ['Corsa più lunga', r.longestRun, (v) => `${formatDistance(v)} km`],
     ['Passo migliore', r.bestPace, (v) => `${formatPace(v)} /km`],
-    ['Seduta più lunga', r.longestTime, (v) => formatDuration(v)],
+    ['Attività più lunga', r.longestTime, (v) => formatDuration(v)],
     ['Settimana con più km', r.bestWeek, (v) => `${formatDistance(v)} km`],
   ].filter(([, x]) => x);
   if (!tiles.length) {
-    return `<div class="chart-card"><h3>I tuoi record</h3><p class="empty mute">Quando segni una seduta fatta scrivi km e durata: qui compariranno corsa più lunga, passo migliore e settimana con più km.</p></div>`;
+    return `<div class="chart-card"><h3>I tuoi record</h3><p class="empty mute">Quando segni un’attività fatta scrivi km e durata: qui compariranno corsa più lunga, passo migliore e settimana con più km.</p></div>`;
   }
   return `
     <div class="chart-card">
@@ -395,13 +395,13 @@ function recordsCard() {
     </div>`;
 }
 
-/** Passo (min/km) seduta per seduta: corsa e camminata in due linee separate; più in alto = più veloce. */
+/** Passo (min/km) attività per attività: corsa e camminata in due linee separate; più in alto = più veloce. */
 function paceCard(p) {
   const pts = paceSeries(p);
   if (pts.length < 2) {
     return `<div class="chart-card"><h3>Passo nel tempo</h3><p class="empty mute">${pts.length
-      ? 'Serve almeno un’altra seduta con km e durata per vedere l’andamento del passo.'
-      : 'Quando segni una seduta come fatta, scrivi km e durata: qui vedrai se il passo migliora.'}</p></div>`;
+      ? 'Serve almeno un’altra attività con km e durata per vedere l’andamento del passo.'
+      : 'Quando segni un’attività come fatta, scrivi km e durata: qui vedrai se il passo migliora.'}</p></div>`;
   }
   const vals = pts.map(x => x.pace);
   let lo = Math.floor(Math.min(...vals) / 60) * 60, hi = Math.ceil(Math.max(...vals) / 60) * 60;
@@ -412,12 +412,12 @@ function paceCard(p) {
   for (let v = lo; v <= hi; v += step) ticks.push({ v, label: formatPace(v) });
   return lineChart({
     title: 'Passo nel tempo', sub: '(min/km · in alto = più veloce)',
-    aria: `Passo in minuti al chilometro per ${pts.length} sedute`,
+    aria: `Passo in minuti al chilometro per ${pts.length} attività`,
     pts: pts.map(pt => ({ ...pt, v: pt.pace, g: pt.group })),
     top: lo, bottom: hi, ticks,
     legend: (g) => PACE_GROUP_LABEL[g],
     tip: (pt) => ({ h: `${formatPace(pt.pace)} /km`, t: `Sett. ${pt.week} · ${pt.day}${pt.date ? ' · ' + formatDateIt(pt.date) : ''}`, s: `${pt.type} · ${formatDistance(pt.distance)} km · ${formatDuration(pt.duration)}` }),
-    table: { head: ['Seduta', 'Tipo', 'Km', 'Durata', 'Passo'], row: (pt) => [`Sett. ${pt.week} · ${pt.day}`, pt.type, formatDistance(pt.distance), formatDuration(pt.duration), `${formatPace(pt.pace)} /km`] },
+    table: { head: ['Attività', 'Tipo', 'Km', 'Durata', 'Passo'], row: (pt) => [`Sett. ${pt.week} · ${pt.day}`, pt.type, formatDistance(pt.distance), formatDuration(pt.duration), `${formatPace(pt.pace)} /km`] },
   });
 }
 
@@ -522,7 +522,7 @@ async function onClick(e) {
       const back = undoUpdates(s, u);
       const paths = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [`sessions/${sid}/${k}`, v]));
       await write(paths(u));
-      const what = [s.day, s.type].filter(Boolean).join(' · ') || 'seduta';
+      const what = [s.day, s.type].filter(Boolean).join(' · ') || 'attività';
       toast(u.done ? `Fatta: ${what}` : `Da fare: ${what}`, u.done ? 'ok' : '', {
         label: 'Annulla',
         run: () => write(paths(back)),
@@ -544,7 +544,7 @@ async function onClick(e) {
       if (menu) menu.hidden = true;
       const pinned = !p.pinnedAt;
       await state.store.updatePlans(pinUpdates(state.plans, state.route.planId, pinned));
-      toast(pinned ? 'Fissato in cima: la Prossima seduta in home viene da questo piano' : 'Non è più fissato in cima', 'ok');
+      toast(pinned ? 'Fissato in cima: la Prossima attività in home viene da questo piano' : 'Non è più fissato in cima', 'ok');
       return;
     }
     case 'share':
@@ -580,11 +580,11 @@ async function onClick(e) {
       await write(paths(u));
       renderPlan();
       $(`#view-plan .session[data-sid="${CSS.escape(sid)}"]`)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-      const what = [s.day, s.type].filter(Boolean).join(' · ') || 'seduta';
+      const what = [s.day, s.type].filter(Boolean).join(' · ') || 'attività';
       toast(`Fatta: ${what}`, 'ok', { label: 'Annulla', run: () => write(paths(back)) });
       return;
     }
-    case 'done-next':   // "Fatta" sulla prossima seduta: poi fatica e note
+    case 'done-next':   // "Fatta" sulla prossima attività: poi fatica e note
       btn.disabled = true;
       await completeSession(sid, p?.sessions?.[sid], write);
       return;
@@ -613,7 +613,7 @@ async function onClick(e) {
     case 'edit-session': {
       const s = p?.sessions?.[sid];
       if (!s) return;
-      const v = await sessionForm({ title: 'Modifica seduta', ok: 'Salva', initial: s, types: typeSuggestions(p) });
+      const v = await sessionForm({ title: 'Modifica attività', ok: 'Salva', initial: s, types: typeSuggestions(p) });
       if (v) await write(editSessionUpdates(sid, v));
       return;
     }
@@ -626,7 +626,7 @@ async function onClick(e) {
       const s = p?.sessions?.[sid];
       if (!s) return;
       if (s.done || s.notes || s.workout) {
-        const ok = await askConfirm({ title: 'Eliminare la seduta?', message: `${s.day || ''} ${s.type ? '· ' + s.type : ''}${s.done ? ' — è già segnata come fatta.' : ''}`.trim(), ok: 'Elimina', danger: true });
+        const ok = await askConfirm({ title: 'Eliminare l’attività?', message: `${s.day || ''} ${s.type ? '· ' + s.type : ''}${s.done ? ' — è già segnata come fatta.' : ''}`.trim(), ok: 'Elimina', danger: true });
         if (!ok) return;
       }
       await write(deleteSessionUpdates(sid));
@@ -641,7 +641,7 @@ async function onClick(e) {
     case 'del-week': {
       const w = parseInt(btn.dataset.week, 10);
       const n = sortedList(p.sessions).filter(x => x.week === w).length;
-      const ok = await askConfirm({ title: `Eliminare la settimana ${w}?`, message: `Spariscono le sue ${n} sedute, con i progressi segnati.`, ok: 'Elimina', danger: true });
+      const ok = await askConfirm({ title: `Eliminare la settimana ${w}?`, message: `Spariscono le sue ${n} attività, con i progressi segnati.`, ok: 'Elimina', danger: true });
       if (ok) await write(deleteWeekUpdates(p, w));
       return;
     }
@@ -699,7 +699,7 @@ async function onClick(e) {
       const keep = await openCustom((body, done) => {
         body.innerHTML = `
           <h2 class="sheet-title">Azzerare i progressi?</h2>
-          <p class="sheet-msg">Tutte le sedute tornano "da fare", senza data né fatica. Le sedute del piano restano.</p>
+          <p class="sheet-msg">Tutte le attività tornano "da fare", senza data né fatica. Le attività del piano restano.</p>
           <label class="check-line"><input type="checkbox" checked> Tieni le note</label>
           <div class="sheet-actions"><button class="btn ghost" type="button" data-x="no">Annulla</button><button class="btn primary danger" type="button" data-x="yes">Azzera</button></div>`;
         body.querySelector('[data-x="no"]').onclick = () => done(undefined);

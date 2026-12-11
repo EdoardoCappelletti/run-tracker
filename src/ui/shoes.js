@@ -1,5 +1,5 @@
 // shoes.js — scarpe e chilometri: riquadro in home, foglio "Le mie scarpe" (aggiungi, modifica, ritira, elimina),
-// scelta delle scarpe nelle sedute (chip) e avviso quando un paio si avvicina al limite o lo supera.
+// scelta delle scarpe nelle attività (chip) e avviso quando un paio si avvicina al limite o lo supera.
 import { openCustom } from './dialogs.js';
 import { esc, icon, toast } from '../utils/dom.js';
 import { state } from '../utils/state.js';
@@ -59,7 +59,7 @@ export function bindShoePicker(body, selected) {
   return () => cur;
 }
 
-/** Prima di salvare una seduta: ritorna una funzione che, dopo, avvisa se un paio ha passato la soglia. */
+/** Prima di salvare un’attività: ritorna una funzione che, dopo, avvisa se un paio ha passato la soglia. */
 export function watchShoes() {
   const before = shoesList(state.plans);
   return () => {
@@ -82,12 +82,12 @@ export function manageShoes(startNew = false) {
       const row = (x) => `
         <button class="shoe-item ${x.state}" type="button" data-edit="${esc(x.id)}">
           <span class="shoe-item-main"><strong>${esc(x.name)}</strong>${x.isDefault && !x.retired ? ' <span class="shoe-def">di solito</span>' : ''}
-            <span class="mute">${km(x.km)} / ${x.limit} km · ${x.sessions} ${x.sessions === 1 ? 'seduta' : 'sedute'}</span></span>
+            <span class="mute">${km(x.km)} / ${x.limit} km · ${x.sessions} ${x.sessions === 1 ? 'attività' : 'attività'}</span></span>
           <span class="meter shoe-bar"><span style="width:${x.pct}%"></span></span>
         </button>`;
       body.innerHTML = `
         <h2 class="sheet-title">Le mie scarpe</h2>
-        <p class="mute x-intro">Quando segni una seduta scegli le scarpe: i km si sommano e ti avviso verso il limite (di solito 600–800 km).</p>
+        <p class="mute x-intro">Quando segni un’attività scegli le scarpe: i km si sommano e ti avviso verso il limite (di solito 600–800 km).</p>
         ${active.length ? `<div class="shoe-list">${active.map(row).join('')}</div>` : '<p class="empty-note mute">Nessun paio ancora.</p>'}
         <button class="extra-add" type="button" data-x="new">${icon('plus')} Aggiungi scarpe</button>
         ${retired.length ? `<details class="shoe-retired"><summary>Ritirate <span class="count">${retired.length}</span></summary><div class="shoe-list">${retired.map(row).join('')}</div></details>` : ''}
@@ -111,7 +111,7 @@ export function manageShoes(startNew = false) {
           </div>
           <div class="f-chips shoe-limits">${[500, 600, 700, 800].map(n => `<button type="button" class="chip" data-limit="${n}">${n} km</button>`).join('')}</div>
           <label class="check-line"><input type="checkbox" name="def"${x ? (x.isDefault ? ' checked' : '') : isFirst ? ' checked' : ''}${x?.retired ? ' disabled' : ''}> Proponile di solito per corse e camminate</label>
-          ${x ? `<p class="mute shoe-stat">${km(x.km)} km in tutto · ${x.sessions} ${x.sessions === 1 ? 'seduta' : 'sedute'}${x.last ? ` · ultima il ${x.last.split('-').reverse().join('/')}` : ''}</p>` : ''}
+          ${x ? `<p class="mute shoe-stat">${km(x.km)} km in tutto · ${x.sessions} ${x.sessions === 1 ? 'attività' : 'attività'}${x.last ? ` · ultima il ${x.last.split('-').reverse().join('/')}` : ''}</p>` : ''}
           <p class="form-error" role="alert" hidden></p>
           <div class="sheet-actions">
             <button class="btn ghost" type="button" data-x="back">Indietro</button>
@@ -159,7 +159,7 @@ export function manageShoes(startNew = false) {
         const u = { [`shoes/${id}`]: null };
         if (settings?.defaultShoe === id) u.defaultShoe = null;
         await writeSettings(u);
-        toast(`${x.name} eliminate (le sedute restano)`, 'ok');
+        toast(`${x.name} eliminate (le attività restano)`, 'ok');
         list();
       });
       setTimeout(() => (id ? null : el('name').focus()), 0);

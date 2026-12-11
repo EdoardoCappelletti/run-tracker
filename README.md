@@ -1,6 +1,6 @@
 # 🏃 Run Tracker
 
-**Segui il tuo piano di allenamento, segna ogni seduta e guarda i tuoi progressi.**
+**Segui il tuo piano di allenamento, segna ogni attività e guarda i tuoi progressi.**
 Funziona dal browser e si installa sul telefono come un'app.
 
 👉 **https://run-tracker.web.app**
@@ -12,10 +12,10 @@ Funziona dal browser e si installa sul telefono come un'app.
 | | |
 |---|---|
 | 📋 **Piani** | Scegli un piano consigliato, creane uno a mano o importa un file `.csv` |
-| ▶️ **Prossima seduta** | In home trovi sempre cosa fare oggi: **Avvia** il timer guidato o segna **Fatta** |
+| ▶️ **Prossima attività** | In home trovi sempre cosa fare oggi: **Avvia** il timer guidato o segna **Fatta** |
 | ⏱️ **Timer guidato** | Ti accompagna fase per fase (corsa, camminata, recupero), solo a schermo |
-| 📝 **Com'è andata** | Fatica 1–10, km, durata, scarpe e note per ogni seduta |
-| 📅 **Diario** | Calendario del mese e tutte le sedute: cerca, filtra, ordina, esporta |
+| 📝 **Com'è andata** | Fatica 1–10, km, durata, scarpe e note per ogni attività |
+| 📅 **Diario** | Totali dell'anno, calendario del mese e tutte le attività: cerca, filtra, ordina, esporta |
 | 📈 **Andamento** | Grafici di km, passo e fatica, record personali |
 | 👟 **Scarpe** | Km per ogni paio e avviso quando è ora di cambiarle |
 | 🔗 **Condivisione** | Manda un piano a un amico con un link (anche su WhatsApp) |
@@ -27,7 +27,7 @@ Funziona dal browser e si installa sul telefono come un'app.
 
 1. **Accedi** con email o con Google.
 2. Tocca **Nuovo piano** e scegli un **piano consigliato** (dal primo passo alla mezza maratona).
-3. Ogni giorno apri l'app e tocca **Avvia** o **Fatta** sulla prossima seduta.
+3. Ogni giorno apri l'app e tocca **Avvia** o **Fatta** sulla prossima attività.
 
 Al primo accesso una **guida rapida** ti mostra i pulsanti principali.
 
@@ -40,7 +40,7 @@ Al primo accesso una **guida rapida** ti mostra i pulsanti principali.
 
 ## 📄 Importare un piano da file `.csv`
 
-Basta una tabella con una riga per seduta. Le colonne si riconoscono dal nome, in qualsiasi ordine.
+Basta una tabella con una riga per attività. Le colonne si riconoscono dal nome, in qualsiasi ordine.
 
 ```csv
 Sett.,Giorno,Tipo,Allenamento,Fatto,Data,Fatica (1-10),Km,Minuti,Note
@@ -111,7 +111,7 @@ data/esempi/   file .csv di esempio
 plans/{utente}/{piano}/
   title, createdAt, updatedAt
   info/        promemoria del piano
-  sessions/    sedute: settimana, giorno, tipo, allenamento, fatta, data, fatica, km, minuti, note, scarpe
+  sessions/    attività: settimana, giorno, tipo, allenamento, fatta, data, fatica, km, minuti, note, scarpe
   exercises/   esercizi di rinforzo
 shares/{id}    piani condivisi tramite link (solo la struttura, niente progressi)
 ```

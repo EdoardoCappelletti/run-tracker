@@ -1,6 +1,6 @@
 // tour.js — guida rapida iniziale: 4 passi che illuminano i pulsanti principali della home con un fumetto.
 // Parte da sola la prima volta (dopo l'accesso, in home, senza altri fogli aperti); si rivede da "Guida rapida".
-// Se un pulsante non c'è ancora (es. nessun piano → niente "Prossima seduta") il fumetto va al centro con un esempio.
+// Se un pulsante non c'è ancora (es. nessun piano → niente "Prossima attività") il fumetto va al centro con un esempio.
 import { state } from '../utils/state.js';
 import { esc, icon } from '../utils/dom.js';
 import { hasPendingShare } from './sharePlan.js';
@@ -21,15 +21,15 @@ function steps() {
     },
     {
       target: '#next-up .next-up:not(.finished) .next-up-actions',
-      title: 'La prossima seduta',
-      text: 'Ogni giorno trovi qui cosa fare. <strong>Avvia</strong> apre il timer che ti guida fase per fase; <strong>Fatta</strong> la segna e ti chiede com\'è andata (fatica, km, note). Se salti un allenamento, tocca <strong>Salta questa seduta</strong>, qui sotto.',
+      title: 'La prossima attività',
+      text: 'Ogni giorno trovi qui cosa fare. <strong>Avvia</strong> apre il timer che ti guida fase per fase; <strong>Fatta</strong> la segna e ti chiede com\'è andata (fatica, km, note). Se salti un allenamento, tocca <strong>Salta questa attività</strong>, qui sotto.',
       demo: demoBtns(fake('primary', 'play', 'Avvia'), fake('ghost', 'check', 'Fatta')),
     },
     {
-      target: '#next-up .year-card',
+      target: '#next-up a[href="#/diario"]',
       title: 'Progressi e diario',
-      text: 'Qui vedi quanto hai fatto nell\'anno e apri il <strong>Diario</strong> con tutte le sedute e le note. Dentro ogni piano, la scheda <strong>Andamento</strong> mostra grafici e record.',
-      demo: `<div class="tour-demo tour-year"><span><strong>12</strong> sedute</span><span><strong>48</strong> km</span><span class="tour-link">${icon('book')} Diario</span></div>`,
+      text: 'Il <strong>Diario</strong> raccoglie i totali dell\'anno, il calendario e tutte le attività con le note. Dentro ogni piano, la scheda <strong>Andamento</strong> mostra grafici e record.',
+      demo: `<div class="tour-demo tour-year"><span class="tour-link">${icon('book')} Diario</span><span><strong>12</strong> attività</span><span><strong>48</strong> km</span></div>`,
     },
   ];
   if (!isStandalone()) {

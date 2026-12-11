@@ -70,7 +70,7 @@ function preview(parsed, fileName) {
           <input name="title" required maxlength="120" value="${esc(parsed.title)}" autofocus></label>
         <dl class="import-facts">
           <div><dt>Settimane</dt><dd>${weeks}</dd></div>
-          <div><dt>Sedute</dt><dd>${parsed.sessions.length}</dd></div>
+          <div><dt>Attività</dt><dd>${parsed.sessions.length}</dd></div>
           <div><dt>Già fatte</dt><dd>${doneCount}</dd></div>
           <div><dt>Esercizi</dt><dd>${parsed.exercises.length}</dd></div>
         </dl>

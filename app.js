@@ -14,7 +14,7 @@ import { maybeStartTour, startTour } from './src/ui/tour.js';
 import { captureShareLink, hasPendingShare, importPendingShare } from './src/ui/sharePlan.js';
 
 // Versione del sito: alzarla a OGNI pubblicazione insieme a CACHE in sw.js (sw.js cambiato = aggiornamento automatico)
-export const APP_VERSION = '2026.12.11-40';
+export const APP_VERSION = '2026.12.11-41';
 
 applyTheme();
 watchSystemTheme();
@@ -91,7 +91,7 @@ function route() {
   const prev = state.route;
   state.route = parseRoute();
   if (state.route.view === 'plan' && prev.planId !== state.route.planId) {
-    const sid = state.openSessionNext || null;   // dal diario: apre quella seduta
+    const sid = state.openSessionNext || null;   // dal diario: apre quell’attività
     state.ui = { filter: 'all', tab: 'sessions', openSession: sid, scrollToNext: !sid, scrollToSession: sid, edit: !!state.openInEdit };
     state.openInEdit = false;
     state.openSessionNext = null;

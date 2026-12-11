@@ -60,5 +60,7 @@ Struttura presa dal D&D Combat Tracker (`~/Documents/GitHub/dnd-tracker`, repo T
 - Scritture sempre come aggiornamenti per percorso relativo al piano (stesso formato per Firebase e LocalStore).
 - Il database non ha array: liste come mappe con `order`.
 - Se cambia il modello dati, aggiornare `database.rules.json`, README e questa tabella.
+- Terminologia: nell'interfaccia si dice **attività** (mai "seduta"): l'attività, un'attività (apostrofo tipografico ’ nelle stringhe JS), le attività. Nel codice resta `session`.
+- Home: prossima attività, scarpe, pulsanti Diario / Attività fuori piano / Le mie scarpe, piani. I totali dell'anno stanno in cima al Diario.
 - `TODO.md` contiene le proposte in ordine di importanza e quelle rimandate: dopo ogni funzione fatta togliere la voce, aggiungere le nuove idee e riordinare.
 - README.md è volutamente breve e schematico (tabella "Cosa fa", uso, .csv, sviluppo): aggiungere una riga solo per funzioni principali, i dettagli vanno qui in CLAUDE.md.
