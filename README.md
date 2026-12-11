@@ -15,6 +15,7 @@ Stessa struttura del [D&D Combat Tracker](https://github.com/Teom99/dnd-tracker)
 - **Ripeti settimana**: il bottone "Ripeti" accanto a ogni settimana la copia subito dopo (senza progressi) e sposta avanti le successive, con Annulla
 - **Annulla** subito dopo aver segnato una seduta come fatta (o da fare): compare per qualche secondo in basso
 - **Fatica con etichette** (1 Molto facile … 10 Al limite) e il "test della parola" per votare sempre allo stesso modo
+- **Crea il successivo** a piano completato (home e piano): copia senza progressi con il nome che continua la serie (Mese 1 → Mese 2), aperta in modifica
 - **Duplica piano** (es. dal Mese 1 al Mese 2) con i progressi azzerati
 - **Import .csv** con anteprima (nome modificabile, settimane, sedute, tipi, avvisi sulle righe strane); trascina il file sulla pagina o usa "Importa .csv"
 - **Piano di esempio** già pronto (Piano corsa – Mese 1, con la tabella dei pesi) e **modello .csv** scaricabile

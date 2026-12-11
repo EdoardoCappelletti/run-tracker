@@ -5,6 +5,8 @@ import {
   progress, nextSession, lastActivity, relativeDay, focusPlan, weekStrip, dayShort, typeTone,
 } from '../logic/planStats.js';
 import { completeSession } from '../ui/doneFlow.js';
+import { createNextPlan } from '../ui/nextPlan.js';
+import { nextPlanTitle } from '../logic/planEdit.js';
 import { importFile, importExample } from './importPlan.js';
 import { newPlanForm, newPlanChooser } from '../ui/planForms.js';
 import { emptyPlanRecord } from '../logic/planEdit.js';
@@ -154,8 +156,11 @@ function nextUpCard(f) {
       <section class="next-up finished" aria-label="Piano completato">
         <p class="next-up-label">${esc(plan.title)}</p>
         <h2 class="next-up-title">Piano completato ${icon('check')}</h2>
-        <p class="next-up-workout mute">Tutte le sedute sono fatte. Crea il prossimo con “Nuovo piano” oppure duplica questo dal menu del piano.</p>
-        <div class="next-up-actions"><a class="btn ghost" href="${href}">Apri piano</a></div>
+        <p class="next-up-workout mute">Tutte le sedute sono fatte. Continua con una copia di questo piano, senza progressi: “${esc(nextPlanTitle(plan.title))}”.</p>
+        <div class="next-up-actions">
+          <button class="btn primary" type="button" data-act="next-plan" data-plan="${esc(id)}">${icon('plus')} Crea il successivo</button>
+          <a class="btn ghost" href="${href}">Apri piano</a>
+        </div>
       </section>`;
   }
   const w = weekStrip(plan);
@@ -186,6 +191,8 @@ function nextUpCard(f) {
 
 /** "Fatta" dalla home: segna fatta, poi fatica e note (stesso flusso del piano), con Annulla. */
 async function onNextUp(e) {
+  const np = e.target.closest('[data-act="next-plan"]');
+  if (np) return createNextPlan(state.plans?.[np.dataset.plan]);
   const btn = e.target.closest('[data-act="home-done"]');
   if (!btn) return;
   const planId = btn.dataset.plan, sid = btn.dataset.sid;

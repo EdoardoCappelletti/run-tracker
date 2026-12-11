@@ -8,6 +8,7 @@ import {
 } from '../logic/planStats.js';
 import { askConfirm, askText, openCustom } from '../ui/dialogs.js';
 import { completeSession } from '../ui/doneFlow.js';
+import { createNextPlan } from '../ui/nextPlan.js';
 import {
   addSessionUpdates, editSessionUpdates, deleteSessionUpdates, moveSessionUpdates,
   duplicateWeekUpdates, deleteWeekUpdates, repeatWeekUpdates, nextWeekNumber, typeSuggestions,
@@ -148,7 +149,8 @@ function renderSummary(p) {
       </div>
       <button class="btn primary" data-act="done-next" data-sid="${esc(next.id)}">${icon('check')} Fatta</button>
     </div>` : `
-    <div class="next-card finished"><div class="next-text"><strong>Piano completato!</strong><span>Tutte le sedute sono segnate come fatte.</span></div></div>`}`;
+    <div class="next-card finished"><div class="next-text"><strong>Piano completato!</strong><span>Tutte le sedute sono fatte. Continua con una copia senza progressi.</span></div>
+      <button class="btn primary" data-act="next-plan">${icon('plus')} Crea il successivo</button></div>`}`;
 }
 
 function infoBlock(p) {
@@ -381,6 +383,9 @@ async function onClick(e) {
       });
       return;
     }
+    case 'next-plan':
+      await createNextPlan(p);
+      return;
     case 'repeat-week': {   // copia la settimana subito dopo (senza progressi), le successive scalano; con Annulla
       const w = parseInt(btn.dataset.week, 10);
       const r = repeatWeekUpdates(p, w);

@@ -194,3 +194,11 @@ export function editItemUpdates(collection, id, value) {
 }
 
 export function deleteItemUpdates(collection, id) { return { [`${collection}/${id}`]: null }; }
+
+/** Nome del piano successivo: aumenta l'ultimo numero ("Mese 1" → "Mese 2"), altrimenti aggiunge " – 2". */
+export function nextPlanTitle(title) {
+  const t = String(title || '').trim() || 'Piano';
+  const m = t.match(/^(.*?)(\d+)(\D*)$/);
+  const out = m ? `${m[1]}${Number(m[2]) + 1}${m[3]}` : `${t} – 2`;
+  return clip(out, LIMITS.title);
+}

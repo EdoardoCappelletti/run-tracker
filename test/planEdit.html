@@ -5,7 +5,7 @@
 <script type="module">
 import { emptyPlanRecord, duplicatePlanRecord, sanitizeSession, sanitizeInfo, sanitizeExercise, addSessionUpdates, editSessionUpdates,
   deleteSessionUpdates, moveSessionUpdates, duplicateWeekUpdates, deleteWeekUpdates, nextWeekNumber, weekNumbers, typeSuggestions,
-  addItemUpdates, editItemUpdates, deleteItemUpdates, newId, repeatWeekUpdates } from '../src/logic/planEdit.js';
+  addItemUpdates, editItemUpdates, deleteItemUpdates, newId, repeatWeekUpdates, nextPlanTitle } from '../src/logic/planEdit.js';
 import { groupByWeek, progress, nextSession, toggleDoneUpdates, undoUpdates, fatigueLabel, FATIGUE_SCALE, focusPlan, weekStrip, dayShort } from '../src/logic/planStats.js';
 import { parsePlan, planToRecord, planToCsv, sortedList } from '../src/logic/csvPlan.js';
 import { applyPathUpdates } from '../src/data/LocalStore.js';
@@ -187,6 +187,13 @@ t('ripeti ultima settimana e limiti', () => {
 t('prossima seduta segue la settimana anche se order è fuori posto', () => {
   const p = { sessions: { a: { order: 5, week: 1, done: false }, b: { order: 1, week: 2, done: false } } };
   same(nextSession(p).id, 'a');
+});
+t('nome del piano successivo', () => {
+  same(nextPlanTitle('Piano corsa – Mese 1'), 'Piano corsa – Mese 2');
+  same(nextPlanTitle('Mese 9'), 'Mese 10');
+  same(nextPlanTitle('Blocco 2 (base)'), 'Blocco 3 (base)');
+  same(nextPlanTitle('Corsa'), 'Corsa – 2');
+  same(nextPlanTitle(''), 'Piano – 2');
 });
 t('newId diversi', () => { assert(newId('s') !== newId('s')); assert(/^s[a-z0-9]+$/.test(newId('s'))); });
 

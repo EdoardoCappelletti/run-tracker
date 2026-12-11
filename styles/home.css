@@ -130,3 +130,5 @@ body.dragging .drop-overlay { display: grid; }
 .block-title { font-size: 2.2rem; text-transform: uppercase; margin: 12px 0 14px; }
 #next-up:not(:empty) + .section-head { margin-top: 8px; }
 .next-up { margin-bottom: 26px; }
+@media (max-width: 639px) { .next-up.finished .next-up-actions { flex-direction: column; } }
+.next-up-actions .btn { white-space: nowrap; }
