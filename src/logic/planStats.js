@@ -120,3 +120,35 @@ export function relativeDay(iso, today = todayIso()) {
   const [y, m, d] = iso.split('-');
   return `${d}/${m}/${y}`;
 }
+
+/**
+ * Scala della fatica percepita (RPE 1–10) con etichette e "test della parola",
+ * così il voto è coerente da una seduta all'altra.
+ */
+export const FATIGUE_SCALE = [
+  null,
+  { label: 'Molto facile', hint: 'quasi riposo, respiri come camminando' },
+  { label: 'Facile', hint: 'potresti andare avanti per ore' },
+  { label: 'Leggera', hint: 'parli senza fatica' },
+  { label: 'Moderata', hint: 'parli a frasi intere, respiro più profondo' },
+  { label: 'Media', hint: 'parli a frasi brevi' },
+  { label: 'Impegnativa', hint: 'parli a fatica, poche frasi' },
+  { label: 'Dura', hint: 'riesci a dire solo poche parole' },
+  { label: 'Molto dura', hint: 'una parola alla volta' },
+  { label: 'Durissima', hint: 'quasi impossibile parlare' },
+  { label: 'Al limite', hint: 'sforzo massimo, non potevi fare di più' },
+];
+
+/** "7 · Dura" (o '' se il valore non è 1–10). */
+export function fatigueLabel(n) {
+  const e = FATIGUE_SCALE[n];
+  return Number.isInteger(n) && e ? e.label : '';
+}
+
+/** Aggiornamenti che riportano la seduta com'era prima di `updates` (per "Annulla"). */
+export function undoUpdates(session, updates) {
+  const u = {};
+  for (const k of Object.keys(updates)) u[k] = session?.[k] ?? null;
+  if ('done' in u && u.done === null) u.done = false;
+  return u;
+}

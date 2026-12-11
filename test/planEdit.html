@@ -6,7 +6,7 @@
 import { emptyPlanRecord, duplicatePlanRecord, sanitizeSession, sanitizeInfo, sanitizeExercise, addSessionUpdates, editSessionUpdates,
   deleteSessionUpdates, moveSessionUpdates, duplicateWeekUpdates, deleteWeekUpdates, nextWeekNumber, weekNumbers, typeSuggestions,
   addItemUpdates, editItemUpdates, deleteItemUpdates, newId } from '../src/logic/planEdit.js';
-import { groupByWeek, progress, nextSession } from '../src/logic/planStats.js';
+import { groupByWeek, progress, nextSession, toggleDoneUpdates, undoUpdates, fatigueLabel, FATIGUE_SCALE } from '../src/logic/planStats.js';
 import { parsePlan, planToRecord, planToCsv, sortedList } from '../src/logic/csvPlan.js';
 import { applyPathUpdates } from '../src/data/LocalStore.js';
 
@@ -121,6 +121,20 @@ t('piano creato a mano → csv → reimport', () => {
   applyPathUpdates(p, editSessionUpdates('s001', { week: 2, day: 'Lunedì', type: 'Corsa', workout: '25\' facile' }));
   const q = parsePlan(planToCsv(p), 'Mano.csv');
   same(q.sessions.map(s => [s.week, s.workout]), [[1, "20' facile"], [2, "25' facile"]]);
+});
+t('annulla dopo Fatto: torna com\'era (data compresa)', () => {
+  const s = { done: false, workout: 'x' };
+  const u = toggleDoneUpdates(s, '2026-12-11'); same(u, { done: true, date: '2026-12-11' });
+  same(undoUpdates(s, u), { done: false, date: null });
+  const s2 = { done: false, date: '2026-12-01' }; const u2 = toggleDoneUpdates(s2, '2026-12-11');
+  same(undoUpdates(s2, u2), { done: false }, 'data già presente resta');
+  const s3 = { done: true, date: '2026-12-01' }; same(undoUpdates(s3, toggleDoneUpdates(s3)), { done: true });
+  const p = { sessions: { a: { ...s } } }; const pre = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => ['sessions/a/' + k, v]));
+  applyPathUpdates(p, pre(u)); applyPathUpdates(p, pre(undoUpdates(s, u))); same(p.sessions.a, s);
+});
+t('etichette fatica', () => {
+  same(fatigueLabel(1), 'Molto facile'); same(fatigueLabel(10), 'Al limite'); same(fatigueLabel(0), ''); same(fatigueLabel(null), ''); same(fatigueLabel(5.5), '');
+  for (let i = 1; i <= 10; i++) assert(FATIGUE_SCALE[i].label && FATIGUE_SCALE[i].hint, 'etichetta ' + i);
 });
 t('newId diversi', () => { assert(newId('s') !== newId('s')); assert(/^s[a-z0-9]+$/.test(newId('s'))); });
 

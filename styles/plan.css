@@ -169,3 +169,5 @@
 td.row-actions { white-space: nowrap; text-align: right; padding: 4px 8px; }
 .next-card.empty-plan { --tone: var(--c-accent); }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.fatigue-desc { margin: 6px 0 0; font-size: .88rem; color: var(--c-mute); min-height: 2.6em; }
+.fatigue-desc strong { color: var(--c-text); }

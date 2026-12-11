@@ -8,16 +8,31 @@ export const $ = (sel, root = document) => root.querySelector(sel);
 export const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 
 /** Avviso breve in basso (toast). kind: 'ok' | 'error' | '' */
-export function toast(msg, kind = '') {
+/**
+ * Messaggio in basso. Con `action` ({ label, run }) mostra un bottone (es. "Annulla") e resta più a lungo;
+ * un nuovo messaggio con azione sostituisce il precedente (l'annulla vale solo per l'ultima azione).
+ */
+export function toast(msg, kind = '', action = null) {
   const box = $('#toast');
   if (!box) return;
+  if (action) box.querySelectorAll('.toast.has-action').forEach(x => x.remove());
   const t = document.createElement('div');
-  t.className = 'toast ' + kind;
-  t.textContent = msg;
+  t.className = 'toast ' + kind + (action ? ' has-action' : '');
   t.setAttribute('role', kind === 'error' ? 'alert' : 'status');
+  const text = document.createElement('span');
+  text.textContent = msg;
+  t.append(text);
+  const ms = action ? 6000 : 3200;
+  let timers = [];
+  const close = () => { timers.forEach(clearTimeout); t.classList.add('out'); setTimeout(() => t.remove(), 400); };
+  if (action) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'toast-action'; b.textContent = action.label;
+    b.onclick = () => { close(); action.run(); };
+    t.append(b);
+  }
   box.appendChild(t);
-  setTimeout(() => t.classList.add('out'), 3200);
-  setTimeout(() => t.remove(), 3700);
+  timers = [setTimeout(close, ms)];
 }
 
 export function download(fileName, text, type = 'text/csv;charset=utf-8') {

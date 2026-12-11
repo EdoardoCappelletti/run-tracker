@@ -4,7 +4,7 @@ import { $, $$, esc, icon, toast, download, debounce } from '../utils/dom.js';
 import { sortedList, planToCsv, exportFileName, formatDateIt } from '../logic/csvPlan.js';
 import {
   progress, groupByWeek, nextSession, currentWeek, avgFatigue, fatigueSeries,
-  typeTone, isOptional, toggleDoneUpdates, resetUpdates, relativeDay, todayIso,
+  typeTone, isOptional, toggleDoneUpdates, resetUpdates, relativeDay, todayIso, undoUpdates, fatigueLabel, FATIGUE_SCALE,
 } from '../logic/planStats.js';
 import { askConfirm, askText, openCustom } from '../ui/dialogs.js';
 import {
@@ -206,7 +206,7 @@ function sessionCard(s) {
   const open = !edit && state.ui.openSession === s.id;
   const meta = [];
   if (s.date) meta.push(`${icon('calendar')} ${esc(relativeDay(s.date))}`);
-  if (Number.isFinite(s.fatigue)) meta.push(`${icon('flame')} ${esc(s.fatigue)}/10`);
+  if (Number.isFinite(s.fatigue)) meta.push(`${icon('flame')} ${esc(s.fatigue)}/10${fatigueLabel(s.fatigue) ? ' · ' + esc(fatigueLabel(s.fatigue)) : ''}`);
   if (s.notes && !open) meta.push(`<span class="note-snip">${esc(s.notes)}</span>`);
   return `
     <li class="session tone-${typeTone(s.type)}${s.done ? ' done' : ''}${open ? ' open' : ''}${isOptional(s) ? ' optional' : ''}" data-sid="${esc(s.id)}">
@@ -237,9 +237,12 @@ function editor(s) {
       <div class="field"><span class="field-label">Fatica percepita</span>
         <div class="fatigue" role="radiogroup" aria-label="Fatica da 1 a 10">
           ${Array.from({ length: 10 }, (_, i) => i + 1).map(n => `
-            <button role="radio" aria-checked="${fat === n}" class="fat-btn lvl-${n}${fat === n ? ' on' : ''}" data-act="fatigue" data-sid="${esc(s.id)}" data-val="${n}">${n}</button>`).join('')}
+            <button role="radio" aria-checked="${fat === n}" aria-label="${n}: ${esc(FATIGUE_SCALE[n].label)}" title="${esc(FATIGUE_SCALE[n].label)}" class="fat-btn lvl-${n}${fat === n ? ' on' : ''}" data-act="fatigue" data-sid="${esc(s.id)}" data-val="${n}">${n}</button>`).join('')}
         </div>
-        <div class="fatigue-scale"><span>facile</span><span>al limite</span></div>
+        <div class="fatigue-scale"><span>1 molto facile</span><span>10 al limite</span></div>
+        <p class="fatigue-desc" aria-live="polite">${fat
+          ? `<strong>${fat} · ${esc(FATIGUE_SCALE[fat].label)}</strong> — ${esc(FATIGUE_SCALE[fat].hint)}`
+          : 'Quanto è stata dura? Pensa a quanto riuscivi a parlare mentre correvi.'}</p>
       </div>
       <label class="field"><span class="field-label">Note</span>
         <textarea data-field="notes" data-sid="${esc(s.id)}" rows="2" maxlength="2000" placeholder="Come è andata? Dolori, sensazioni, km…">${esc(s.notes || '')}</textarea></label>
@@ -361,10 +364,14 @@ async function onClick(e) {
       const s = p?.sessions?.[sid];
       if (!s) return;
       const u = toggleDoneUpdates(s);
-      const out = {};
-      for (const [k, v] of Object.entries(u)) out[`sessions/${sid}/${k}`] = v;
-      await write(out);
-      if (u.done) toast(`Fatta: ${s.day} · ${s.type || 'seduta'}`, 'ok');
+      const back = undoUpdates(s, u);
+      const paths = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [`sessions/${sid}/${k}`, v]));
+      await write(paths(u));
+      const what = [s.day, s.type].filter(Boolean).join(' · ') || 'seduta';
+      toast(u.done ? `Fatta: ${what}` : `Da fare: ${what}`, u.done ? 'ok' : '', {
+        label: 'Annulla',
+        run: () => write(paths(back)),
+      });
       return;
     }
     case 'fatigue': {

@@ -188,6 +188,8 @@ input:focus, textarea:focus { outline: 2px solid var(--c-focus); outline-offset:
 .toast-box { position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; flex-direction: column; gap: 8px; z-index: 100; width: max-content; max-width: calc(100vw - 32px); pointer-events: none; }
 .toast { background: var(--c-text); color: var(--c-bg); padding: 12px 18px; border-radius: 12px; font-weight: 500; box-shadow: 0 8px 24px var(--c-shadow); animation: toast-in .2s ease; transition: opacity .4s, transform .4s; }
 .toast.ok { background: var(--c-ok); color: #fff; }
+:root[data-theme="dark"] .toast.ok { color: #0d2417; }
+:root[data-theme="dark"] .toast.ok .toast-action { background: rgb(0 0 0 / .14); }
 .toast.error { background: var(--c-danger); color: #fff; }
 .toast.out { opacity: 0; transform: translateY(8px); }
 @keyframes toast-in { from { opacity: 0; transform: translateY(8px); } }
@@ -213,3 +215,7 @@ fieldset.field legend { padding: 0; margin-bottom: 6px; }
 .day-chip input:checked + span { background: var(--c-accent); border-color: var(--c-accent); color: var(--c-on-accent); }
 .day-chip input:focus-visible + span { outline: 2px solid var(--c-focus); outline-offset: 2px; }
 .btn.wide { width: 100%; }
+.toast.has-action { display: flex; align-items: center; gap: 14px; padding: 6px 6px 6px 18px; pointer-events: auto; }
+.toast-action { min-height: 44px; padding: 0 14px; border: 0; border-radius: 9px; background: rgb(255 255 255 / .18); color: inherit; font: inherit; font-weight: 700; cursor: pointer; }
+.toast-action:hover, .toast-action:focus-visible { background: rgb(255 255 255 / .3); }
+.toast:not(.ok):not(.error) .toast-action { background: color-mix(in srgb, var(--c-bg) 18%, transparent); }
