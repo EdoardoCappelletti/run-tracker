@@ -1,5 +1,5 @@
 // planStats.js — conti sul piano (logica pura): avanzamento, settimane, prossima seduta, fatica, colori dei tipi.
-import { sortedList } from './csvPlan.js';
+import { sortedList, sessionsInOrder } from './csvPlan.js';
 
 /** Colori dei tipi dell'Excel originale; ogni altro tipo prende un colore fisso dal suo nome. */
 const KNOWN_TYPES = [
@@ -53,7 +53,7 @@ export function groupByWeek(plan) {
 
 /** Prima seduta non fatta che non sia opzionale (se sono rimaste solo opzionali, la prima di quelle). */
 export function nextSession(plan) {
-  const list = sortedList(plan?.sessions).filter(s => !s.done);
+  const list = sessionsInOrder(plan?.sessions).filter(s => !s.done);
   return list.find(s => !isOptional(s)) || list[0] || null;
 }
 
@@ -73,7 +73,7 @@ export function avgFatigue(plan) {
 
 /** Punti del grafico della fatica: sedute fatte con fatica, in ordine di piano. */
 export function fatigueSeries(plan) {
-  return sortedList(plan?.sessions)
+  return sessionsInOrder(plan?.sessions)
     .filter(s => s.done && Number.isFinite(s.fatigue))
     .map(s => ({ id: s.id, week: s.week, day: s.day, type: s.type, fatigue: s.fatigue, date: s.date || '' }));
 }

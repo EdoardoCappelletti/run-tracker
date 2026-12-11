@@ -10,7 +10,7 @@ import { askConfirm, askText, openCustom } from '../ui/dialogs.js';
 import { completeSession } from '../ui/doneFlow.js';
 import {
   addSessionUpdates, editSessionUpdates, deleteSessionUpdates, moveSessionUpdates,
-  duplicateWeekUpdates, deleteWeekUpdates, nextWeekNumber, typeSuggestions,
+  duplicateWeekUpdates, deleteWeekUpdates, repeatWeekUpdates, nextWeekNumber, typeSuggestions,
   addItemUpdates, editItemUpdates, deleteItemUpdates, duplicatePlanRecord,
 } from '../logic/planEdit.js';
 import { sessionForm, infoForm, exerciseForm } from '../ui/planForms.js';
@@ -184,6 +184,7 @@ function sessionsBlock(p) {
         <header class="week-head">
           <h2>Settimana ${esc(w.week)}${w.week === cw && !edit ? ' <span class="now-tag">in corso</span>' : ''}</h2>
           <span class="week-count">${w.done}/${w.total}</span>
+          ${edit ? '' : `<button class="btn ghost tiny week-repeat" data-act="repeat-week" data-week="${esc(w.week)}" title="Rifai questa settimana: la copia va subito dopo" aria-label="Ripeti la settimana ${esc(w.week)}">${icon('reset')} Ripeti</button>`}
           <div class="bar thin"><span style="width:${pct}%"></span></div>
           ${edit ? `<div class="week-actions">
             <button class="btn ghost tiny" data-act="add-session" data-week="${esc(w.week)}">${icon('plus')} Seduta</button>
@@ -378,6 +379,14 @@ async function onClick(e) {
         label: 'Annulla',
         run: () => write(paths(back)),
       });
+      return;
+    }
+    case 'repeat-week': {   // copia la settimana subito dopo (senza progressi), le successive scalano; con Annulla
+      const w = parseInt(btn.dataset.week, 10);
+      const r = repeatWeekUpdates(p, w);
+      if (r.error) { toast(r.error, 'error'); return; }
+      await write(r.updates);
+      toast(`Settimana ${w} ripetuta: la rifai come settimana ${r.newWeek}`, 'ok', { label: 'Annulla', run: () => write(r.undo) });
       return;
     }
     case 'done-close': {   // "Fatta" dentro i dettagli: salva note/data, segna fatta, chiude e torna all'elenco

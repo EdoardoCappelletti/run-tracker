@@ -12,6 +12,7 @@ Stessa struttura del [D&D Combat Tracker](https://github.com/Teom99/dnd-tracker)
 - **Piano manuale** e **modificalo** quando vuoi: aggiungi/modifica/sposta/elimina sedute, duplica o elimina settimane, promemoria ed esercizi (bottone ✎ nel piano)
 - **Prossima seduta in home** (sezione separata sopra "I miei piani"), con **Fatta** a un tocco (e Annulla) e la riga della settimana (●●○○ 2/4); mostra il piano usato più di recente
 - **"Com'è andata?"** dopo Fatta (home e prossima seduta del piano): fatica 1–10 con etichette e note; "Salta" per lasciare solo la spunta. Le spunte nella lista restano rapide, senza popup. Nei dettagli di una seduta (data, fatica, note) c'è il bottone **Fatta** che salva, chiude i dettagli e torna all'elenco
+- **Ripeti settimana**: il bottone "Ripeti" accanto a ogni settimana la copia subito dopo (senza progressi) e sposta avanti le successive, con Annulla
 - **Annulla** subito dopo aver segnato una seduta come fatta (o da fare): compare per qualche secondo in basso
 - **Fatica con etichette** (1 Molto facile … 10 Al limite) e il "test della parola" per votare sempre allo stesso modo
 - **Duplica piano** (es. dal Mese 1 al Mese 2) con i progressi azzerati

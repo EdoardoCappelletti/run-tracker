@@ -10,7 +10,7 @@ import { authMessage, isCancelled } from './src/ui/authForms.js';
 import { initPlan, renderPlan, flushPending } from './src/views/plan.js';
 
 // Versione del sito: alzarla a OGNI pubblicazione insieme a CACHE in sw.js (sw.js cambiato = aggiornamento automatico)
-export const APP_VERSION = '2026.12.11-12';
+export const APP_VERSION = '2026.12.11-13';
 
 applyTheme();
 watchSystemTheme();

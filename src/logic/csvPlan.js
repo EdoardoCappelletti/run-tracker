@@ -251,7 +251,7 @@ export function parsePlan(text, fileName = '') {
 
 /** Piano (come salvato) → testo CSV rileggibile da parsePlan e apribile in Excel/Numbers/Fogli. */
 export function planToCsv(plan) {
-  const sessions = sortedList(plan.sessions);
+  const sessions = sessionsInOrder(plan.sessions);
   const exercises = sortedList(plan.exercises);
   const done = sessions.filter(s => s.done).length;
   const rows = [['Sedute fatte', `${done} / ${sessions.length}`]];
@@ -275,6 +275,11 @@ export function sortedList(obj) {
   if (!obj) return [];
   const arr = Array.isArray(obj) ? obj.map((v, i) => ({ id: String(i), ...v })) : Object.entries(obj).map(([id, v]) => ({ id, ...v }));
   return arr.filter(Boolean).sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+}
+
+/** Sedute in ordine di piano: prima la settimana, poi `order` (robusto se una seduta cambia settimana). */
+export function sessionsInOrder(sessions) {
+  return sortedList(sessions).sort((a, b) => (a.week ?? 1) - (b.week ?? 1) || (a.order ?? 0) - (b.order ?? 0));
 }
 
 const pad = (n) => String(n).padStart(3, '0');

@@ -1,7 +1,7 @@
 // planEdit.js — creazione e modifica manuale dei piani (logica pura).
 // Ogni funzione ritorna aggiornamenti per percorso relativo al piano ({"sessions/sX": {...}}, null = cancella),
 // lo stesso formato di FirebaseStore.updatePlan e LocalStore.applyPathUpdates.
-import { sortedList, LIMITS } from './csvPlan.js';
+import { sortedList, sessionsInOrder, LIMITS } from './csvPlan.js';
 
 export const DAYS = ['Lunedì', 'Martedì', 'Mercoledì', 'Giovedì', 'Venerdì', 'Sabato', 'Domenica'];
 export const DAY_SHORT = ['Lun', 'Mar', 'Mer', 'Gio', 'Ven', 'Sab', 'Dom'];
@@ -138,6 +138,41 @@ export function duplicateWeekUpdates(plan, week, makeId = () => newId('s')) {
     u[`sessions/${makeId()}`] = { order: ++order, week: target, day: s.day ?? '', type: s.type ?? '', workout: s.workout ?? '', done: false };
   }
   return u;
+}
+
+/**
+ * "Ripeti questa settimana": la copia (senza progressi) diventa la settimana week+1 e quelle dopo
+ * scalano di uno. Rinumera `order` di tutte le sedute così l'ordine resta settimana per settimana.
+ * Ritorna { updates, undo, newWeek } oppure { error }.
+ */
+export function repeatWeekUpdates(plan, week, makeId = () => newId('s')) {
+  const list = sessionsInOrder(plan?.sessions);
+  const src = list.filter(s => (s.week ?? 1) === week);
+  if (!src.length) return { error: 'Settimana vuota' };
+  const maxWeek = Math.max(...list.map(s => s.week ?? 1));
+  if (maxWeek + 1 > MAX_WEEK) return { error: `Il piano arriva già alla settimana ${MAX_WEEK}` };
+  const updates = {}, undo = {};
+  let order = 0, inserted = false;
+  const place = (s, newWeek) => {
+    const o = order++;
+    if ((s.week ?? 1) !== newWeek) { updates[`sessions/${s.id}/week`] = newWeek; undo[`sessions/${s.id}/week`] = s.week ?? 1; }
+    if ((s.order ?? 0) !== o) { updates[`sessions/${s.id}/order`] = o; undo[`sessions/${s.id}/order`] = s.order ?? 0; }
+  };
+  const insertCopies = () => {
+    for (const s of src) {
+      const id = makeId();
+      updates[`sessions/${id}`] = { order: order++, week: week + 1, day: s.day ?? '', type: s.type ?? '', workout: s.workout ?? '', done: false };
+      undo[`sessions/${id}`] = null;
+    }
+    inserted = true;
+  };
+  for (const s of list) {
+    const w = s.week ?? 1;
+    if (!inserted && w > week) insertCopies();
+    place(s, w > week ? w + 1 : w);
+  }
+  if (!inserted) insertCopies();
+  return { updates, undo, newWeek: week + 1 };
 }
 
 export function deleteWeekUpdates(plan, week) {

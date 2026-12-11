@@ -5,7 +5,7 @@
 <script type="module">
 import { emptyPlanRecord, duplicatePlanRecord, sanitizeSession, sanitizeInfo, sanitizeExercise, addSessionUpdates, editSessionUpdates,
   deleteSessionUpdates, moveSessionUpdates, duplicateWeekUpdates, deleteWeekUpdates, nextWeekNumber, weekNumbers, typeSuggestions,
-  addItemUpdates, editItemUpdates, deleteItemUpdates, newId } from '../src/logic/planEdit.js';
+  addItemUpdates, editItemUpdates, deleteItemUpdates, newId, repeatWeekUpdates } from '../src/logic/planEdit.js';
 import { groupByWeek, progress, nextSession, toggleDoneUpdates, undoUpdates, fatigueLabel, FATIGUE_SCALE, focusPlan, weekStrip, dayShort } from '../src/logic/planStats.js';
 import { parsePlan, planToRecord, planToCsv, sortedList } from '../src/logic/csvPlan.js';
 import { applyPathUpdates } from '../src/data/LocalStore.js';
@@ -159,6 +159,34 @@ t('weekStrip: settimana corrente con fatta / prossima / da fare', () => {
   same(w.items.map(i => i.state), ['done', 'next', 'todo', 'todo']); same(w.items.map(i => i.optional), [false, false, true, false]);
   same(weekStrip({}), null);
   same([dayShort('Lunedì'), dayShort('Sab/Dom'), dayShort(''), dayShort('Lun')], ['Lun', 'Sab/Dom', '·', 'Lun']);
+});
+t('ripeti settimana: copia subito dopo, le successive scalano, poi annulla', () => {
+  const p = { title: 'x', sessions: {
+    a: { order: 0, week: 1, day: 'Lun', type: 'Corsa', workout: 'w1', done: true, date: '2026-12-01', fatigue: 5, notes: 'n' },
+    b: { order: 1, week: 1, day: 'Mer', type: 'Salita', workout: 'w2', done: false },
+    c: { order: 2, week: 2, day: 'Lun', type: 'Corsa', workout: 'w3', done: false },
+    d: { order: 3, week: 3, day: 'Lun', type: 'Test', workout: 'w4', done: false },
+  } };
+  const before = JSON.parse(JSON.stringify(p));
+  let k = 0; const r = repeatWeekUpdates(p, 1, () => 'n' + (k++));
+  same(r.newWeek, 2);
+  applyPathUpdates(p, r.updates);
+  same(groupByWeek(p).map(w => [w.week, w.sessions.map(s => s.workout)]), [[1, ['w1', 'w2']], [2, ['w1', 'w2']], [3, ['w3']], [4, ['w4']]]);
+  same(p.sessions.n0, { order: 2, week: 2, day: 'Lun', type: 'Corsa', workout: 'w1', done: false }, 'copia senza progressi');
+  same(sortedList(p.sessions).map(s => s.order), [0, 1, 2, 3, 4, 5]);
+  same(nextSession(p).id, 'b');
+  applyPathUpdates(p, r.undo); same(p, before, 'annulla');
+});
+t('ripeti ultima settimana e limiti', () => {
+  const p = { sessions: { a: { order: 0, week: 1, day: 'Lun', done: false } } };
+  const r = repeatWeekUpdates(p, 1, () => 'z'); applyPathUpdates(p, r.updates);
+  same(groupByWeek(p).map(w => w.week), [1, 2]);
+  assert(repeatWeekUpdates(p, 7).error, 'settimana vuota');
+  assert(repeatWeekUpdates({ sessions: { a: { order: 0, week: 99, day: 'L' } } }, 99).error, 'oltre 99');
+});
+t('prossima seduta segue la settimana anche se order è fuori posto', () => {
+  const p = { sessions: { a: { order: 5, week: 1, done: false }, b: { order: 1, week: 2, done: false } } };
+  same(nextSession(p).id, 'a');
 });
 t('newId diversi', () => { assert(newId('s') !== newId('s')); assert(/^s[a-z0-9]+$/.test(newId('s'))); });
 
