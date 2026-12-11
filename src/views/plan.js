@@ -78,7 +78,7 @@ export function renderPlan() {
         <button class="icon-btn" data-act="menu" aria-label="Altre azioni" aria-haspopup="true">${icon('more')}</button>
         <div class="menu" id="plan-menu" hidden>
           <button data-act="edit-toggle">${icon('edit')} ${edit ? 'Fine modifica' : 'Modifica piano'}</button>
-          <button data-act="rename">${icon('edit')} Rinomina</button>
+          <button data-act="rename">${icon('rename')} Rinomina</button>
           <button data-act="duplicate">${icon('copy')} Duplica piano</button>
           <button data-act="export">${icon('download')} Esporta .csv</button>
           <button data-act="reset">${icon('reset')} Azzera progressi</button>
