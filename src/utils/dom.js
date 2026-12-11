@@ -93,7 +93,6 @@ const ICONS = {
   chat: '<path d="M20 12a8 8 0 0 1-11.8 7L4 20l1.1-4A8 8 0 1 1 20 12z"/>',
   pin: '<path d="M9 3h6l-1 6 4 4H6l4-4zM12 13v8"/>',
   shoe: '<path d="M3 16.5c0-1.5.6-2.5 1.5-3.5l1.5-6h4l1 3c2 1.5 4.5 2 7 2.5 1.7.3 3 1.5 3 3v1H3zM3 19h18M8.5 10.5h2M9.5 13h2"/>',
-  target: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r=".6"/>',
   sort: '<path d="M7 4v16M3 16l4 4 4-4M17 20V4M13 8l4-4 4 4"/>',
   filter: '<path d="M4 6h16M7 12h10M10 18h4"/>',
   note: '<path d="M6 3h9l4 4v14H6zM14 3v5h5M9 12h7M9 16h5"/>',

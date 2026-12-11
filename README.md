@@ -15,7 +15,6 @@ Funziona dal browser e si installa sul telefono come un'app.
 | ▶️ **Prossima seduta** | In home trovi sempre cosa fare oggi: **Avvia** il timer guidato o segna **Fatta** |
 | ⏱️ **Timer guidato** | Ti accompagna fase per fase (corsa, camminata, recupero), solo a schermo |
 | 📝 **Com'è andata** | Fatica 1–10, km, durata, scarpe e note per ogni seduta |
-| 🎯 **Obiettivo settimanale** | Km, uscite o minuti, con una barra che si riempie |
 | 📅 **Diario** | Calendario del mese e tutte le sedute: cerca, filtra, ordina, esporta |
 | 📈 **Andamento** | Grafici di km, passo e fatica, record personali |
 | 👟 **Scarpe** | Km per ogni paio e avviso quando è ora di cambiarle |

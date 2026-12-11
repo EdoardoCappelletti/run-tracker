@@ -6,7 +6,6 @@ import { esc, toast } from '../utils/dom.js';
 import { state } from '../utils/state.js';
 import { toggleDoneUpdates, undoUpdates, skipUpdates, FATIGUE_SCALE, paceSec, formatPace, personalRecords, brokenRecords } from '../logic/planStats.js';
 import { parseDistance, parseDuration, formatDistance, formatDuration } from '../logic/csvPlan.js';
-import { watchGoal } from './weekGoal.js';
 import { shoePicker, bindShoePicker, watchShoes } from './shoes.js';
 import { shoeForSession } from '../logic/planStats.js';
 
@@ -100,7 +99,6 @@ export async function completeSession(sid, session, write, prefill = {}) {
   const plansNow = state.plans || {};
   const planId = Object.keys(plansNow).find(id => plansNow[id]?.sessions?.[sid] === session);
   const recBefore = planId ? personalRecords(plansNow) : null;
-  const goalCheck = watchGoal();
   const shoeCheck = watchShoes();
   const u = toggleDoneUpdates(session);
   await write(paths(u));
@@ -124,7 +122,6 @@ export async function completeSession(sid, session, write, prefill = {}) {
   const what = [session.day, session.type].filter(Boolean).join(' · ') || 'seduta';
   toast(`Fatta: ${what}`, 'ok', { label: 'Annulla', run: () => write(paths(back)) });
   if (recBefore && r && (r.distance != null || r.duration != null)) announceRecords(recBefore, plansNow, planId, sid, { ...session, ...u, ...r });
-  goalCheck();
   shoeCheck();
 }
 

@@ -614,15 +614,10 @@ export function extraPlanRecord(sid, session) {
   return { title: EXTRA_TITLE, kind: 'extra', source: 'extra', sessions: { [sid]: session } };
 }
 
-// ── obiettivo della settimana ───────────────────────────────────
-// Salvato in un record nascosto tra i piani (kind: 'settings', campo weekGoal = { type, value }):
-// così si sincronizza e funziona offline come il resto. La settimana va da lunedì a domenica.
+// ── record impostazioni ─────────────────────────────────────────
+// Record nascosto tra i piani (kind: 'settings'): così le impostazioni (es. scarpe) si sincronizzano
+// e funzionano offline come il resto.
 
-export const GOAL_TYPES = [
-  { id: 'km', label: 'Km', unit: 'km', step: 1, max: 300, def: 10 },
-  { id: 'sessions', label: 'Uscite', unit: 'uscite', step: 1, max: 14, def: 3 },
-  { id: 'min', label: 'Minuti', unit: 'min', step: 15, max: 1500, def: 120 },
-];
 export const isSettingsPlan = (p) => p?.kind === 'settings';
 /** Record nascosti (sedute fuori piano, impostazioni): non sono piani da mostrare. */
 export const isHiddenPlan = (p) => !!p?.kind;
@@ -631,66 +626,6 @@ export function settingsPlanId(plans) {
   const list = Object.entries(plans || {}).filter(([, p]) => isSettingsPlan(p))
     .sort((a, b) => (a[1].createdAt || 0) - (b[1].createdAt || 0) || a[0].localeCompare(b[0]));
   return list[0]?.[0] ?? null;
-}
-
-/** Obiettivo valido { type, value } o null. */
-export function weekGoal(plans) {
-  const g = plans?.[settingsPlanId(plans)]?.weekGoal;
-  const t = GOAL_TYPES.find(x => x.id === g?.type);
-  return t && Number(g.value) > 0 ? { type: t.id, value: Number(g.value) } : null;
-}
-
-/** Lunedì e domenica (ISO) della settimana che contiene `today`. */
-export function weekBounds(today = todayIso()) {
-  const d = new Date(today + 'T12:00:00');
-  const mon = new Date(d); mon.setDate(d.getDate() - ((d.getDay() + 6) % 7));
-  const sun = new Date(mon); sun.setDate(mon.getDate() + 6);
-  return [todayIso(mon), todayIso(sun)];
-}
-
-/** Totali di una settimana (sedute fatte con data tra lunedì e domenica, di tutti i piani e fuori piano). */
-export function weekTotals(plans, today = todayIso()) {
-  const [from, to] = weekBounds(today);
-  let km = 0, min = 0, sessions = 0;
-  const days = new Set();
-  for (const plan of Object.values(plans || {})) {
-    for (const s of sessionsInOrder(plan?.sessions)) {
-      if (!s.done || !s.date || s.date < from || s.date > to) continue;
-      sessions++; days.add(s.date);
-      if (Number.isFinite(s.distance)) km += s.distance;
-      if (Number.isFinite(s.duration)) min += s.duration;
-    }
-  }
-  return { from, to, km: Math.round(km * 100) / 100, min, sessions, days: [...days].sort() };
-}
-
-/** Avanzamento verso l'obiettivo: { goal, value, left, pct (0-100), reached, daysLeft } o null senza obiettivo. */
-export function goalProgress(plans, today = todayIso()) {
-  const goal = weekGoal(plans);
-  if (!goal) return null;
-  const w = weekTotals(plans, today);
-  const value = goal.type === 'km' ? w.km : goal.type === 'min' ? w.min : w.sessions;
-  const left = Math.max(0, Math.round((goal.value - value) * 100) / 100);
-  const daysLeft = Math.round((new Date(w.to + 'T12:00:00') - new Date(today + 'T12:00:00')) / 864e5) + 1;
-  return { goal, value, left, pct: Math.min(100, Math.round(value / goal.value * 100)), reached: value >= goal.value, daysLeft, week: w };
-}
-
-/** Media delle ultime `n` settimane intere (per suggerire un obiettivo): { km, min, sessions }. */
-export function recentWeeklyAverage(plans, today = todayIso(), n = 4) {
-  const [mon] = weekBounds(today);
-  const sum = { km: 0, min: 0, sessions: 0 };
-  for (let i = 1; i <= n; i++) {
-    const d = new Date(mon + 'T12:00:00'); d.setDate(d.getDate() - 7 * i);
-    const w = weekTotals(plans, todayIso(d));
-    sum.km += w.km; sum.min += w.min; sum.sessions += w.sessions;
-  }
-  return { km: Math.round(sum.km / n * 10) / 10, min: Math.round(sum.min / n), sessions: Math.round(sum.sessions / n * 10) / 10 };
-}
-
-/** Scrittura per salvare (o togliere, goal = null) l'obiettivo: { create } se il record non c'è ancora, altrimenti { planId, updates }. */
-export function goalWrite(plans, goal) {
-  if (!goal && !settingsPlanId(plans)) return null;
-  return settingsWrite(plans, { weekGoal: goal ? { type: goal.type, value: goal.value } : null });
 }
 
 /** Scrittura nel record delle impostazioni (lo crea se manca): { create } o { planId, updates } con percorsi relativi. */

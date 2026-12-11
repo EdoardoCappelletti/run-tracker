@@ -22,14 +22,14 @@ export function shoesCard(plans) {
   if (!list.length) return '';
   return `
       <section class="shoes-card" aria-label="Scarpe">
-        <div class="goal-head">
+        <div class="card-head">
           <span class="year-label">${icon('shoe')} Scarpe</span>
-          <button class="link-btn goal-edit" type="button" data-act="shoes">Gestisci</button>
+          <button class="link-btn card-edit" type="button" data-act="shoes">Gestisci</button>
         </div>
         ${list.map(x => `
           <div class="shoe-row ${x.state}">
             <div class="shoe-top"><strong>${esc(x.name)}</strong><span class="shoe-km"><b>${km(x.km)}</b> / ${x.limit} km</span></div>
-            <div class="goal-bar shoe-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${x.pct}" aria-label="${esc(x.name)}: ${x.pct}% del limite"><span style="width:${x.pct}%"></span></div>
+            <div class="meter shoe-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${x.pct}" aria-label="${esc(x.name)}: ${x.pct}% del limite"><span style="width:${x.pct}%"></span></div>
             ${x.state === 'over' ? `<p class="shoe-msg">${icon('info')} Superato il limite: è ora di cambiarle.</p>`
               : x.state === 'warn' ? `<p class="shoe-msg">${icon('info')} Quasi da cambiare: mancano ${km(x.limit - x.km)} km.</p>` : ''}
           </div>`).join('')}
@@ -83,7 +83,7 @@ export function manageShoes(startNew = false) {
         <button class="shoe-item ${x.state}" type="button" data-edit="${esc(x.id)}">
           <span class="shoe-item-main"><strong>${esc(x.name)}</strong>${x.isDefault && !x.retired ? ' <span class="shoe-def">di solito</span>' : ''}
             <span class="mute">${km(x.km)} / ${x.limit} km · ${x.sessions} ${x.sessions === 1 ? 'seduta' : 'sedute'}</span></span>
-          <span class="goal-bar shoe-bar"><span style="width:${x.pct}%"></span></span>
+          <span class="meter shoe-bar"><span style="width:${x.pct}%"></span></span>
         </button>`;
       body.innerHTML = `
         <h2 class="sheet-title">Le mie scarpe</h2>
