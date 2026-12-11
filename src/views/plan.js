@@ -7,6 +7,7 @@ import {
   typeTone, isOptional, toggleDoneUpdates, resetUpdates, relativeDay, todayIso, undoUpdates, fatigueLabel, FATIGUE_SCALE,
 } from '../logic/planStats.js';
 import { askConfirm, askText, openCustom } from '../ui/dialogs.js';
+import { completeSession } from '../ui/doneFlow.js';
 import {
   addSessionUpdates, editSessionUpdates, deleteSessionUpdates, moveSessionUpdates,
   duplicateWeekUpdates, deleteWeekUpdates, nextWeekNumber, typeSuggestions,
@@ -145,7 +146,7 @@ function renderSummary(p) {
         <strong>${esc(next.type || next.day || 'Seduta')}</strong>
         <span>${next.workout ? esc(next.workout) : '<em class="mute">Allenamento da definire</em>'}</span>
       </div>
-      <button class="btn primary" data-act="toggle" data-sid="${esc(next.id)}">${icon('check')} Fatta</button>
+      <button class="btn primary" data-act="done-next" data-sid="${esc(next.id)}">${icon('check')} Fatta</button>
     </div>` : `
     <div class="next-card finished"><div class="next-text"><strong>Piano completato!</strong><span>Tutte le sedute sono segnate come fatte.</span></div></div>`}`;
 }
@@ -374,6 +375,10 @@ async function onClick(e) {
       });
       return;
     }
+    case 'done-next':   // "Fatta" sulla prossima seduta: poi fatica e note
+      btn.disabled = true;
+      await completeSession(sid, p?.sessions?.[sid], write);
+      return;
     case 'fatigue': {
       const s = p?.sessions?.[sid];
       const v = +btn.dataset.val;

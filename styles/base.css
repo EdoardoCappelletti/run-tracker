@@ -231,3 +231,10 @@ fieldset.field legend { padding: 0; margin-bottom: 6px; }
 .auth-forgot { align-self: flex-start; min-height: 44px; margin-top: -8px; }
 .auth-switch { margin: 0; text-align: center; font-size: .92rem; }
 .auth-switch .link-btn { min-height: 44px; }
+
+/* foglio "Com'è andata?" dopo Fatta */
+.done-what { margin: -4px 0 14px; }
+.done-form { display: flex; flex-direction: column; gap: 14px; }
+.done-form textarea { font-size: 16px; }
+.done-undo { margin: 0; text-align: center; }
+.done-undo .link-btn { min-height: 44px; font-size: .9rem; color: var(--c-mute); }

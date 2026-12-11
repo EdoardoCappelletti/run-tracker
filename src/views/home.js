@@ -3,8 +3,8 @@ import { state } from '../utils/state.js';
 import { $, esc, icon, toast } from '../utils/dom.js';
 import {
   progress, nextSession, lastActivity, relativeDay, focusPlan, weekStrip, dayShort, typeTone,
-  toggleDoneUpdates, undoUpdates,
 } from '../logic/planStats.js';
+import { completeSession } from '../ui/doneFlow.js';
 import { importFile, importExample } from './importPlan.js';
 import { newPlanForm, newPlanChooser } from '../ui/planForms.js';
 import { emptyPlanRecord } from '../logic/planEdit.js';
@@ -150,6 +150,7 @@ function nextUpCard(f) {
   const href = `#/piano/${encodeURIComponent(id)}`;
   if (!next) {
     return `
+      <h2 class="block-title">Prossima seduta</h2>
       <section class="next-up finished" aria-label="Piano completato">
         <p class="next-up-label">${esc(plan.title)}</p>
         <h2 class="next-up-title">Piano completato ${icon('check')}</h2>
@@ -169,8 +170,9 @@ function nextUpCard(f) {
           </ol>
         </div>` : '';
   return `
+      <h2 class="block-title">Prossima seduta</h2>
       <section class="next-up tone-${typeTone(next.type)}" aria-label="Prossima seduta">
-        <p class="next-up-label">Prossima seduta · Sett. ${esc(next.week)} · ${esc(next.day || '')}</p>
+        <p class="next-up-label">Sett. ${esc(next.week)}${next.day ? ' · ' + esc(next.day) : ''}</p>
         <h2 class="next-up-title">${esc(next.type || next.day || 'Seduta')}</h2>
         <p class="next-up-workout">${next.workout ? esc(next.workout) : '<em class="mute">Allenamento da definire</em>'}</p>
         <a class="next-up-plan" href="${href}">${esc(plan.title)}</a>
@@ -182,7 +184,7 @@ function nextUpCard(f) {
       </section>`;
 }
 
-/** "Fatta" dalla home: stesso salvataggio del piano, con Annulla. */
+/** "Fatta" dalla home: segna fatta, poi fatica e note (stesso flusso del piano), con Annulla. */
 async function onNextUp(e) {
   const btn = e.target.closest('[data-act="home-done"]');
   if (!btn) return;
@@ -190,21 +192,12 @@ async function onNextUp(e) {
   const s = state.plans?.[planId]?.sessions?.[sid];
   if (!s || s.done) return;
   btn.disabled = true;
-  const u = toggleDoneUpdates(s);
-  const back = undoUpdates(s, u);
-  const paths = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [`sessions/${sid}/${k}`, v]));
-  try {
-    await state.store.updatePlan(planId, paths(u));
-    const what = [s.day, s.type].filter(Boolean).join(' · ') || 'seduta';
-    toast(`Fatta: ${what}`, 'ok', {
-      label: 'Annulla',
-      run: () => state.store.updatePlan(planId, paths(back)).catch(err => toast('Annullamento non riuscito: ' + (err.message || err), 'error')),
-    });
-  } catch (err) {
+  const write = (u) => state.store.updatePlan(planId, u).catch((err) => {
     console.error(err);
-    btn.disabled = false;
     toast('Salvataggio non riuscito: ' + (err.message || err), 'error');
-  }
+    throw err;
+  });
+  try { await completeSession(sid, s, write); } catch { btn.disabled = false; }
 }
 
 function ring(pct) {
