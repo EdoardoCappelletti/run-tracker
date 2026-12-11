@@ -75,3 +75,6 @@ body.dragging .drop-overlay { display: grid; }
 .choice-text span { font-size: .88rem; color: var(--c-mute); }
 .choice-go { color: var(--c-mute); }
 .csv-sample { margin: 0; padding: 10px 12px; border-radius: var(--r-s); background: var(--c-surface-2); font: 12px/1.5 ui-monospace, Menlo, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+.app-foot { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px 14px; margin-top: 40px; padding: 16px 0 4px; border-top: 1px solid var(--c-line); font-size: .82rem; color: var(--c-mute); }
+.app-foot .link-btn { min-height: var(--tap); font-size: .82rem; }

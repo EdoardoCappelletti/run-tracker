@@ -35,6 +35,8 @@ Struttura presa dal D&D Combat Tracker (`~/Documents/GitHub/dnd-tracker`, repo T
 | `manifest.webmanifest`, `sw.js`, `icons/` | PWA, service worker "prima la rete" come nel D&D Tracker. Cambiando file statici importanti, alzare `CACHE` in `sw.js` |
 
 ## Regole
+- **Ogni modifica deve funzionare su browser desktop E su iPhone** (anche come app sulla Home): provare a 390px, tocchi ≥44px, niente funzioni solo al passaggio del mouse.
+- **A ogni pubblicazione alzare la versione**: `APP_VERSION` in `app.js` e `CACHE` in `sw.js`. Il sw.js cambiato fa aggiornare da sola l'app installata quando torna in primo piano (`controllerchange` → ricarica, script in `index.html`); in fondo alla home c'è "Cerca aggiornamenti".
 - Niente framework né build: moduli ES6 caricati dal browser, Firebase 10.12.0 da gstatic.
 - Logica pura in `src/logic/` con test in `test/`; DOM solo in `src/views/` e `src/ui/`.
 - Nei CSS solo variabili, mai colori letterali nei componenti.

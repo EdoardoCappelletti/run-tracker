@@ -8,6 +8,9 @@ import { LocalStore } from './src/data/LocalStore.js';
 import { initHome, renderHome, renderAuth, plansErrorMessage } from './src/views/home.js';
 import { initPlan, renderPlan, flushPending } from './src/views/plan.js';
 
+// Versione del sito: alzarla a OGNI pubblicazione insieme a CACHE in sw.js (sw.js cambiato = aggiornamento automatico)
+export const APP_VERSION = '2026.12.11-6';
+
 applyTheme();
 watchSystemTheme();
 hydrateIcons();
@@ -55,6 +58,20 @@ function render() {
   if (state.route.view === 'plan' && state.user) renderPlan(); else renderHome();
 }
 
+/** "Cerca aggiornamenti": scarica sw.js; se c'è una versione nuova la pagina si ricarica da sola (controllerchange). */
+async function checkForUpdate() {
+  const reg = window.__swReg;
+  const btn = $('#btn-update');
+  btn.disabled = true; btn.textContent = 'Controllo…';
+  try {
+    if (reg) await reg.update();
+    // nessun service worker nuovo in arrivo: ricarico comunque per prendere i file freschi dalla rete
+    if (!reg || (!reg.installing && !reg.waiting)) location.reload();
+  } catch {
+    location.reload();
+  }
+}
+
 // ── avvio ───────────────────────────────────────────────────────
 
 async function start() {
@@ -63,6 +80,8 @@ async function start() {
   initHome(openPlan);
   initPlan(goHome);
   $('#btn-theme').onclick = toggleTheme;
+  $('#app-version').textContent = APP_VERSION;
+  $('#btn-update').onclick = checkForUpdate;
   window.addEventListener('hashchange', route);
   window.addEventListener('beforeunload', flushPending);
   document.addEventListener('visibilitychange', () => { if (document.hidden) flushPending(); });

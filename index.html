@@ -27,8 +27,23 @@
       }
     })();
     // Service worker (sw.js): solo su https o localhost; un errore qui non deve mai toccare l'app
+    // Aggiornamento automatico (soprattutto per l'app sulla Home dell'iPhone, che riprende la pagina vecchia
+    // invece di ricaricarla): a ogni ritorno in primo piano si controlla sw.js; se è cambiato (nuova versione)
+    // il nuovo service worker prende il controllo e la pagina si ricarica una volta da sola.
     if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
-      window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
+      var hadController = !!navigator.serviceWorker.controller, reloading = false;
+      navigator.serviceWorker.addEventListener('controllerchange', function () {
+        if (!hadController || reloading) { hadController = true; return; }   // prima installazione: niente ricarica
+        reloading = true; location.reload();
+      });
+      window.addEventListener('load', function () {
+        navigator.serviceWorker.register('sw.js').then(function (reg) {
+          window.__swReg = reg;
+          document.addEventListener('visibilitychange', function () {
+            if (document.visibilityState === 'visible') reg.update().catch(function () {});
+          });
+        }).catch(function () {});
+      });
     }
     // Tema prima del primo paint (duplicato minimo di resolveTheme in src/utils/theme.js: tenere allineati)
     (function () {
@@ -96,6 +111,10 @@
         <div id="plan-list" class="plan-list"></div>
 
       </section>
+      <footer class="app-foot">
+        <span>Run Tracker · versione <span id="app-version"></span></span>
+        <button class="link-btn" id="btn-update" type="button">Cerca aggiornamenti</button>
+      </footer>
     </main>
 
     <!-- ── PIANO ── -->
