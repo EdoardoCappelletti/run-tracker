@@ -253,6 +253,47 @@ export function paceSeries(plan) {
   return out;
 }
 
+/**
+ * Record personali su tutti i piani (solo sedute fatte):
+ * corsa più lunga (km), passo migliore di corsa (almeno 1 km), seduta più lunga (minuti), settimana con più km.
+ * Ognuno → { value, planId, planTitle, sid, week, day, type, date } oppure null. A parità resta il primo.
+ */
+export function personalRecords(plans) {
+  let longestRun = null, bestPace = null, longestTime = null;
+  const weeks = new Map();
+  for (const [planId, plan] of Object.entries(plans || {})) {
+    for (const s of sessionsInOrder(plan?.sessions)) {
+      if (!s.done) continue;
+      const ref = { planId, planTitle: plan.title || '', sid: s.id, week: s.week ?? 1, day: s.day || '', type: s.type || '', date: s.date || '' };
+      const d = Number.isFinite(s.distance) && s.distance > 0 ? s.distance : 0;
+      const t = Number.isFinite(s.duration) && s.duration > 0 ? s.duration : 0;
+      const run = paceGroup(s.type) === 'run';
+      if (run && d && (!longestRun || d > longestRun.value)) longestRun = { ...ref, value: d };
+      const p = run && d >= 1 ? paceSec(d, t) : null;
+      if (p != null && (!bestPace || p < bestPace.value)) bestPace = { ...ref, value: p };
+      if (t && (!longestTime || t > longestTime.value)) longestTime = { ...ref, value: t };
+      if (d) {
+        const k = planId + '|' + ref.week;
+        if (!weeks.has(k)) weeks.set(k, { planId, planTitle: ref.planTitle, week: ref.week, value: 0 });
+        weeks.get(k).value += d;
+      }
+    }
+  }
+  let bestWeek = null;
+  for (const w of weeks.values()) if (!bestWeek || w.value > bestWeek.value + 1e-9) bestWeek = { ...w, value: Math.round(w.value * 100) / 100 };
+  return { longestRun, bestPace, longestTime, bestWeek };
+}
+
+/** Record battuti passando da `before` ad `after` (solo se prima ce n'era già uno): ['bestPace', …] */
+export function brokenRecords(before, after) {
+  const lowerIsBetter = { bestPace: true };
+  return Object.keys(after || {}).filter(k => {
+    const a = after[k], b = before?.[k];
+    if (!a || !b) return false;
+    return lowerIsBetter[k] ? a.value < b.value : a.value > b.value + 1e-9;
+  });
+}
+
 export function weeklyVolume(plan) {
   const by = new Map();
   let km = 0, min = 0, count = 0;

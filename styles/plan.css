@@ -289,3 +289,12 @@ body.timer-open { overflow: hidden; }
 .session.skipped .workout { text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--c-mute) 60%, transparent); }
 .session.skipped { opacity: .85; }
 @media (max-width: 560px) { .editor-actions .btn { min-width: 0; padding-inline: 10px; } }
+
+/* record personali */
+.rec-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.rec { display: flex; flex-direction: column; gap: 2px; padding: 12px; border-radius: 12px; background: var(--c-surface-2); min-width: 0; }
+.rec-label { display: flex; align-items: center; gap: 6px; font-size: .78rem; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--c-mute); }
+.rec-label .ic { width: 15px; height: 15px; color: var(--c-accent); flex: none; }
+.rec-val { font: 700 1.6rem/1.1 var(--f-display); font-variant-numeric: tabular-nums; margin-top: 2px; }
+.rec-where { font-size: .82rem; color: var(--c-mute); overflow-wrap: anywhere; }
+@media (max-width: 380px) { .rec-grid { grid-template-columns: 1fr 1fr; } .rec { padding: 10px; } .rec-val { font-size: 1.35rem; } }

@@ -4,7 +4,7 @@ import { $, $$, esc, icon, toast, download, debounce } from '../utils/dom.js';
 import { sortedList, planToCsv, exportFileName, formatDateIt, parseDistance, parseDuration, formatDistance, formatDuration } from '../logic/csvPlan.js';
 import {
   progress, groupByWeek, nextSession, currentWeek, avgFatigue, fatigueSeries,
-  typeTone, isOptional, isClosed, weeklyVolume, paceSec, formatPace, paceSeries, PACE_GROUP_LABEL, toggleDoneUpdates, resetUpdates, relativeDay, todayIso, undoUpdates, fatigueLabel, FATIGUE_SCALE,
+  typeTone, isOptional, isClosed, weeklyVolume, personalRecords, paceSec, formatPace, paceSeries, PACE_GROUP_LABEL, toggleDoneUpdates, resetUpdates, relativeDay, todayIso, undoUpdates, fatigueLabel, FATIGUE_SCALE,
 } from '../logic/planStats.js';
 import { askConfirm, askText, openCustom } from '../ui/dialogs.js';
 import { completeSession, skipSession } from '../ui/doneFlow.js';
@@ -337,7 +337,39 @@ function trendBlock(p) {
       tip: (pt) => ({ h: `Fatica ${pt.fatigue}/10`, t: `Sett. ${pt.week} · ${pt.day}${pt.date ? ' · ' + formatDateIt(pt.date) : ''}`, s: pt.type }),
       table: { head: ['Seduta', 'Tipo', 'Data', 'Fatica'], row: (pt) => [`Sett. ${pt.week} · ${pt.day}`, pt.type, formatDateIt(pt.date), pt.fatigue] },
     });
-  return weekBars + volCard + paceCard(p) + fatigueCard;
+  return weekBars + volCard + recordsCard() + paceCard(p) + fatigueCard;
+}
+
+/** Record personali su tutti i piani: corsa più lunga, passo migliore, seduta più lunga, settimana con più km. */
+function recordsCard() {
+  const r = personalRecords(state.plans);
+  const here = state.route.planId;
+  const where = (x) => {
+    const bits = [x.sid ? `Sett. ${x.week}${x.day ? ' · ' + x.day : ''}` : `Settimana ${x.week}`];
+    if (x.date) bits.push(formatDateIt(x.date));
+    if (x.planId !== here) bits.push(x.planTitle);
+    return bits.join(' · ');
+  };
+  const tiles = [
+    ['Corsa più lunga', r.longestRun, (v) => `${formatDistance(v)} km`],
+    ['Passo migliore', r.bestPace, (v) => `${formatPace(v)} /km`],
+    ['Seduta più lunga', r.longestTime, (v) => formatDuration(v)],
+    ['Settimana con più km', r.bestWeek, (v) => `${formatDistance(v)} km`],
+  ].filter(([, x]) => x);
+  if (!tiles.length) {
+    return `<div class="chart-card"><h3>I tuoi record</h3><p class="empty mute">Quando segni una seduta fatta scrivi km e durata: qui compariranno corsa più lunga, passo migliore e settimana con più km.</p></div>`;
+  }
+  return `
+    <div class="chart-card">
+      <h3>I tuoi record <span class="mute">(tutti i piani)</span></h3>
+      <div class="rec-grid">${tiles.map(([label, x, fmt]) => `
+        <div class="rec">
+          <span class="rec-label">${icon('trophy')} ${esc(label)}</span>
+          <strong class="rec-val">${esc(fmt(x.value))}</strong>
+          <span class="rec-where">${esc(where(x))}</span>
+        </div>`).join('')}
+      </div>
+    </div>`;
 }
 
 /** Passo (min/km) seduta per seduta: corsa e camminata in due linee separate; più in alto = più veloce. */

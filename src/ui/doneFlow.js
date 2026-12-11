@@ -3,8 +3,9 @@
 // "Annulla" che riporta TUTTO com'era (fatta, data, fatica, note).
 import { openCustom } from './dialogs.js';
 import { esc, toast } from '../utils/dom.js';
-import { toggleDoneUpdates, undoUpdates, skipUpdates, FATIGUE_SCALE, paceSec, formatPace } from '../logic/planStats.js';
-import { parseDistance, parseDuration, formatDistance } from '../logic/csvPlan.js';
+import { state } from '../utils/state.js';
+import { toggleDoneUpdates, undoUpdates, skipUpdates, FATIGUE_SCALE, paceSec, formatPace, personalRecords, brokenRecords } from '../logic/planStats.js';
+import { parseDistance, parseDuration, formatDistance, formatDuration } from '../logic/csvPlan.js';
 
 const NOTES_MAX = 2000;
 
@@ -89,6 +90,10 @@ export function doneSheet(session, prefill = {}) {
 export async function completeSession(sid, session, write, prefill = {}) {
   if (!session || session.done) return;
   const paths = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [`sessions/${sid}/${k}`, v]));
+  // record prima della seduta (per dire "Nuovo record!" se km/durata ne battono uno)
+  const plansNow = state.plans || {};
+  const planId = Object.keys(plansNow).find(id => plansNow[id]?.sessions?.[sid] === session);
+  const recBefore = planId ? personalRecords(plansNow) : null;
   const u = toggleDoneUpdates(session);
   await write(paths(u));
   const r = await doneSheet(session, prefill);
@@ -109,6 +114,23 @@ export async function completeSession(sid, session, write, prefill = {}) {
   }
   const what = [session.day, session.type].filter(Boolean).join(' · ') || 'seduta';
   toast(`Fatta: ${what}`, 'ok', { label: 'Annulla', run: () => write(paths(back)) });
+  if (recBefore && r && (r.distance != null || r.duration != null)) announceRecords(recBefore, plansNow, planId, sid, { ...session, ...u, ...r });
+}
+
+const RECORD_TEXT = {
+  longestRun: (v) => `corsa più lunga, ${formatDistance(v)} km`,
+  bestPace: (v) => `passo migliore, ${formatPace(v)} /km`,
+  longestTime: (v) => `seduta più lunga, ${formatDuration(v)}`,
+  bestWeek: (v) => `settimana con più km, ${formatDistance(v)} km`,
+};
+
+function announceRecords(before, plans, planId, sid, after) {
+  const plan = plans[planId];
+  const next = { ...plans, [planId]: { ...plan, sessions: { ...plan.sessions, [sid]: { ...after, done: true } } } };
+  const rec = personalRecords(next);
+  const keys = brokenRecords(before, rec);
+  if (!keys.length) return;
+  toast(`🏆 Nuovo record: ${keys.map(k => RECORD_TEXT[k](rec[k].value)).join(' · ')}`, 'record');
 }
 
 /** "Salta" / "Non saltare": il piano va avanti senza segnarla fatta; toast con Annulla. */

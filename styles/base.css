@@ -252,3 +252,5 @@ fieldset.field legend { padding: 0; margin-bottom: 6px; }
   .pill-short { display: inline; }
 }
 .nowrap { white-space: nowrap; }
+.toast.record { background: var(--c-accent); color: #fff; font-weight: 700; }
+:root[data-theme="dark"] .toast.record { color: #1a0d05; }

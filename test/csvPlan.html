@@ -3,7 +3,7 @@
 <style>body{font:14px/1.4 system-ui;margin:20px} .ok{color:#2f7d4f} .ko{color:#b42318;font-weight:600} pre{margin:0}</style></head>
 <body><h1>Test csvPlan + planStats + LocalStore</h1><div id="out"></div><p id="summary"></p>
 <script type="module">
-import { weeklyVolume, paceSec, formatPace, paceSeries, paceGroup } from '../src/logic/planStats.js';
+import { weeklyVolume, paceSec, formatPace, paceSeries, paceGroup, personalRecords, brokenRecords } from '../src/logic/planStats.js';
 import { parseCsv, parsePlan, planToCsv, planToRecord, parseDate, parseFatigue, parseBool, parseDistance, parseDuration, formatDistance, formatDuration, titleFromFileName, exportFileName, sortedList } from '../src/logic/csvPlan.js';
 import { progress, groupByWeek, nextSession, avgFatigue, typeTone, toggleDoneUpdates, resetUpdates, relativeDay, currentWeek } from '../src/logic/planStats.js';
 import { applyPathUpdates } from '../src/data/LocalStore.js';
@@ -184,6 +184,24 @@ t('passo medio', () => {
   const v = weeklyVolume(plan);
   same(v.paces, { run: 360, walk: 720 });
   same(weeklyVolume({ sessions: { a: { done: true, duration: 30 } } }).paces, {});
+});
+t('record personali', () => {
+  const plans = {
+    p1: { title: 'Mese 1', sessions: {
+      a: { order: 0, week: 1, day: 'Lun', type: 'Corsa', done: true, distance: 4, duration: 26 },
+      b: { order: 1, week: 1, day: 'Mer', type: 'Camminata in salita', done: true, distance: 5, duration: 60 },
+      c: { order: 2, week: 2, day: 'Lun', type: 'Corsa + pesi', done: true, distance: 0.5, duration: 2 },
+      d: { order: 3, week: 2, day: 'Mer', type: 'Corsa', done: false, distance: 20, duration: 100 },
+    } },
+    p2: { title: 'Mese 2', sessions: { a: { order: 0, week: 1, day: 'Lun', type: 'Corsa', done: true, distance: 6, duration: 39 } } },
+  };
+  const r = personalRecords(plans);
+  same([r.longestRun.value, r.longestRun.planTitle, r.bestPace.value, r.bestPace.planId, r.longestTime.value, r.longestTime.type, r.bestWeek.value, r.bestWeek.week, r.bestWeek.planId],
+    [6, 'Mese 2', 390, 'p1', 60, 'Camminata in salita', 9, 1, 'p1']);
+  same(personalRecords({}), { longestRun: null, bestPace: null, longestTime: null, bestWeek: null });
+  const after = personalRecords({ ...plans, p2: { title: 'Mese 2', sessions: { ...plans.p2.sessions, b: { order: 1, week: 1, day: 'Mer', type: 'Corsa', done: true, distance: 7, duration: 42 } } } });
+  same(brokenRecords(r, after), ['longestRun', 'bestPace', 'bestWeek']);
+  same(brokenRecords(personalRecords({}), r), []);
 });
 document.getElementById('summary').innerHTML = `<strong class="${fail ? 'ko' : 'ok'}" id="result">${fail ? 'FALLITI' : 'TUTTI OK'}: ${pass} ok, ${fail} falliti</strong>`;
 </script></body></html>
