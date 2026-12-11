@@ -11,7 +11,8 @@ Quando una voce viene fatta, si toglie da qui.
 |---|---|---|---|
 | 1 | **Profilo utente**: nome, cognome, data di nascita, sesso, altezza, peso, livello (principiante / intermedio / avanzato), giorni e minuti disponibili a settimana, obiettivo principale, infortuni o limitazioni. Le **scarpe** passano dentro il profilo (la home si alleggerisce). Si apre dall'icona in alto; tutto facoltativo, dati privati (visibili solo a te) | Medio | Base per consigli e piani su misura |
 | 2 | **Assistente per piani personalizzati**: poche domande guidate (o i dati del profilo) → propone un piano su misura con settimane, giorni, durata e progressione graduale, da vedere in anteprima e poi "Usa questo piano". Prima versione con regole fisse (gratuita, funziona offline); in seguito eventualmente con l'intelligenza artificiale, che però richiede un servizio a pagamento e una chiave da proteggere | Grande | Piani adatti a chi li usa, non solo quelli già pronti |
-| 3 | **Note vocali**: pulsante microfono evidente per dettare le note | Medio | Comodo appena finita la corsa |
+| 3 | **Guida rapida per ogni funzione principale**: come quella della home, un breve tour a popup che parte da solo la prima volta che apri una funzione (piano, Diario, timer guidato, scarpe, attività fuori piano, condivisione…) e che si può rivedere quando vuoi con un pulsante "Guida rapida" in fondo a quella pagina | Medio | Si scopre tutto senza leggere istruzioni, anche le funzioni meno visibili |
+| 4 | **Note vocali**: pulsante microfono evidente per dettare le note | Medio | Comodo appena finita la corsa |
 
 ---
 
