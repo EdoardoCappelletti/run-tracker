@@ -23,6 +23,7 @@ Le idee tengono conto delle app simili (Nike Run Club, Runna, Strava, Garmin Coa
 | 11 | **Note vocali**: pulsante microfono evidente per dettare le note | Medio | Comodo appena finita la corsa |
 | 12 | **Calcolatore di passo e tempi**: da passo a tempo e viceversa (es. "10 km a 6:00/km = 1h00") e stima del tempo su un'altra distanza partendo da una gara fatta | Piccolo | Strumento classico delle app di corsa, comodo prima di una gara |
 | 13 | **Scorciatoie dall'icona dell'app**: tenendo premuta l'icona sul telefono, "Segna fatta", "Diario", "Attività fuori piano" (funziona su Android; su iPhone non è supportato per le app web) | Piccolo | Un tocco in meno per le azioni di tutti i giorni |
+
 ---
 
 ## ⏸️ Rimandate (per ora no)
