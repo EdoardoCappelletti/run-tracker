@@ -185,6 +185,9 @@ export class FirebaseStore {
 
   deletePlan(planId) { return this._write({ [planId]: null }); }
 
+  /** Aggiornamenti su più piani insieme ({"id/campo": v}) senza toccare updatedAt (es. fissa in cima). */
+  updatePlans(rel) { return this._write(rel); }
+
   // ── condivisione: shares/{id} si legge con il link (anche senza account), lo scrive solo chi l'ha creato ──
   // Serve la rete: un link creato offline non funzionerebbe per l'amico.
   async saveShare(id, data) {

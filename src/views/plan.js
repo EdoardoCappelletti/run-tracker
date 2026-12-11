@@ -4,7 +4,7 @@ import { $, $$, esc, icon, toast, download, debounce } from '../utils/dom.js';
 import { sortedList, planToCsv, exportFileName, formatDateIt, parseDistance, parseDuration, formatDistance, formatDuration } from '../logic/csvPlan.js';
 import {
   progress, groupByWeek, nextSession, currentWeek, avgFatigue, fatigueSeries,
-  typeTone, isOptional, isClosed, weeklyVolume, personalRecords, paceSec, formatPace, paceSeries, PACE_GROUP_LABEL, toggleDoneUpdates, resetUpdates, relativeDay, todayIso, undoUpdates, fatigueLabel, FATIGUE_SCALE,
+  typeTone, isOptional, isClosed, weeklyVolume, personalRecords, paceSec, formatPace, paceSeries, PACE_GROUP_LABEL, toggleDoneUpdates, resetUpdates, relativeDay, todayIso, undoUpdates, fatigueLabel, FATIGUE_SCALE, pinUpdates,
 } from '../logic/planStats.js';
 import { askConfirm, askText, openCustom } from '../ui/dialogs.js';
 import { completeSession, skipSession } from '../ui/doneFlow.js';
@@ -81,6 +81,7 @@ export function renderPlan() {
         <div class="menu" id="plan-menu" hidden>
           <button data-act="edit-toggle">${icon('edit')} ${edit ? 'Fine modifica' : 'Modifica piano'}</button>
           <button data-act="rename">${icon('rename')} Rinomina</button>
+          <button data-act="pin">${icon('pin')} ${p.pinnedAt ? 'Non fissare più' : 'Fissa in cima'}</button>
           <button data-act="share">${icon('share')} Condividi</button>
           <button data-act="duplicate">${icon('copy')} Duplica piano</button>
           <button data-act="export">${icon('download')} Esporta .csv</button>
@@ -526,6 +527,13 @@ async function onClick(e) {
       saveNotes.flush();
       openTimer(state.route.planId, sid);
       return;
+    case 'pin': {
+      if (menu) menu.hidden = true;
+      const pinned = !p.pinnedAt;
+      await state.store.updatePlans(pinUpdates(state.plans, state.route.planId, pinned));
+      toast(pinned ? 'Fissato in cima: la Prossima seduta in home viene da questo piano' : 'Non è più fissato in cima', 'ok');
+      return;
+    }
     case 'share':
       if (menu) menu.hidden = true;
       await sharePlan(state.route.planId);

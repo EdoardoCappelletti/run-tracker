@@ -70,6 +70,13 @@ export class LocalStore {
     write(all); this._emit();
   }
 
+  /** Aggiornamenti su più piani insieme ({"id/campo": v}) senza toccare updatedAt. */
+  async updatePlans(rel) {
+    const all = read();
+    applyPathUpdates(all, Object.fromEntries(Object.entries(rel).filter(([k]) => all[k.split('/')[0]])));
+    write(all); this._emit();
+  }
+
   async deletePlan(planId) {
     const all = read();
     delete all[planId];

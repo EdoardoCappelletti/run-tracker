@@ -242,3 +242,5 @@ button.next-up-open:hover { color: var(--c-accent); }
 .d-go { flex: none; width: 18px; height: 18px; color: var(--c-mute); align-self: center; }
 .diary-export { margin-left: auto; min-height: 42px; padding: 0 14px; gap: 6px; }
 .diary-export .ic { width: 18px; height: 18px; }
+.pin-tag { display: inline-flex; vertical-align: -2px; margin-right: 6px; color: var(--c-accent); }
+.pin-tag .ic { width: 16px; height: 16px; }

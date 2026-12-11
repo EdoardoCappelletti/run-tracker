@@ -6,7 +6,7 @@
 import { emptyPlanRecord, duplicatePlanRecord, sanitizeSession, sanitizeInfo, sanitizeExercise, addSessionUpdates, editSessionUpdates,
   deleteSessionUpdates, moveSessionUpdates, duplicateWeekUpdates, deleteWeekUpdates, nextWeekNumber, weekNumbers, typeSuggestions,
   addItemUpdates, editItemUpdates, deleteItemUpdates, newId, repeatWeekUpdates, nextPlanTitle } from '../src/logic/planEdit.js';
-import { groupByWeek, progress, nextSession, toggleDoneUpdates, undoUpdates, fatigueLabel, FATIGUE_SCALE, focusPlan, weekStrip, dayShort, skipUpdates, isClosed, resetUpdates, yearTotals, diaryEntries, filterDiary, groupDiaryByMonth, diaryDay, diaryToCsv, diaryFileName, applyDiaryFilter, emptyDiaryFilter, diaryTypes, diaryPlans, diaryFilterChips, removeDiaryFilter, periodRange } from '../src/logic/planStats.js';
+import { groupByWeek, progress, nextSession, toggleDoneUpdates, undoUpdates, fatigueLabel, FATIGUE_SCALE, focusPlan, weekStrip, dayShort, skipUpdates, isClosed, resetUpdates, yearTotals, diaryEntries, filterDiary, groupDiaryByMonth, diaryDay, diaryToCsv, diaryFileName, applyDiaryFilter, emptyDiaryFilter, diaryTypes, diaryPlans, diaryFilterChips, removeDiaryFilter, periodRange, pinnedPlanId, pinUpdates } from '../src/logic/planStats.js';
 import { parsePlan, planToRecord, planToCsv, sortedList } from '../src/logic/csvPlan.js';
 import { applyPathUpdates } from '../src/data/LocalStore.js';
 
@@ -277,6 +277,24 @@ t('diario: ordine, ricerca, mesi', () => {
   same(diaryFilterChips(F({ plans: ['a'], period: '90', kmMin: 2.5, kmMax: 10 }), e).map(c => c.label), ['Mese 1', 'Ultimi 3 mesi', '2,5–10 km']);
   const r = removeDiaryFilter(removeDiaryFilter(ff, 'types:Corsa'), 'period:');
   same([r.types, r.period, r.from, ff.types.length], [[], 'all', '', 1]);
+});
+t('piano fissato in cima', () => {
+  const S = (done) => ({ a: { order: 0, week: 1, day: 'Lun', done }, b: { order: 1, week: 1, day: 'Mer', done: false } });
+  const plans = {
+    p1: { title: 'Uno', updatedAt: 5, sessions: S(true) },
+    p2: { title: 'Due', updatedAt: 9, sessions: S(false) },
+    p3: { title: 'Tre', updatedAt: 1, sessions: S(false), pinnedAt: 100 },
+  };
+  same(pinnedPlanId(plans), 'p3');
+  same(focusPlan(plans).id, 'p3');
+  same(pinUpdates(plans, 'p1', true, 200), { 'p3/pinnedAt': null, 'p1/pinnedAt': 200 });
+  same(pinUpdates(plans, 'p3', false), { 'p3/pinnedAt': null });
+  delete plans.p3.pinnedAt;
+  same([pinnedPlanId(plans), focusPlan(plans).id], [null, 'p2']);
+  plans.p2.pinnedAt = 50; plans.p1.pinnedAt = 40;
+  same(pinnedPlanId(plans), 'p2');
+  plans.p2.sessions = {};   // piano vuoto fissato: la prossima seduta viene dagli altri
+  same(focusPlan(plans).id, 'p1');
 });
 document.getElementById('summary').innerHTML = `<strong class="${fail ? 'ko' : 'ok'}" id="result">${fail ? 'FALLITI' : 'TUTTI OK'}: ${pass} ok, ${fail} falliti</strong>`;
 </script></body></html>

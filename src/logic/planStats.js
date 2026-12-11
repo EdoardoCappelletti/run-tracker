@@ -175,6 +175,8 @@ export function undoUpdates(session, updates) {
  * plans: { id: plan }
  */
 export function focusPlan(plans) {
+  const pin = pinnedPlanId(plans);
+  if (pin && progress(plans[pin]).total > 0) return { id: pin, plan: plans[pin], next: nextSession(plans[pin]) };
   const list = Object.entries(plans || {})
     .map(([id, plan]) => ({ id, plan, next: nextSession(plan), total: progress(plan).total, last: lastActivity(plan) }))
     .filter(x => x.total > 0)
@@ -513,4 +515,21 @@ export function removeDiaryFilter(f, key) {
   if (g === 'km') Object.assign(n, { kmMin: null, kmMax: null });
   if (g === 'onlyNotes') n.onlyNotes = false;
   return n;
+}
+
+// ── piano fissato in cima ───────────────────────────────────────
+
+/** Id del piano fissato (quello con pinnedAt più recente), o null. */
+export function pinnedPlanId(plans) {
+  let best = null, t = 0;
+  for (const [id, p] of Object.entries(plans || {})) if (Number(p?.pinnedAt) > t) { t = Number(p.pinnedAt); best = id; }
+  return best;
+}
+
+/** Aggiornamenti {"id/pinnedAt": v} per fissare planId (o per toglierlo se pin = false). Uno solo alla volta. */
+export function pinUpdates(plans, planId, pin = true, now = Date.now()) {
+  const rel = {};
+  for (const [id, p] of Object.entries(plans || {})) if (p?.pinnedAt != null && id !== planId) rel[`${id}/pinnedAt`] = null;
+  rel[`${planId}/pinnedAt`] = pin ? now : null;
+  return rel;
 }

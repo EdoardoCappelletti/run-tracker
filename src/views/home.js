@@ -2,7 +2,7 @@
 import { state } from '../utils/state.js';
 import { $, esc, icon, toast } from '../utils/dom.js';
 import {
-  progress, nextSession, lastActivity, relativeDay, focusPlan, weekStrip, dayShort, typeTone, yearTotals,
+  progress, nextSession, lastActivity, relativeDay, focusPlan, weekStrip, dayShort, typeTone, yearTotals, pinnedPlanId,
 } from '../logic/planStats.js';
 import { completeSession, skipSession } from '../ui/doneFlow.js';
 import { createNextPlan } from '../ui/nextPlan.js';
@@ -128,7 +128,9 @@ export function renderHome() {
     .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
   // completati (tutte le sedute fatte o saltate) in una sezione a parte, chiusa di default
   const isDone = (p) => progress(p).total > 0 && !nextSession(p);
-  const active = plans.filter(p => !isDone(p));
+  // il piano fissato va in testa
+  const pin = pinnedPlanId(state.plans);
+  const active = plans.filter(p => !isDone(p)).sort((a, b) => (b.id === pin) - (a.id === pin));
   const done = plans.filter(isDone)
     .sort((a, b) => (lastActivity(b) || '').localeCompare(lastActivity(a) || '') || (b.updatedAt || 0) - (a.updatedAt || 0));
 
@@ -165,7 +167,7 @@ function planCard(p) {
   return `
       <a class="plan-card${!next && pr.total ? ' finished' : ''}" href="#/piano/${encodeURIComponent(p.id)}">
         <div class="plan-card-top">
-          <h3>${esc(p.title)}</h3>
+          <h3>${p.pinnedAt ? `<span class="pin-tag" title="Fissato in cima">${icon('pin')}<span class="sr-only">Fissato in cima:</span></span>` : ''}${esc(p.title)}</h3>
           ${ring(pr.pct)}
         </div>
         <div class="plan-card-bar"><span style="width:${pr.pct}%"></span></div>
@@ -237,7 +239,7 @@ function nextUpCard(f) {
         <p class="next-up-label">Sett. ${esc(next.week)}${next.day ? ' · ' + esc(next.day) : ''}</p>
         <h2 class="next-up-title">${esc(next.type || next.day || 'Seduta')}</h2>
         <p class="next-up-workout">${next.workout ? esc(next.workout) : '<em class="mute">Allenamento da definire</em>'}</p>
-        <a class="next-up-plan" href="${href}">${esc(plan.title)}</a>
+        <a class="next-up-plan" href="${href}">${plan.pinnedAt ? `<span class="pin-tag" title="Fissato in cima">${icon('pin')}</span>` : ''}${esc(plan.title)}</a>
         ${strip}
         <div class="next-up-actions">
           <button class="btn primary" type="button" data-act="home-timer" data-plan="${esc(id)}" data-sid="${esc(next.id)}">${icon('play')} Avvia</button>

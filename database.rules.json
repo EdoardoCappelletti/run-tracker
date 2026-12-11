@@ -42,6 +42,9 @@
           },
           "shareId": {
             ".validate": "newData.isString() && newData.val().length <= 40"
+          },
+          "pinnedAt": {
+            ".validate": "newData.isNumber() && newData.val() > 0"
           }
         }
       }
