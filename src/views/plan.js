@@ -247,6 +247,11 @@ function editor(s) {
       </div>
       <label class="field"><span class="field-label">Note</span>
         <textarea data-field="notes" data-sid="${esc(s.id)}" rows="2" maxlength="2000" placeholder="Come è andata? Dolori, sensazioni, km…">${esc(s.notes || '')}</textarea></label>
+      <div class="editor-actions">
+        ${s.done
+          ? `<button class="btn ghost" type="button" data-act="open" data-sid="${esc(s.id)}">Chiudi</button>`
+          : `<button class="btn primary" type="button" data-act="done-close" data-sid="${esc(s.id)}">${icon('check')} Fatta</button>`}
+      </div>
     </div>`;
 }
 
@@ -373,6 +378,25 @@ async function onClick(e) {
         label: 'Annulla',
         run: () => write(paths(back)),
       });
+      return;
+    }
+    case 'done-close': {   // "Fatta" dentro i dettagli: salva note/data, segna fatta, chiude e torna all'elenco
+      const s = p?.sessions?.[sid];
+      if (!s || s.done) return;
+      saveNotes.flush();
+      const li = btn.closest('.session');
+      const dateIn = li?.querySelector('input[data-field="date"]')?.value || '';
+      const before = { ...s, date: dateIn || s.date };
+      const u = toggleDoneUpdates(before);
+      if (dateIn && dateIn !== s.date) u.date = dateIn;
+      const back = undoUpdates(s, u);
+      const paths = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [`sessions/${sid}/${k}`, v]));
+      state.ui.openSession = null;
+      await write(paths(u));
+      renderPlan();
+      $(`#view-plan .session[data-sid="${CSS.escape(sid)}"]`)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      const what = [s.day, s.type].filter(Boolean).join(' · ') || 'seduta';
+      toast(`Fatta: ${what}`, 'ok', { label: 'Annulla', run: () => write(paths(back)) });
       return;
     }
     case 'done-next':   // "Fatta" sulla prossima seduta: poi fatica e note
