@@ -1,0 +1,39 @@
+# Run Tracker — Guida per Claude Code
+
+## Cos'è
+Tracker dei piani di allenamento (corsa + pesi). Si importa un piano in .csv (formato dell'Excel "Piano corsa – Mese 1"), si segnano sedute fatte, data, fatica 1–10, note.
+**Stack**: HTML + CSS + ES6 modules (no bundler, no framework) · Firebase Realtime Database + Auth (Google + anonimo) · GitHub Pages · PWA.
+Struttura presa dal D&D Combat Tracker (`~/Documents/GitHub/dnd-tracker`, repo Teom99/dnd-tracker). Interfaccia e commenti in italiano.
+
+## Architettura file
+
+| File | Ruolo |
+|---|---|
+| `index.html` | Viste `#view-home` (accesso, elenco piani, import, aiuto formato) e `#view-plan` (`#plan-root`); `<dialog id="sheet">`, `#toast`, overlay del trascinamento |
+| `app.js` | Entry point: sceglie l'archivio (Firebase se `config.js` ha `apiKey`, altrimenti `LocalStore`), segue l'accesso, ascolta i piani, routing a hash (`#/`, `#/piano/{id}`) |
+| `config.js` | `FIREBASE_CONFIG` (vuota = modalità locale) |
+| `src/utils/state.js` | Singleton `state`: `store`, `user`, `plans`, `plansLoaded`, `plansError`, `route`, `ui` (`filter`, `tab`, `openSession`, `scrollToNext`) |
+| `src/utils/dom.js` | `esc` (OGNI testo da csv/database passa da qui o da `textContent`), `toast`, `download`, `debounce` (con `flush` solo se c'è un'attesa), `readTextFile` (UTF-8, ripiego windows-1252), `icon`/`hydrateIcons` |
+| `src/utils/theme.js` | Tema chiaro/scuro (`data-theme`), duplicato minimo nello script inline di `index.html` |
+| `src/logic/csvPlan.js` | PURO: `parseCsv`, `parsePlan` (colonne per nome via alias, info, sedute, esercizi, avvisi), `planToRecord` (mappe `iNNN`/`sNNN`/`eNNN` con `order`), `planToCsv` (rileggibile da `parsePlan`), `parseDate`/`parseFatigue`/`parseBool`, `sortedList` |
+| `src/logic/planStats.js` | PURO: `progress`, `groupByWeek`, `nextSession` (salta le opzionali), `currentWeek`, `avgFatigue`, `fatigueSeries`, `typeTone` (colore per tipo), `toggleDoneUpdates`, `resetUpdates`, `relativeDay`, `todayIso` (data locale, non UTC) |
+| `src/data/FirebaseStore.js` | Auth (ospite, Google con `linkWithPopup` per non perdere i piani dell'ospite) + `listenPlans`, `createPlan`, `updatePlan(planId, {"sessions/s000/done": true})`, `deletePlan` |
+| `src/data/LocalStore.js` | Stessa interfaccia su `localStorage` (`run-tracker:plans:v1`); `applyPathUpdates` imita `update()` di Firebase (null cancella) |
+| `src/views/home.js` | Accesso, carte dei piani, import da bottone e trascinamento |
+| `src/views/importPlan.js` | File → `parsePlan` → foglio di anteprima (titolo modificabile) → `createPlan` |
+| `src/views/plan.js` | Vista piano: riepilogo, info, schede Sedute/Esercizi/Andamento, editor seduta, menu (rinomina, esporta, azzera, elimina). Non ridisegna mentre si scrive in una textarea/data (`pendingRender`, ridisegno al focusout); le note si salvano 0,7 s dopo l'ultimo tasto e all'uscita |
+| `src/ui/dialogs.js` | `askConfirm`, `askText`, `openCustom` (in coda, Promise) |
+| `styles/base.css` | Variabili `--c-*`/`--f-*` per i due temi, colori dei tipi (`.tone-*` → `--tone`), bottoni, campi, fogli, toast |
+| `styles/home.css`, `styles/plan.css` | Home/import e vista piano (grafico compreso) |
+| `database.rules.json`, `firebase.json` | Regole del Realtime Database (`plans/$uid` solo al proprietario) |
+| `data/esempi/` | `piano-corsa-mese-1.csv` (dall'Excel, con la tabella Pesi in fondo), `modello-piano.csv` |
+| `test/csvPlan.html` + `test/run.sh` | Test in pagina, eseguiti con Chrome headless (`sh test/run.sh`) |
+| `manifest.webmanifest`, `sw.js`, `icons/` | PWA, service worker "prima la rete" come nel D&D Tracker. Cambiando file statici importanti, alzare `CACHE` in `sw.js` |
+
+## Regole
+- Niente framework né build: moduli ES6 caricati dal browser, Firebase 10.12.0 da gstatic.
+- Logica pura in `src/logic/` con test in `test/`; DOM solo in `src/views/` e `src/ui/`.
+- Nei CSS solo variabili, mai colori letterali nei componenti.
+- Scritture sempre come aggiornamenti per percorso relativo al piano (stesso formato per Firebase e LocalStore).
+- Il database non ha array: liste come mappe con `order`.
+- Se cambia il modello dati, aggiornare `database.rules.json`, README e questa tabella.

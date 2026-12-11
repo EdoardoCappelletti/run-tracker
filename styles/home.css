@@ -1,0 +1,61 @@
+/* ── home.css — accesso, elenco piani, import ── */
+.auth-panel { padding: 48px 0 24px; max-width: 560px; }
+.auth-panel h1 { font-size: clamp(2.4rem, 8vw, 3.6rem); text-transform: uppercase; }
+.auth-panel .lead { font-size: 1.1rem; color: var(--c-mute); margin: 16px 0 28px; }
+.auth-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; }
+
+.banner { display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px; margin: 4px 0 16px; border-radius: var(--r); background: var(--c-surface-2); font-size: .92rem; }
+.banner .ic { margin-top: 2px; color: var(--c-accent); }
+
+.section-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 12px 0 16px; flex-wrap: wrap; }
+.section-head h1 { font-size: 2.2rem; text-transform: uppercase; }
+.count { font-size: 1rem; color: var(--c-mute); font-family: var(--f-body); font-weight: 600; vertical-align: middle; }
+
+.plan-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+.plan-card {
+  display: flex; flex-direction: column; gap: 10px; padding: 16px;
+  background: var(--c-surface); border: 1px solid var(--c-line); border-radius: var(--r);
+  color: var(--c-text); text-decoration: none; box-shadow: 0 1px 2px var(--c-shadow);
+  transition: transform .12s, box-shadow .12s, border-color .12s;
+}
+.plan-card:hover { transform: translateY(-2px); box-shadow: 0 8px 20px var(--c-shadow); border-color: var(--c-surface-3); }
+.plan-card-top { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; }
+.plan-card h3 { font-size: 1.45rem; overflow-wrap: anywhere; }
+.plan-card-bar { height: 6px; border-radius: 99px; background: var(--c-surface-3); overflow: hidden; }
+.plan-card-bar span { display: block; height: 100%; background: var(--c-accent); border-radius: 99px; }
+.plan-card-meta { font-size: .92rem; color: var(--c-mute); }
+.plan-card-meta strong { color: var(--c-text); }
+.plan-card-next { font-size: .9rem; overflow-wrap: anywhere; }
+.plan-card-next .mute { font-weight: 600; text-transform: uppercase; font-size: .72rem; letter-spacing: .06em; margin-right: 4px; }
+.done-tag { display: inline-flex; align-items: center; gap: 6px; color: var(--c-ok); font-weight: 600; }
+
+.ring { width: 46px; height: 46px; flex: none; transform: rotate(-90deg); }
+.ring circle { fill: none; stroke-width: 4; }
+.ring-track { stroke: var(--c-surface-3); }
+.ring-fill { stroke: var(--c-accent); stroke-linecap: round; transition: stroke-dashoffset .4s; }
+.ring text { transform: rotate(90deg); transform-origin: 20px 20px; font: 700 10px var(--f-body); fill: var(--c-text); text-anchor: middle; dominant-baseline: middle; }
+
+.drop-hint { margin-top: 16px; padding: 20px; border: 1.5px dashed var(--c-line); border-radius: var(--r); text-align: center; display: flex; flex-direction: column; gap: 12px; align-items: center; }
+.drop-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+
+.format-help { margin-top: 16px; background: var(--c-surface); border: 1px solid var(--c-line); border-radius: var(--r); }
+.format-help summary { padding: 14px 16px; cursor: pointer; font-weight: 600; }
+.format-body { padding: 0 16px 16px; display: flex; flex-direction: column; gap: 10px; font-size: .95rem; }
+.format-body ol { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; }
+
+.drop-overlay { position: fixed; inset: 0; z-index: 90; display: none; place-items: center; background: var(--c-veil); color: #fff; }
+.drop-overlay > div { padding: 32px 40px; border: 2px dashed #fff; border-radius: 20px; text-align: center; font-size: 1.2rem; font-weight: 600; }
+.drop-overlay .ic { width: 40px; height: 40px; margin-bottom: 8px; }
+body.dragging .drop-overlay { display: grid; }
+
+/* anteprima dell'import */
+.import-facts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 0; }
+.import-facts div { background: var(--c-surface-2); border-radius: var(--r-s); padding: 8px 10px; }
+.import-facts dt { font-size: .72rem; text-transform: uppercase; letter-spacing: .05em; color: var(--c-mute); font-weight: 600; }
+.import-facts dd { margin: 0; font: 700 1.5rem/1.1 var(--f-display); }
+.import-info { margin: 0; padding-left: 18px; font-size: .9rem; display: flex; flex-direction: column; gap: 4px; }
+.import-sample { border: 1px solid var(--c-line); border-radius: var(--r-s); padding: 8px 12px; font-size: .9rem; display: flex; flex-direction: column; gap: 4px; }
+.sample-row { overflow-wrap: anywhere; }
+.import-warn summary { cursor: pointer; color: var(--c-test); font-weight: 600; }
+.import-warn ul { margin: 6px 0 0; padding-left: 18px; font-size: .88rem; }
+@media (max-width: 420px) { .import-facts { grid-template-columns: repeat(2, 1fr); } }

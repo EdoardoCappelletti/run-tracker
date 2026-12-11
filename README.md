@@ -1,0 +1,78 @@
+# 🏃 Run Tracker
+
+Tracker dei piani di allenamento: importi un piano in **.csv** (lo stesso formato dell'Excel "Piano corsa"), lo vedi diviso per settimane e segni ogni seduta come fatta, con data, fatica percepita (1–10) e note. I progressi si sincronizzano in tempo reale tra telefono e computer.
+
+Stessa struttura del [D&D Combat Tracker](https://github.com/Teom99/dnd-tracker): HTML + CSS + moduli ES6, **nessun build step**, Firebase Realtime Database + Auth, pubblicato con GitHub Pages, installabile come app (PWA).
+
+## Caratteristiche
+
+- **Import .csv** con anteprima (nome modificabile, settimane, sedute, tipi, avvisi sulle righe strane); trascina il file sulla pagina o usa "Importa .csv"
+- **Piano di esempio** già pronto (Piano corsa – Mese 1, con la tabella dei pesi) e **modello .csv** scaricabile
+- **Vista per settimane**: settimana in corso evidenziata, prossima seduta in cima con il bottone "Fatta", filtri Tutte / Da fare / Fatte
+- **Ogni seduta**: fatto (spuntando, la data diventa oggi), data, fatica 1–10, note con salvataggio automatico
+- **Promemoria del piano** (le righe in cima al .csv, es. "Ritmo corsa", "Ogni corsa")
+- **Esercizi** (tabella facoltativa in fondo al .csv: esercizio, serie, ripetizioni, note)
+- **Andamento**: sedute fatte per settimana e grafico della fatica, con tabella
+- **Esporta .csv** con i progressi (si riapre in Excel/Numbers e si reimporta), rinomina, azzera progressi, elimina
+- **Accesso** con Google o come ospite (l'ospite può collegare Google dopo senza perdere i piani)
+- **Modalità locale**: senza configurazione Firebase il sito funziona lo stesso, salvando nel browser
+- Tema chiaro/scuro, pensato prima per il telefono
+
+## Formato del .csv
+
+```
+Ritmo corsa,"8-8,5 km/h, pendenza 1%: devi riuscire a parlare"      ← info (facoltative)
+Ogni corsa,"5' di camminata prima; 5' di camminata + stretching dopo"
+                                                                     ← riga vuota
+Sett.,Giorno,Tipo,Allenamento,Fatto,Data,Fatica (1-10),Note          ← intestazione
+1,Lunedì,Corsa + pesi,8 × (1' corsa / 2' camminata). Poi pesi 25',FALSE,,,
+1,Mercoledì,Camminata in salita,"35' al 10-12%, 4,5 km/h",FALSE,,,
+...
+                                                                     ← riga vuota (facoltativa)
+Esercizio,Serie,Ripetizioni,Note                                     ← esercizi (facoltativi)
+Squat o pressa,3,8-10,"Carico moderato, tecnica pulita"
+```
+
+- Le colonne si riconoscono **dal nome**, in qualunque ordine. Obbligatoria solo `Allenamento`.
+- Separatore virgola, punto e virgola o tab (rilevato da solo). UTF-8 (anche con BOM); i file di Excel per Windows in windows-1252 vengono letti lo stesso.
+- `Fatto`: TRUE/FALSE, VERO/FALSO, sì, x, ✓ · `Data`: gg/mm/aaaa o aaaa-mm-gg · `Fatica`: 1–10 (anche 7,5)
+- `Sett.` vuota = stessa settimana della riga sopra. La riga "Sedute fatte" dell'Excel è calcolata e viene ignorata.
+- Da Excel: *File → Salva con nome → CSV UTF-8*. Da Google Fogli: *File → Scarica → .csv*.
+
+Esempi: [`data/esempi/piano-corsa-mese-1.csv`](data/esempi/piano-corsa-mese-1.csv), [`data/esempi/modello-piano.csv`](data/esempi/modello-piano.csv).
+
+## Configurare il database (Firebase)
+
+Senza questi passi il sito parte in **modalità locale** (i piani restano nel browser). Per la sincronizzazione:
+
+1. [console.firebase.google.com](https://console.firebase.google.com) → **Aggiungi progetto** (Analytics non serve).
+2. **Build → Realtime Database → Crea database** (posizione `europe-west1`, avvio in *modalità bloccata*).
+3. **Realtime Database → Regole**: incolla il contenuto di [`database.rules.json`](database.rules.json) → Pubblica.
+4. **Build → Authentication → Inizia** → *Sign-in method*: attiva **Google** e **Anonimo**.
+5. **Authentication → Impostazioni → Domini autorizzati**: aggiungi `<utente>.github.io`.
+6. **Impostazioni progetto (⚙) → Le tue app → Web (`</>`)**: registra l'app e copia la configurazione in [`config.js`](config.js).
+
+In alternativa, le regole si pubblicano con la CLI: `firebase deploy --only database` (usa `firebase.json`).
+
+I valori di `config.js` non sono segreti (finiscono comunque nel browser): la protezione sono le regole, che fanno leggere e scrivere a ogni utente **solo i propri piani**.
+
+### Modello dati
+
+```
+plans/{uid}/{planId}/
+  title, createdAt, updatedAt, source (nome del file importato)
+  info/{iNNN}/       order, label, value
+  sessions/{sNNN}/   order, week, day, type, workout, done, date (aaaa-mm-gg), fatigue (1–10), notes
+  exercises/{eNNN}/  order, name, sets, reps, notes
+```
+
+## Sviluppo
+
+```sh
+python3 -m http.server 8000     # poi apri http://localhost:8000
+sh test/run.sh                  # test in pagina con Chrome headless (niente Node)
+```
+
+## Pubblicazione
+
+GitHub Pages dal branch `main`, cartella radice: ogni push è online in un minuto circa.

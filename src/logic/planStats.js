@@ -1,0 +1,122 @@
+// planStats.js — conti sul piano (logica pura): avanzamento, settimane, prossima seduta, fatica, colori dei tipi.
+import { sortedList } from './csvPlan.js';
+
+/** Colori dei tipi dell'Excel originale; ogni altro tipo prende un colore fisso dal suo nome. */
+const KNOWN_TYPES = [
+  [/corsa/, 'run'],
+  [/camminat|salita|walk/, 'walk'],
+  [/test|gara|prova/, 'test'],
+  [/opzional|riposo|scarico|libero/, 'optional'],
+  [/pesi|forza|palestra|gym/, 'strength'],
+];
+const EXTRA_TONES = ['t1', 't2', 't3', 't4'];
+
+export function typeTone(type) {
+  const n = String(type ?? '').toLowerCase();
+  if (!n.trim()) return 'optional';
+  for (const [re, tone] of KNOWN_TYPES) if (re.test(n)) return tone;
+  let h = 0;
+  for (const ch of n) h = (h * 31 + ch.codePointAt(0)) >>> 0;
+  return EXTRA_TONES[h % EXTRA_TONES.length];
+}
+
+export function isOptional(s) {
+  return /opzional/i.test(s?.type ?? '');
+}
+
+export function progress(plan) {
+  const list = sortedList(plan?.sessions);
+  const done = list.filter(s => s.done).length;
+  const required = list.filter(s => !isOptional(s));
+  const requiredDone = required.filter(s => s.done).length;
+  return {
+    done, total: list.length,
+    pct: list.length ? Math.round((done / list.length) * 100) : 0,
+    requiredDone, requiredTotal: required.length,
+  };
+}
+
+/** [{week, sessions[], done, total}] in ordine di settimana */
+export function groupByWeek(plan) {
+  const map = new Map();
+  for (const s of sortedList(plan?.sessions)) {
+    const w = s.week ?? 1;
+    if (!map.has(w)) map.set(w, []);
+    map.get(w).push(s);
+  }
+  return [...map.entries()].sort((a, b) => a[0] - b[0]).map(([week, sessions]) => ({
+    week, sessions,
+    done: sessions.filter(s => s.done).length,
+    total: sessions.length,
+  }));
+}
+
+/** Prima seduta non fatta che non sia opzionale (se sono rimaste solo opzionali, la prima di quelle). */
+export function nextSession(plan) {
+  const list = sortedList(plan?.sessions).filter(s => !s.done);
+  return list.find(s => !isOptional(s)) || list[0] || null;
+}
+
+/** Settimana "corrente": quella della prossima seduta, altrimenti l'ultima. */
+export function currentWeek(plan) {
+  const n = nextSession(plan);
+  if (n) return n.week ?? 1;
+  const weeks = groupByWeek(plan);
+  return weeks.length ? weeks[weeks.length - 1].week : 1;
+}
+
+export function avgFatigue(plan) {
+  const vals = sortedList(plan?.sessions).filter(s => s.done && Number.isFinite(s.fatigue)).map(s => s.fatigue);
+  if (!vals.length) return null;
+  return Math.round((vals.reduce((a, b) => a + b, 0) / vals.length) * 10) / 10;
+}
+
+/** Punti del grafico della fatica: sedute fatte con fatica, in ordine di piano. */
+export function fatigueSeries(plan) {
+  return sortedList(plan?.sessions)
+    .filter(s => s.done && Number.isFinite(s.fatigue))
+    .map(s => ({ id: s.id, week: s.week, day: s.day, type: s.type, fatigue: s.fatigue, date: s.date || '' }));
+}
+
+export function lastActivity(plan) {
+  const dates = sortedList(plan?.sessions).filter(s => s.done && s.date).map(s => s.date).sort();
+  return dates.length ? dates[dates.length - 1] : '';
+}
+
+/** Data di oggi in ISO locale (yyyy-mm-dd), non UTC: alle 00:30 in Italia è già il giorno nuovo. */
+export function todayIso(d = new Date()) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+/** Aggiornamenti per "Fatto": spuntando, se la data manca si mette oggi. */
+export function toggleDoneUpdates(session, today = todayIso()) {
+  const done = !session.done;
+  const u = { done };
+  if (done && !session.date) u.date = today;
+  return u;
+}
+
+/** Aggiornamenti per azzerare i progressi del piano (sedute non fatte, senza data/fatica/note). */
+export function resetUpdates(plan, keepNotes = false) {
+  const u = {};
+  for (const s of sortedList(plan?.sessions)) {
+    u[`sessions/${s.id}/done`] = false;
+    u[`sessions/${s.id}/date`] = null;
+    u[`sessions/${s.id}/fatigue`] = null;
+    if (!keepNotes) u[`sessions/${s.id}/notes`] = null;
+  }
+  return u;
+}
+
+export function relativeDay(iso, today = todayIso()) {
+  if (!iso) return '';
+  const a = Date.parse(iso + 'T00:00:00Z'), b = Date.parse(today + 'T00:00:00Z');
+  const diff = Math.round((b - a) / 86400000);
+  if (diff === 0) return 'oggi';
+  if (diff === 1) return 'ieri';
+  if (diff > 1 && diff < 7) return `${diff} giorni fa`;
+  if (diff >= 7 && diff < 14) return 'una settimana fa';
+  if (diff >= 14 && diff < 60) return `${Math.floor(diff / 7)} settimane fa`;
+  const [y, m, d] = iso.split('-');
+  return `${d}/${m}/${y}`;
+}

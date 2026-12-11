@@ -1,0 +1,30 @@
+﻿Sedute fatte,0 / 16,,,,,,
+Ritmo corsa,"8-8,5 km/h, pendenza 1%: devi riuscire a parlare. Recupero camminando a 5,5-6 km/h",,,,,,
+Ogni corsa,"5' di camminata prima; 5' di camminata + stretching dopo. Se fatichi o senti dolore, ripeti la settimana",,,,,,
+,,,,,,,
+Sett.,Giorno,Tipo,Allenamento,Fatto,Data,Fatica (1-10),Note
+1,Lunedì,Corsa + pesi,8 × (1' corsa / 2' camminata). Poi pesi 25',FALSE,,,
+1,Mercoledì,Camminata in salita,"35' al 10-12%, 4,5 km/h",FALSE,,,
+1,Venerdì,Corsa + pesi,6 × (2' corsa / 2' camminata). Poi pesi 25',FALSE,,,
+1,Sab/Dom,Opzionale,40' camminata in salita al 10-12%,FALSE,,,
+2,Lunedì,Corsa + pesi,"6 × (3' corsa / 1'30"" camminata). Poi pesi 25'",FALSE,,,
+2,Mercoledì,Camminata in salita,"40' al 12%, 4,5 km/h",FALSE,,,
+2,Venerdì,Corsa + pesi,"5 × (4' corsa / 1'30"" camminata). Poi pesi 25'",FALSE,,,
+2,Sab/Dom,Opzionale,45' camminata in salita al 10-12%,FALSE,,,
+3,Lunedì,Corsa + pesi,"4 × (6' corsa / 1'30"" camminata). Poi pesi 25'",FALSE,,,
+3,Mercoledì,Camminata in salita,"45' al 12-15%, 4,5 km/h",FALSE,,,
+3,Venerdì,Corsa + pesi,3 × (8' corsa / 2' camminata). Poi pesi 25',FALSE,,,
+3,Sab/Dom,Opzionale,30' alternando corsa facile e camminata a piacere,FALSE,,,
+4,Lunedì,Corsa + pesi,2 × (12' corsa / 2' camminata). Poi pesi 20' leggeri,FALSE,,,
+4,Mercoledì,Camminata in salita,"35' al 10%, 4,5 km/h (settimana di scarico)",FALSE,,,
+4,Venerdì,Test,TEST: 20-25' di corsa continua a ritmo facile. Niente pesi gambe,FALSE,,,
+4,Sab/Dom,Opzionale,Riposo o 30' di camminata leggera in piano,FALSE,,,
+
+Esercizio,Serie,Ripetizioni,Note
+Squat o pressa,3,8-10,"Carico moderato, tecnica pulita"
+Affondi o step-up,3,8 per gamba,
+Stacco rumeno,3,8-10,Schiena neutra
+Calf raise,3,15,Anche su una gamba sola
+Plank,3,"30-45""",
+Side plank,3,"20-30"" per lato",
+Parte alta,-,-,"Come fai ora, ma più leggera"

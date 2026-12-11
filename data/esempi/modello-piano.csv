@@ -1,0 +1,14 @@
+Obiettivo,Scrivi qui l'obiettivo del piano (es. correre 30' di fila)
+Ritmo,"Facoltativo: ritmo, pendenza, recuperi"
+
+Sett.,Giorno,Tipo,Allenamento,Fatto,Data,Fatica (1-10),Note
+1,Lunedì,Corsa,"6 × (2' corsa / 2' camminata)",FALSE,,,
+1,Mercoledì,Camminata in salita,"35' al 10%, 4,5 km/h",FALSE,,,
+1,Venerdì,Corsa + pesi,"5 × (3' corsa / 2' camminata). Poi pesi 25'",FALSE,,,
+1,Sab/Dom,Opzionale,40' camminata,FALSE,,,
+2,Lunedì,Corsa,"5 × (4' corsa / 1'30"" camminata)",FALSE,,,
+2,Venerdì,Test,20' di corsa continua,FALSE,,,
+
+Esercizio,Serie,Ripetizioni,Note
+Squat,3,10,
+Plank,3,"30""",

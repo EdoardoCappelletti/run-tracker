@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="UTF-8"><title>Test · csvPlan / planStats</title>
+<style>body{font:14px/1.4 system-ui;margin:20px} .ok{color:#2f7d4f} .ko{color:#b42318;font-weight:600} pre{margin:0}</style></head>
+<body><h1>Test csvPlan + planStats + LocalStore</h1><div id="out"></div><p id="summary"></p>
+<script type="module">
+import { parseCsv, parsePlan, planToCsv, planToRecord, parseDate, parseFatigue, parseBool, titleFromFileName, exportFileName, sortedList } from '../src/logic/csvPlan.js';
+import { progress, groupByWeek, nextSession, avgFatigue, typeTone, toggleDoneUpdates, resetUpdates, relativeDay, currentWeek } from '../src/logic/planStats.js';
+import { applyPathUpdates } from '../src/data/LocalStore.js';
+
+const out = document.getElementById('out');
+let pass = 0, fail = 0;
+const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+function t(name, fn) {
+  try { fn(); pass++; out.insertAdjacentHTML('beforeend', `<div class="ok">✓ ${name}</div>`); }
+  catch (e) { fail++; const d = document.createElement('div'); d.className = 'ko'; d.textContent = `✗ ${name}: ${e.message}`; out.append(d); }
+}
+function assert(c, msg = 'assert') { if (!c) throw new Error(msg); }
+function same(a, b, msg = '') { if (!eq(a, b)) throw new Error(`${msg} atteso ${JSON.stringify(b)}, ottenuto ${JSON.stringify(a)}`); }
+
+const example = await (await fetch('../data/esempi/piano-corsa-mese-1.csv')).text();
+const template = await (await fetch('../data/esempi/modello-piano.csv')).text();
+
+t('parseCsv: virgolette, "" e a capo dentro le virgolette', () => {
+  same(parseCsv('a,"b,c","d ""e""\nf"\r\n1,2,3'), [['a', 'b,c', 'd "e"\nf'], ['1', '2', '3']]);
+});
+t('parseCsv: punto e virgola rilevato da solo', () => {
+  same(parseCsv('a;b;"c;d"\n1;2;3'), [['a', 'b', 'c;d'], ['1', '2', '3']]);
+});
+t('parseDate', () => {
+  same(parseDate('05/03/2026'), '2026-03-05'); same(parseDate('5-3-26'), '2026-03-05');
+  same(parseDate('2026-03-05'), '2026-03-05'); same(parseDate('31/02/2026'), ''); same(parseDate('ieri'), '');
+});
+t('parseFatigue', () => {
+  same(parseFatigue('7'), 7); same(parseFatigue('7,5'), 7.5); same(parseFatigue('8/10'), 8);
+  same(parseFatigue('0'), null); same(parseFatigue('11'), null); same(parseFatigue(''), null);
+});
+t('parseBool', () => {
+  assert(parseBool('TRUE') && parseBool('VERO') && parseBool('sì') && parseBool('x') && parseBool('✓'));
+  assert(!parseBool('FALSE') && !parseBool('') && !parseBool('no'));
+});
+t('titleFromFileName (suffisso del foglio di Google Fogli)', () => {
+  same(titleFromFileName('Piano corsa – Mese 1 - Piano mese 1.csv'), 'Piano corsa – Mese 1');
+  same(titleFromFileName('mio-piano.csv'), 'mio-piano');
+});
+
+const p = parsePlan(example, 'Piano corsa – Mese 1 - Piano mese 1.csv');
+t('esempio: 16 sedute su 4 settimane', () => {
+  same(p.sessions.length, 16);
+  same([...new Set(p.sessions.map(s => s.week))], [1, 2, 3, 4]);
+});
+t('esempio: info senza "Sedute fatte"', () => {
+  same(p.info.map(i => i.label), ['Ritmo corsa', 'Ogni corsa']);
+  assert(p.info[0].value.startsWith('8-8,5 km/h'));
+});
+t('esempio: campi della prima e quinta seduta', () => {
+  same(p.sessions[0], { week: 1, day: 'Lunedì', type: 'Corsa + pesi', workout: "8 × (1' corsa / 2' camminata). Poi pesi 25'", done: false, date: '', fatigue: null, notes: '' });
+  same(p.sessions[4].workout, `6 × (3' corsa / 1'30" camminata). Poi pesi 25'`);
+});
+t('esempio: 7 esercizi', () => {
+  same(p.exercises.length, 7);
+  same(p.exercises[0], { name: 'Squat o pressa', sets: '3', reps: '8-10', notes: 'Carico moderato, tecnica pulita' });
+  same(p.exercises[4].reps, '30-45"');
+});
+t('esempio: nessun avviso', () => same(p.warnings, []));
+t('CSV originale (senza esercizi) si legge uguale', () => {
+  const orig = example.split(/\r?\n\r?\nEsercizio/)[0];
+  const q = parsePlan(orig, 'x.csv');
+  same(q.sessions.length, 16); same(q.exercises.length, 0);
+});
+t('modello: 6 sedute, 2 esercizi, settimana 2', () => {
+  const m = parsePlan(template, 'modello-piano.csv');
+  same(m.sessions.length, 6); same(m.exercises.length, 2); same(m.sessions[5].week, 2);
+});
+t('colonne in altro ordine e con punto e virgola, valori compilati', () => {
+  const csv = 'Note;Allenamento;Fatto;Data;Fatica (1-10);Giorno\n"ok; bene";Corsa 30\';VERO;03/12/2026;6;Lun\n;Riposo;;;;Mar';
+  const q = parsePlan(csv, 'x.csv');
+  same(q.sessions[0], { week: 1, day: 'Lun', type: '', workout: "Corsa 30'", done: true, date: '2026-12-03', fatigue: 6, notes: 'ok; bene' });
+  same(q.sessions.length, 2);
+});
+t('settimana vuota = come la riga sopra', () => {
+  const q = parsePlan('Sett.,Allenamento\n2,a\n,b\n3,c', 'x');
+  same(q.sessions.map(s => s.week), [2, 2, 3]);
+});
+t('valori sbagliati → avvisi', () => {
+  const q = parsePlan('Allenamento,Fatica,Data\na,99,domani', 'x');
+  same(q.warnings.length, 2); same(q.sessions[0].fatigue, null);
+});
+t('file senza intestazione → errore leggibile', () => {
+  let msg = '';
+  try { parsePlan('nome,cognome\nmario,rossi', 'x'); } catch (e) { msg = e.message; }
+  assert(/intestazione/.test(msg), msg);
+});
+t('planToRecord: chiavi stabili, niente campi vuoti', () => {
+  const r = planToRecord(p, 1);
+  same(Object.keys(r.sessions).length, 16); same(Object.keys(r.sessions)[0], 's000');
+  assert(!('date' in r.sessions.s000) && !('fatigue' in r.sessions.s000));
+  same(r.exercises.e006.name, 'Parte alta');
+});
+t('andata e ritorno: planToCsv → parsePlan conserva tutto', () => {
+  const r = planToRecord(p, 1);
+  applyPathUpdates(r, { 'sessions/s000/done': true, 'sessions/s000/date': '2026-12-01', 'sessions/s000/fatigue': 6.5, 'sessions/s000/notes': 'gambe, "pesanti"\nma ok' });
+  const csv = planToCsv(r);
+  assert(csv.startsWith('﻿Sedute fatte,1 / 16'), csv.slice(0, 30));
+  const q = parsePlan(csv, 'x');
+  same(q.sessions[0], { week: 1, day: 'Lunedì', type: 'Corsa + pesi', workout: p.sessions[0].workout, done: true, date: '2026-12-01', fatigue: 6.5, notes: 'gambe, "pesanti"\nma ok' });
+  same(q.sessions.slice(1), p.sessions.slice(1));
+  same(q.exercises, p.exercises); same(q.info, p.info);
+});
+t('exportFileName', () => same(exportFileName('Piano corsa – Mese 1'), 'piano-corsa-mese-1.csv'));
+
+const rec = planToRecord(p, 1);
+t('progress / nextSession / currentWeek', () => {
+  same(progress(rec).total, 16); same(progress(rec).done, 0);
+  same(nextSession(rec).id, 's000');
+  applyPathUpdates(rec, { 'sessions/s000/done': true, 'sessions/s001/done': true, 'sessions/s002/done': true });
+  same(nextSession(rec).id, 's004', 'salta la seduta opzionale');
+  same(currentWeek(rec), 2);
+  same(progress(rec).pct, 19);
+});
+t('groupByWeek', () => {
+  const w = groupByWeek(rec);
+  same(w.length, 4); same(w[0].done, 3); same(w[0].total, 4);
+});
+t('avgFatigue', () => {
+  same(avgFatigue(rec), null);
+  applyPathUpdates(rec, { 'sessions/s000/fatigue': 5, 'sessions/s001/fatigue': 8 });
+  same(avgFatigue(rec), 6.5);
+});
+t('toggleDoneUpdates: data di oggi solo se manca', () => {
+  same(toggleDoneUpdates({ done: false }, '2026-12-11'), { done: true, date: '2026-12-11' });
+  same(toggleDoneUpdates({ done: false, date: '2026-12-01' }, '2026-12-11'), { done: true });
+  same(toggleDoneUpdates({ done: true, date: '2026-12-01' }, '2026-12-11'), { done: false });
+});
+t('resetUpdates + applyPathUpdates', () => {
+  const r = structuredClone(rec);
+  applyPathUpdates(r, { 'sessions/s000/notes': 'x' });
+  applyPathUpdates(r, resetUpdates(r, true));
+  same(progress(r).done, 0); same(r.sessions.s000.notes, 'x'); assert(!('fatigue' in r.sessions.s000));
+});
+t('typeTone', () => {
+  same(typeTone('Corsa + pesi'), 'run'); same(typeTone('Camminata in salita'), 'walk');
+  same(typeTone('Test'), 'test'); same(typeTone('Opzionale'), 'optional');
+  same(typeTone('Nuoto'), typeTone('nuoto'));
+});
+t('relativeDay', () => {
+  same(relativeDay('2026-12-11', '2026-12-11'), 'oggi'); same(relativeDay('2026-12-10', '2026-12-11'), 'ieri');
+  same(relativeDay('2026-12-08', '2026-12-11'), '3 giorni fa'); same(relativeDay('2026-01-02', '2026-12-11'), '02/01/2026');
+});
+t('sortedList ordina per order', () => same(sortedList({ b: { order: 2 }, a: { order: 1 } }).map(x => x.id), ['a', 'b']));
+
+document.getElementById('summary').innerHTML = `<strong class="${fail ? 'ko' : 'ok'}" id="result">${fail ? 'FALLITI' : 'TUTTI OK'}: ${pass} ok, ${fail} falliti</strong>`;
+</script></body></html>
