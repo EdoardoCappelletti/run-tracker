@@ -198,9 +198,43 @@ export function dayShort(day) {
  * Km e minuti per settimana (solo sedute fatte con almeno uno dei due).
  * → { weeks: [{ week, km, min, count }], km, min, count } oppure null se non c'è niente.
  */
+/** Passo in secondi al km da km e minuti; null se manca un dato o è fuori scala (1:30–30:00 /km). */
+export function paceSec(distance, duration) {
+  if (!(Number.isFinite(distance) && distance > 0 && Number.isFinite(duration) && duration > 0)) return null;
+  const p = Math.round((duration * 60) / distance);
+  return p >= 90 && p <= 1800 ? p : null;
+}
+
+/** 375 → "6:15" (minuti:secondi al km) */
+export function formatPace(sec) {
+  if (!Number.isFinite(sec)) return '';
+  const s = Math.round(sec);
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+}
+
+/** Gruppo per il passo: corsa e camminata hanno passi molto diversi, vanno tenute separate. */
+export function paceGroup(type) {
+  const t = typeTone(type);
+  return t === 'run' ? 'run' : t === 'walk' ? 'walk' : 'other';
+}
+export const PACE_GROUP_LABEL = { run: 'Corsa', walk: 'Camminata', other: 'Altro' };
+
+/** Sedute fatte con km e durata, in ordine: [{ id, week, day, type, date, distance, duration, pace, group }] */
+export function paceSeries(plan) {
+  const out = [];
+  for (const s of sessionsInOrder(plan?.sessions)) {
+    if (!s.done) continue;
+    const pace = paceSec(s.distance, s.duration);
+    if (pace == null) continue;
+    out.push({ id: s.id, week: s.week ?? 1, day: s.day, type: s.type, date: s.date || '', distance: s.distance, duration: s.duration, pace, group: paceGroup(s.type) });
+  }
+  return out;
+}
+
 export function weeklyVolume(plan) {
   const by = new Map();
   let km = 0, min = 0, count = 0;
+  const pg = {};   // passo per gruppo (corsa/camminata/altro): km e minuti delle sedute con entrambi i dati
   for (const s of sessionsInOrder(plan?.sessions)) {
     const d = Number.isFinite(s.distance) ? s.distance : 0, t = Number.isFinite(s.duration) ? s.duration : 0;
     if (!s.done || (!d && !t)) continue;
@@ -209,8 +243,11 @@ export function weeklyVolume(plan) {
     const e = by.get(w);
     e.km += d; e.min += t; e.count++;
     km += d; min += t; count++;
+    if (paceSec(d, t) != null) { const g = (pg[paceGroup(s.type)] ??= { km: 0, min: 0 }); g.km += d; g.min += t; }
   }
   if (!count) return null;
   const r2 = (n) => Math.round(n * 100) / 100;
-  return { weeks: [...by.values()].map(e => ({ ...e, km: r2(e.km) })), km: r2(km), min, count };
+  // passo medio pesato (minuti totali / km totali), separato per corsa e camminata
+  const paces = Object.fromEntries(['run', 'walk', 'other'].filter(g => pg[g]).map(g => [g, paceSec(pg[g].km, pg[g].min)]).filter(([, v]) => v != null));
+  return { weeks: [...by.values()].map(e => ({ ...e, km: r2(e.km) })), km: r2(km), min, count, paces };
 }

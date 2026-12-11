@@ -4,7 +4,7 @@ import { $, $$, esc, icon, toast, download, debounce } from '../utils/dom.js';
 import { sortedList, planToCsv, exportFileName, formatDateIt, parseDistance, parseDuration, formatDistance, formatDuration } from '../logic/csvPlan.js';
 import {
   progress, groupByWeek, nextSession, currentWeek, avgFatigue, fatigueSeries,
-  typeTone, isOptional, weeklyVolume, toggleDoneUpdates, resetUpdates, relativeDay, todayIso, undoUpdates, fatigueLabel, FATIGUE_SCALE,
+  typeTone, isOptional, weeklyVolume, paceSec, formatPace, paceSeries, PACE_GROUP_LABEL, toggleDoneUpdates, resetUpdates, relativeDay, todayIso, undoUpdates, fatigueLabel, FATIGUE_SCALE,
 } from '../logic/planStats.js';
 import { askConfirm, askText, openCustom } from '../ui/dialogs.js';
 import { completeSession } from '../ui/doneFlow.js';
@@ -216,6 +216,8 @@ function sessionCard(s) {
   if (s.date) meta.push(`${icon('calendar')} ${esc(relativeDay(s.date))}`);
   const vol = [Number.isFinite(s.distance) ? `${formatDistance(s.distance)} km` : '', Number.isFinite(s.duration) ? formatDuration(s.duration) : ''].filter(Boolean).join(' · ');
   if (vol) meta.push(esc(vol));
+  const pc = paceSec(s.distance, s.duration);
+  if (pc != null) meta.push(`<span class="pace">${esc(formatPace(pc))} /km</span>`);
   if (Number.isFinite(s.fatigue)) meta.push(`${icon('flame')} ${esc(s.fatigue)}/10${fatigueLabel(s.fatigue) ? ' · ' + esc(fatigueLabel(s.fatigue)) : ''}`);
   if (s.notes && !open) meta.push(`<span class="note-snip">${esc(s.notes)}</span>`);
   return `
@@ -260,6 +262,7 @@ function editor(s) {
         <label class="field"><span class="field-label">Durata (min)</span>
           <input data-field="duration" data-sid="${esc(s.id)}" inputmode="numeric" autocomplete="off" placeholder="40 o 1:05" value="${esc(s.duration ?? '')}"></label>
       </div>
+      ${paceSec(s.distance, s.duration) != null ? `<p class="pace-line">Passo medio <strong>${esc(formatPace(paceSec(s.distance, s.duration)))} /km</strong></p>` : ''}
       <label class="field"><span class="field-label">Note</span>
         <textarea data-field="notes" data-sid="${esc(s.id)}" rows="2" maxlength="2000" placeholder="Come è andata? Dolori, sensazioni…">${esc(s.notes || '')}</textarea></label>
       <div class="editor-actions">
@@ -304,11 +307,13 @@ function trendBlock(p) {
     const useKm = vol.km > 0;
     const max = Math.max(...vol.weeks.map(w => useKm ? w.km : w.min), 1);
     const val = (w) => [w.km ? `${formatDistance(w.km)} km` : '', w.min ? formatDuration(w.min) : ''].filter(Boolean).join(' · ');
+    const paces = Object.entries(vol.paces).map(([g, v]) => `<span class="nowrap">${esc(PACE_GROUP_LABEL[g])} <strong>${esc(formatPace(v))} /km</strong></span>`);
     return `
     <div class="chart-card">
       <h3>Km e tempo per settimana</h3>
       <p class="vol-total"><strong>${[vol.km ? `${formatDistance(vol.km)} km` : '', vol.min ? formatDuration(vol.min) : ''].filter(Boolean).join(' · ')}</strong>
         <span class="mute">in ${vol.count} ${vol.count === 1 ? 'seduta' : 'sedute'}</span></p>
+      ${paces.length ? `<p class="vol-pace">Passo medio: ${paces.join(' · ')}</p>` : ''}
       <ul class="vol-list">${vol.weeks.map(w => `
         <li><span class="vol-w">S${esc(w.week)}</span>
           <span class="vol-track"><span style="width:${Math.round(((useKm ? w.km : w.min) / max) * 100)}%"></span></span>
@@ -316,44 +321,94 @@ function trendBlock(p) {
       </ul>
     </div>`;
   })() : '';
-  if (pts.length < 1) {
-    return weekBars + volCard + `<div class="chart-card"><h3>Fatica percepita</h3><p class="empty mute">Segna una seduta come fatta e dai un voto alla fatica (1–10) per vedere l'andamento.</p></div>`;
+  const fatigueCard = pts.length < 1
+    ? `<div class="chart-card"><h3>Fatica percepita</h3><p class="empty mute">Segna una seduta come fatta e dai un voto alla fatica (1–10) per vedere l'andamento.</p></div>`
+    : lineChart({
+      title: 'Fatica percepita', sub: '(1 = facile, 10 = al limite)',
+      aria: `Fatica percepita per ognuna delle ${pts.length} sedute fatte`,
+      pts: pts.map(pt => ({ ...pt, v: pt.fatigue, g: 'main' })),
+      top: 10, bottom: 1, ticks: [1, 4, 7, 10].map(v => ({ v, label: String(v) })),
+      tip: (pt) => ({ h: `Fatica ${pt.fatigue}/10`, t: `Sett. ${pt.week} · ${pt.day}${pt.date ? ' · ' + formatDateIt(pt.date) : ''}`, s: pt.type }),
+      table: { head: ['Seduta', 'Tipo', 'Data', 'Fatica'], row: (pt) => [`Sett. ${pt.week} · ${pt.day}`, pt.type, formatDateIt(pt.date), pt.fatigue] },
+    });
+  return weekBars + volCard + paceCard(p) + fatigueCard;
+}
+
+/** Passo (min/km) seduta per seduta: corsa e camminata in due linee separate; più in alto = più veloce. */
+function paceCard(p) {
+  const pts = paceSeries(p);
+  if (pts.length < 2) {
+    return `<div class="chart-card"><h3>Passo nel tempo</h3><p class="empty mute">${pts.length
+      ? 'Serve almeno un’altra seduta con km e durata per vedere l’andamento del passo.'
+      : 'Quando segni una seduta come fatta, scrivi km e durata: qui vedrai se il passo migliora.'}</p></div>`;
   }
-  // disegnato alla larghezza reale (1 unità = 1 px): testi leggibili anche su telefono
-  const W = Math.round(Math.min(Math.max(($('#plan-root')?.clientWidth || 640) - 34, 280), 880)), H = 240, L = 30, R = 12, T = 14, B = 34;
+  const vals = pts.map(x => x.pace);
+  let lo = Math.floor(Math.min(...vals) / 60) * 60, hi = Math.ceil(Math.max(...vals) / 60) * 60;
+  if (hi - lo < 120) { lo = Math.max(60, lo - 60); hi = lo + 180; }
+  const step = Math.max(1, Math.ceil((hi - lo) / 60 / 4)) * 60;
+  hi = lo + Math.ceil((hi - lo) / step) * step;
+  const ticks = [];
+  for (let v = lo; v <= hi; v += step) ticks.push({ v, label: formatPace(v) });
+  return lineChart({
+    title: 'Passo nel tempo', sub: '(min/km · in alto = più veloce)',
+    aria: `Passo in minuti al chilometro per ${pts.length} sedute`,
+    pts: pts.map(pt => ({ ...pt, v: pt.pace, g: pt.group })),
+    top: lo, bottom: hi, ticks,
+    legend: (g) => PACE_GROUP_LABEL[g],
+    tip: (pt) => ({ h: `${formatPace(pt.pace)} /km`, t: `Sett. ${pt.week} · ${pt.day}${pt.date ? ' · ' + formatDateIt(pt.date) : ''}`, s: `${pt.type} · ${formatDistance(pt.distance)} km · ${formatDuration(pt.duration)}` }),
+    table: { head: ['Seduta', 'Tipo', 'Km', 'Durata', 'Passo'], row: (pt) => [`Sett. ${pt.week} · ${pt.day}`, pt.type, formatDistance(pt.distance), formatDuration(pt.duration), `${formatPace(pt.pace)} /km`] },
+  });
+}
+
+/**
+ * Grafico a linee disegnato alla larghezza reale (1 unità = 1 px, testi leggibili anche su telefono).
+ * pts in ordine: { v, g, week, day } — una linea per gruppo g, asse x condiviso; top/bottom = valori in alto/in basso.
+ */
+function lineChart({ title, sub, aria, pts, top, bottom, ticks, tip, table, legend }) {
+  const W = Math.round(Math.min(Math.max(($('#plan-root')?.clientWidth || 640) - 34, 280), 880)), H = 240, R = 12, T = 14, B = 34;
+  const L = Math.max(30, 10 + Math.max(...ticks.map(t => t.label.length)) * 7.5);
   const n = pts.length;
   const x = (i) => n === 1 ? (L + (W - R)) / 2 : L + (i * (W - L - R)) / (n - 1);
-  const y = (v) => T + ((10 - v) * (H - T - B)) / 9;
-  const grid = [1, 4, 7, 10].map(v => `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" class="grid"/><text x="${L - 8}" y="${y(v) + 4}" class="axis" text-anchor="end">${v}</text>`).join('');
-  const line = pts.map((pt, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(pt.fatigue).toFixed(1)}`).join(' ');
+  const y = (v) => T + ((top - v) * (H - T - B)) / (top - bottom);
+  const grid = ticks.map(t => `<line x1="${L}" x2="${W - R}" y1="${y(t.v)}" y2="${y(t.v)}" class="grid"/><text x="${L - 8}" y="${y(t.v) + 4}" class="axis" text-anchor="end">${esc(t.label)}</text>`).join('');
+  const groups = [...new Set(pts.map(pt => pt.g))];
+  const lines = groups.map(g => {
+    const d = pts.map((pt, i) => [pt, i]).filter(([pt]) => pt.g === g)
+      .map(([pt, i], k) => `${k ? 'L' : 'M'}${x(i).toFixed(1)},${y(pt.v).toFixed(1)}`).join(' ');
+    return `<path d="${d}" class="line g-${g}"/>`;
+  }).join('');
   const step = Math.max(1, Math.ceil(n / Math.max(3, Math.floor(W / 80))));
-  const labels = pts.map((pt, i) => (i % step === 0 || i === n - 1)
+  const labels = pts.map((pt, i) => (i === n - 1 || (i % step === 0 && n - 1 - i >= step * 0.75))
     ? `<text x="${x(i)}" y="${H - 12}" class="axis" text-anchor="middle">S${esc(pt.week)} ${esc(String(pt.day).slice(0, 3))}</text>` : '').join('');
   const dots = pts.map((pt, i) => `
     <g class="pt" data-i="${i}">
-      <circle cx="${x(i)}" cy="${y(pt.fatigue)}" r="14" class="hit"/>
-      <circle cx="${x(i)}" cy="${y(pt.fatigue)}" r="4.5" class="dot-mark"/>
+      <circle cx="${x(i)}" cy="${y(pt.v)}" r="14" class="hit"/>
+      <circle cx="${x(i)}" cy="${y(pt.v)}" r="4.5" class="dot-mark g-${pt.g}"/>
     </g>`).join('');
-  const tipData = esc(JSON.stringify(pts.map(pt => ({ t: `Sett. ${pt.week} · ${pt.day}`, s: pt.type, v: pt.fatigue, d: pt.date ? formatDateIt(pt.date) : '' }))));
-  return weekBars + volCard + `
+  const leg = legend && groups.length > 1
+    ? `<p class="chart-legend">${groups.map(g => `<span class="lg g-${g}"><i></i>${esc(legend(g))}</span>`).join('')}</p>` : '';
+  return `
     <div class="chart-card">
-      <h3>Fatica percepita <span class="mute">(1 = facile, 10 = al limite)</span></h3>
-      <div class="chart" data-tips="${tipData}">
-        <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Fatica percepita per ognuna delle ${n} sedute fatte">
-          ${grid}<path d="${line}" class="line"/>${dots}${labels}
+      <h3>${esc(title)}${sub ? ` <span class="mute">${esc(sub)}</span>` : ''}</h3>
+      ${leg}
+      <div class="chart" data-tips="${esc(JSON.stringify(pts.map(tip)))}">
+        <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(aria)}">
+          ${grid}${lines}${dots}${labels}
         </svg>
         <div class="tip" hidden></div>
       </div>
       <details class="table-toggle"><summary>Vedi come tabella</summary>
-        <table class="ex-table"><thead><tr><th>Seduta</th><th>Tipo</th><th>Data</th><th>Fatica</th></tr></thead>
-        <tbody>${pts.map(pt => `<tr><td>Sett. ${esc(pt.week)} · ${esc(pt.day)}</td><td>${esc(pt.type)}</td><td>${esc(formatDateIt(pt.date))}</td><td>${esc(pt.fatigue)}</td></tr>`).join('')}</tbody></table>
+        <table class="ex-table"><thead><tr>${table.head.map(h => `<th>${esc(h)}</th>`).join('')}</tr></thead>
+        <tbody>${pts.map(pt => `<tr>${table.row(pt).map(c => `<td>${esc(c ?? '')}</td>`).join('')}</tr>`).join('')}</tbody></table>
       </details>
     </div>`;
 }
 
 function bindChartTips() {
-  const chart = $('#plan-tab .chart');
-  if (!chart) return;
+  $$('#plan-tab .chart').forEach(bindTips);
+}
+
+function bindTips(chart) {
   const tips = JSON.parse(chart.dataset.tips || '[]');
   const tip = chart.querySelector('.tip');
   const show = (g) => {
@@ -362,7 +417,7 @@ function bindChartTips() {
     $$('.pt.on', chart).forEach(e => e.classList.remove('on'));
     g.classList.add('on');
     tip.replaceChildren();
-    const a = document.createElement('strong'); a.textContent = `Fatica ${d.v}/10`;
+    const a = document.createElement('strong'); a.textContent = d.h;
     const b = document.createElement('span'); b.textContent = d.t + (d.d ? ` · ${d.d}` : '');
     const c = document.createElement('span'); c.className = 'mute'; c.textContent = d.s;
     tip.append(a, b, c);

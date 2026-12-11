@@ -3,7 +3,7 @@
 <style>body{font:14px/1.4 system-ui;margin:20px} .ok{color:#2f7d4f} .ko{color:#b42318;font-weight:600} pre{margin:0}</style></head>
 <body><h1>Test csvPlan + planStats + LocalStore</h1><div id="out"></div><p id="summary"></p>
 <script type="module">
-import { weeklyVolume } from '../src/logic/planStats.js';
+import { weeklyVolume, paceSec, formatPace, paceSeries, paceGroup } from '../src/logic/planStats.js';
 import { parseCsv, parsePlan, planToCsv, planToRecord, parseDate, parseFatigue, parseBool, parseDistance, parseDuration, formatDistance, formatDuration, titleFromFileName, exportFileName, sortedList } from '../src/logic/csvPlan.js';
 import { progress, groupByWeek, nextSession, avgFatigue, typeTone, toggleDoneUpdates, resetUpdates, relativeDay, currentWeek } from '../src/logic/planStats.js';
 import { applyPathUpdates } from '../src/data/LocalStore.js';
@@ -168,6 +168,22 @@ t('distanza e durata: csv avanti e indietro', () => {
   const v = weeklyVolume(rec);
   same([v.km, v.min, v.count, v.weeks.map(w => [w.week, w.km, w.min])], [4.2, 105, 2, [[1, 4.2, 65], [2, 0, 40]]]);
   same(weeklyVolume({ sessions: { a: { done: true } } }), null);
+});
+t('passo medio', () => {
+  same([paceSec(4, 25), paceSec(4.2, 65), paceSec(5, 0), paceSec(0, 30), paceSec(null, 30), paceSec(1, 0.5), paceSec(1, 60)], [375, 929, null, null, null, null, null]);
+  same([formatPace(375), formatPace(929), formatPace(360), formatPace(null)], ['6:15', '15:29', '6:00', '']);
+  same(['Corsa + pesi', 'Camminata in salita', 'Pesi', ''].map(paceGroup), ['run', 'walk', 'other', 'other']);
+  const plan = { sessions: {
+    a: { order: 0, week: 1, day: 'Lun', type: 'Corsa', done: true, distance: 4, duration: 25 },
+    b: { order: 1, week: 1, day: 'Mer', type: 'Corsa', done: true, distance: 6, duration: 35 },
+    c: { order: 2, week: 1, day: 'Ven', type: 'Corsa', done: true, duration: 30 },
+    d: { order: 0, week: 2, day: 'Lun', type: 'Camminata', done: true, distance: 3, duration: 36 },
+    e: { order: 1, week: 2, day: 'Mer', type: 'Corsa', done: false, distance: 5, duration: 30 },
+  } };
+  same(paceSeries(plan).map(x => [x.id, x.pace, x.group]), [['a', 375], ['b', 350], ['d', 720]].map(([i, p], k) => [i, p, k < 2 ? 'run' : 'walk']));
+  const v = weeklyVolume(plan);
+  same(v.paces, { run: 360, walk: 720 });
+  same(weeklyVolume({ sessions: { a: { done: true, duration: 30 } } }).paces, {});
 });
 document.getElementById('summary').innerHTML = `<strong class="${fail ? 'ko' : 'ok'}" id="result">${fail ? 'FALLITI' : 'TUTTI OK'}: ${pass} ok, ${fail} falliti</strong>`;
 </script></body></html>

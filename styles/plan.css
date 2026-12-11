@@ -267,3 +267,17 @@ body.timer-open { overflow: hidden; }
 .timer-ov[data-kind="walk"] { background: color-mix(in srgb, var(--c-walk) 11%, var(--c-bg)); }
 .timer-ov[data-kind="other"] { background: color-mix(in srgb, var(--c-accent) 9%, var(--c-bg)); }
 .t-pbar { background: color-mix(in srgb, var(--k) 18%, var(--c-surface-2)); }
+
+/* passo */
+.session-meta .pace, .pace { font-variant-numeric: tabular-nums; }
+.pace-line { margin: -2px 0 2px; font-size: .95rem; color: var(--c-mute); }
+.pace-line strong { color: var(--c-text); font-variant-numeric: tabular-nums; }
+.vol-pace { margin: -4px 0 12px; font-size: .95rem; color: var(--c-mute); }
+.vol-pace strong { color: var(--c-text); font-variant-numeric: tabular-nums; }
+.chart .line.g-run { stroke: var(--c-run); } .chart .dot-mark.g-run { fill: var(--c-run); }
+.chart .line.g-walk { stroke: var(--c-walk); } .chart .dot-mark.g-walk { fill: var(--c-walk); }
+.chart .line.g-other { stroke: var(--c-mute); } .chart .dot-mark.g-other { fill: var(--c-mute); }
+.chart-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: -4px 0 10px; font-size: .88rem; color: var(--c-mute); }
+.chart-legend .lg { display: inline-flex; align-items: center; gap: 6px; }
+.chart-legend i { width: 14px; height: 3px; border-radius: 2px; background: var(--c-accent); }
+.chart-legend .g-run i { background: var(--c-run); } .chart-legend .g-walk i { background: var(--c-walk); } .chart-legend .g-other i { background: var(--c-mute); }

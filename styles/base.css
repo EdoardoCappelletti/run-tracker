@@ -251,3 +251,4 @@ fieldset.field legend { padding: 0; margin-bottom: 6px; }
   .pill-long { display: none; }
   .pill-short { display: inline; }
 }
+.nowrap { white-space: nowrap; }

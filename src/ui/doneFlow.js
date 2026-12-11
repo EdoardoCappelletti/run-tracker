@@ -3,7 +3,7 @@
 // "Annulla" che riporta TUTTO com'era (fatta, data, fatica, note).
 import { openCustom } from './dialogs.js';
 import { esc, toast } from '../utils/dom.js';
-import { toggleDoneUpdates, undoUpdates, FATIGUE_SCALE } from '../logic/planStats.js';
+import { toggleDoneUpdates, undoUpdates, FATIGUE_SCALE, paceSec, formatPace } from '../logic/planStats.js';
 import { parseDistance, parseDuration, formatDistance } from '../logic/csvPlan.js';
 
 const NOTES_MAX = 2000;
@@ -33,6 +33,7 @@ export function doneSheet(session, prefill = {}) {
           <label class="field"><span class="field-label">Durata <span class="mute">(min)</span></span>
             <input name="duration" inputmode="numeric" autocomplete="off" placeholder="40 o 1:05" value="${esc(session.duration ?? prefill.duration ?? '')}"></label>
         </div>
+        <p class="pace-line" aria-live="polite" hidden></p>
         <label class="field"><span class="field-label">Note <span class="mute">(facoltative)</span></span>
           <textarea name="notes" rows="3" maxlength="${NOTES_MAX}" placeholder="Come è andata? Dolori, sensazioni…">${esc(session.notes || '')}</textarea></label>
         <p class="form-error" role="alert" hidden></p>
@@ -53,6 +54,15 @@ export function doneSheet(session, prefill = {}) {
         ? `<strong>${fat} · ${esc(FATIGUE_SCALE[fat].label)}</strong> — ${esc(FATIGUE_SCALE[fat].hint)}`
         : 'Quanto è stata dura? Pensa a quanto riuscivi a parlare mentre correvi.';
     };
+    const paceLine = body.querySelector('.pace-line');
+    const paintPace = () => {
+      const p = paceSec(parseDistance(form.elements.namedItem('distance').value), parseDuration(form.elements.namedItem('duration').value));
+      paceLine.hidden = p == null;
+      paceLine.innerHTML = p == null ? '' : `Passo medio <strong>${formatPace(p)} /km</strong>`;
+    };
+    form.elements.namedItem('distance').addEventListener('input', paintPace);
+    form.elements.namedItem('duration').addEventListener('input', paintPace);
+    paintPace();
     body.querySelectorAll('.fat-btn').forEach(b => { b.onclick = () => { fat = fat === +b.dataset.val ? null : +b.dataset.val; paint(); }; });
     body.querySelector('[data-x="skip"]').onclick = () => done(null);
     body.querySelector('[data-x="undo"]').onclick = () => done({ undo: true });
