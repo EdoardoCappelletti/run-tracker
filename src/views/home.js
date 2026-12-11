@@ -15,6 +15,7 @@ import { emptyPlanRecord } from '../logic/planEdit.js';
 import { useTemplate, chooseRecommended } from '../ui/recommended.js';
 import { addExtraSession } from '../ui/extraSession.js';
 import { goalCard, editGoal } from '../ui/weekGoal.js';
+import { shoesCard, manageShoes } from '../ui/shoes.js';
 import { isPermissionError } from '../data/FirebaseStore.js';
 import { authSheet, authMessage, isCancelled } from '../ui/authForms.js';
 import { askConfirm } from '../ui/dialogs.js';
@@ -123,12 +124,14 @@ export function renderHome() {
     return;
   }
   if (!state.plansLoaded) { list.innerHTML = '<p class="empty mute">Carico i piani…</p>'; return; }
-  const goal = goalCard(state.plans);
-  $('#next-up').innerHTML = nextUpCard(focusPlan(state.plans)) + goal + yearCard(yearTotals(state.plans))
-    + `<div class="home-adds${goal ? ' one' : ''}">
-        ${goal ? '' : `<button class="extra-add" type="button" data-act="goal">${icon('target')} Obiettivo della settimana</button>`}
-        <button class="extra-add" type="button" data-act="extra">${icon('plus')} ${goal ? 'Aggiungi una seduta fuori piano' : 'Seduta fuori piano'}</button>
-      </div>`;
+  const goal = goalCard(state.plans), shoes = shoesCard(state.plans);
+  const adds = [
+    goal ? '' : `<button class="extra-add" type="button" data-act="goal">${icon('target')} Obiettivo della settimana</button>`,
+    `<button class="extra-add" type="button" data-act="extra">${icon('plus')} Seduta fuori piano</button>`,
+    shoes ? '' : `<button class="extra-add" type="button" data-act="shoes">${icon('shoe')} Le mie scarpe</button>`,
+  ].filter(Boolean);
+  $('#next-up').innerHTML = nextUpCard(focusPlan(state.plans)) + goal + yearCard(yearTotals(state.plans)) + shoes
+    + `<div class="home-adds n${adds.length}">${adds.join('')}</div>`;
 
   const plans = Object.entries(state.plans)
     .map(([id, p]) => ({ id, ...p }))
@@ -275,6 +278,7 @@ async function onNextUp(e) {
   if (e.target.closest('[data-act="recommended"]')) return chooseRecommended(navigate);
   if (e.target.closest('[data-act="extra"]')) return addExtraSession();
   if (e.target.closest('[data-act="goal"]')) return editGoal();
+  if (e.target.closest('[data-act="shoes"]')) return manageShoes(!shoesCard(state.plans));
   const np = e.target.closest('[data-act="next-plan"]');
   if (np) return createNextPlan(state.plans?.[np.dataset.plan]);
   const btn = e.target.closest('[data-act="home-done"]');

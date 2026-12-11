@@ -4,7 +4,7 @@ import { $, $$, esc, icon, toast, download, debounce } from '../utils/dom.js';
 import { sortedList, planToCsv, exportFileName, formatDateIt, parseDistance, parseDuration, formatDistance, formatDuration } from '../logic/csvPlan.js';
 import {
   progress, groupByWeek, nextSession, currentWeek, avgFatigue, fatigueSeries,
-  typeTone, isOptional, isClosed, weeklyVolume, personalRecords, paceSec, formatPace, paceSeries, PACE_GROUP_LABEL, toggleDoneUpdates, resetUpdates, relativeDay, todayIso, undoUpdates, fatigueLabel, FATIGUE_SCALE, pinUpdates,
+  typeTone, isOptional, isClosed, weeklyVolume, personalRecords, paceSec, formatPace, paceSeries, PACE_GROUP_LABEL, toggleDoneUpdates, resetUpdates, relativeDay, todayIso, undoUpdates, fatigueLabel, FATIGUE_SCALE, pinUpdates, shoesList,
 } from '../logic/planStats.js';
 import { askConfirm, askText, openCustom } from '../ui/dialogs.js';
 import { completeSession, skipSession } from '../ui/doneFlow.js';
@@ -252,6 +252,18 @@ function sessionCard(s) {
     </li>`;
 }
 
+/** Scelta delle scarpe nell'editor (solo sedute fatte e se ci sono scarpe). */
+function shoeSelect(s) {
+  if (!s.done) return '';
+  const list = shoesList(state.plans).filter(x => !x.retired || x.id === s.shoe);
+  if (!list.length) return '';
+  return `<label class="field inline"><span class="field-label">Scarpe</span>
+        <select data-field="shoe" data-sid="${esc(s.id)}">
+          <option value="">Nessuna</option>
+          ${list.map(x => `<option value="${esc(x.id)}"${x.id === s.shoe ? ' selected' : ''}>${esc(x.name)}${x.retired ? ' (ritirate)' : ''}</option>`).join('')}
+        </select></label>`;
+}
+
 function editor(s) {
   const fat = Number.isFinite(s.fatigue) ? s.fatigue : null;
   return `
@@ -275,6 +287,7 @@ function editor(s) {
           <input data-field="duration" data-sid="${esc(s.id)}" inputmode="numeric" autocomplete="off" placeholder="40 o 1:05" value="${esc(s.duration ?? '')}"></label>
       </div>
       ${paceSec(s.distance, s.duration) != null ? `<p class="pace-line">Passo medio <strong>${esc(formatPace(paceSec(s.distance, s.duration)))} /km</strong></p>` : ''}
+      ${shoeSelect(s)}
       <label class="field"><span class="field-label">Note</span>
         <textarea data-field="notes" data-sid="${esc(s.id)}" rows="2" maxlength="2000" placeholder="Come è andata? Dolori, sensazioni…">${esc(s.notes || '')}</textarea></label>
       <div class="editor-actions">
@@ -715,6 +728,7 @@ function onChange(e) {
     const v = t.value;
     write({ [`sessions/${t.dataset.sid}/date`]: v || null });
   }
+  if (t.dataset.field === 'shoe') write({ [`sessions/${t.dataset.sid}/shoe`]: t.value || null });
   if (t.dataset.field === 'distance' || t.dataset.field === 'duration') {
     const km = t.dataset.field === 'distance';
     const v = km ? parseDistance(t.value) : parseDuration(t.value);

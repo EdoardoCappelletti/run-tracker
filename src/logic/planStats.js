@@ -343,6 +343,8 @@ export function yearTotals(plans, year = new Date().getFullYear()) {
  */
 export function diaryEntries(plans) {
   const out = [];
+  const shoes = plans?.[settingsPlanId(plans)]?.shoes || {};
+  const shoeNames = Object.fromEntries(Object.entries(shoes).map(([id, x]) => [id, x?.name || '']));
   for (const [planId, plan] of Object.entries(plans || {})) {
     for (const s of sessionsInOrder(plan?.sessions)) {
       if (!s.done) continue;
@@ -351,6 +353,7 @@ export function diaryEntries(plans) {
         date: s.date || '', week: s.week ?? 1, day: s.day || '', type: s.type || '', workout: s.workout || '',
         distance: Number.isFinite(s.distance) ? s.distance : null, duration: Number.isFinite(s.duration) ? s.duration : null,
         fatigue: Number.isFinite(s.fatigue) ? s.fatigue : null, notes: s.notes || '',
+        shoe: s.shoe || '', shoeName: (s.shoe && shoeNames[s.shoe]) || '',
         ...(isExtraPlan(plan) ? { extra: true } : {}),
       });
     }
@@ -435,7 +438,7 @@ export function sortDiary(entries, id = 'recent') {
 
 // ── esportazione del diario ─────────────────────────────────────
 
-export const DIARY_HEADER = ['Data', 'Giorno', 'Piano', 'Settimana', 'Tipo', 'Allenamento', 'Km', 'Durata (min)', 'Passo (min/km)', 'Fatica (1-10)', 'Note'];
+export const DIARY_HEADER = ['Data', 'Giorno', 'Piano', 'Settimana', 'Tipo', 'Allenamento', 'Km', 'Durata (min)', 'Passo (min/km)', 'Fatica (1-10)', 'Note', 'Scarpe'];
 
 /** Voci del diario → testo .csv per Excel in italiano: separatore ";", virgola decimale, BOM UTF-8.
  *  Ordine cronologico (dalla più vecchia), le sedute senza data in fondo. */
@@ -445,7 +448,7 @@ export function diaryToCsv(entries) {
     const pc = paceSec(e.distance, e.duration);
     return [formatDateIt(e.date), e.day ?? '', e.planTitle ?? '', e.extra ? '' : e.week ?? '', e.type ?? '', e.workout ?? '',
       Number.isFinite(e.distance) ? formatDistance(e.distance) : '', e.duration ?? '',
-      pc != null ? formatPace(pc) : '', e.fatigue ?? '', e.notes ?? ''];
+      pc != null ? formatPace(pc) : '', e.fatigue ?? '', e.notes ?? '', e.shoeName ?? ''];
   })];
   const cell = (v) => { const t = v == null ? '' : String(v); return /[";\n\r]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; };
   return '\uFEFF' + rows.map(r => r.map(cell).join(';')).join('\r\n') + '\r\n';
@@ -602,6 +605,7 @@ export function extraSession(v, order = Date.now()) {
   if (Number.isFinite(v.duration)) s.duration = v.duration;
   if (Number.isInteger(v.fatigue)) s.fatigue = v.fatigue;
   if (v.notes) s.notes = String(v.notes).slice(0, 2000);
+  if (v.shoe) s.shoe = String(v.shoe).slice(0, 40);
   return s;
 }
 
@@ -685,11 +689,19 @@ export function recentWeeklyAverage(plans, today = todayIso(), n = 4) {
 
 /** Scrittura per salvare (o togliere, goal = null) l'obiettivo: { create } se il record non c'è ancora, altrimenti { planId, updates }. */
 export function goalWrite(plans, goal) {
-  const id = settingsPlanId(plans);
-  const value = goal ? { type: goal.type, value: goal.value } : null;
-  if (id) return { planId: id, updates: { weekGoal: value } };
-  return goal ? { create: { title: 'Impostazioni', kind: 'settings', source: 'settings', weekGoal: value } } : null;
+  if (!goal && !settingsPlanId(plans)) return null;
+  return settingsWrite(plans, { weekGoal: goal ? { type: goal.type, value: goal.value } : null });
 }
+
+/** Scrittura nel record delle impostazioni (lo crea se manca): { create } o { planId, updates } con percorsi relativi. */
+export function settingsWrite(plans, updates) {
+  const id = settingsPlanId(plans);
+  if (id) return { planId: id, updates };
+  const rec = { title: 'Impostazioni', kind: 'settings', source: 'settings' };
+  for (const [k, v] of Object.entries(updates)) if (v != null) setPath(rec, k, v);
+  return { create: rec };
+}
+const setPath = (o, path, v) => { const ks = path.split('/'); ks.slice(0, -1).forEach(k => { o = (o[k] ??= {}); }); o[ks[ks.length - 1]] = v; };
 
 // ── calendario del diario ───────────────────────────────────────
 
@@ -739,3 +751,62 @@ export function shiftMonth(ym, n) {
 
 /** Etichetta "Dicembre 2026". */
 export const monthLabel = (ym) => `${MONTHS[+ym.slice(5, 7) - 1].replace(/^./, c => c.toUpperCase())} ${ym.slice(0, 4)}`;
+
+// ── scarpe ──────────────────────────────────────────────────────
+// Nel record impostazioni: shoes/{id} = { name, limit, startKm, retired, createdAt }, defaultShoe = id.
+// Ogni seduta può avere shoe = id. Km di una scarpa = startKm + km delle sedute fatte con quella scarpa.
+
+export const SHOE_LIMIT = 700;
+export const SHOE_WARN = 0.85;   // "quasi da cambiare" dall'85% del limite
+
+/** Scarpe con i km: [{ id, name, limit, startKm, retired, km, pct, state: 'ok'|'warn'|'over', sessions, last }], attive prima. */
+export function shoesList(plans) {
+  const set = plans?.[settingsPlanId(plans)] || {};
+  const raw = set.shoes || {};
+  const used = {};
+  for (const plan of Object.values(plans || {})) {
+    for (const s of Object.values(plan?.sessions || {})) {
+      if (!s?.done || !s.shoe || !raw[s.shoe]) continue;
+      const u = (used[s.shoe] ??= { km: 0, sessions: 0, last: '' });
+      u.sessions++;
+      if (Number.isFinite(s.distance)) u.km += s.distance;
+      if (s.date && s.date > u.last) u.last = s.date;
+    }
+  }
+  return Object.entries(raw).map(([id, x]) => {
+    const limit = Number(x?.limit) > 0 ? Number(x.limit) : SHOE_LIMIT;
+    const startKm = Number(x?.startKm) > 0 ? Number(x.startKm) : 0;
+    const u = used[id] || { km: 0, sessions: 0, last: '' };
+    const km = Math.round((startKm + u.km) * 10) / 10;
+    const ratio = km / limit;
+    return { id, name: x?.name || 'Scarpe', limit, startKm, retired: !!x?.retired, createdAt: x?.createdAt || 0, km,
+      pct: Math.min(100, Math.round(ratio * 100)), state: ratio >= 1 ? 'over' : ratio >= SHOE_WARN ? 'warn' : 'ok', sessions: u.sessions, last: u.last,
+      isDefault: set.defaultShoe === id };
+  }).sort((a, b) => a.retired - b.retired || a.createdAt - b.createdAt || a.name.localeCompare(b.name, 'it'));
+}
+
+/** Scarpe proposte per una seduta: quelle già scelte, altrimenti le preferite (se attive) per corse e camminate. */
+export function shoeForSession(plans, session) {
+  const list = shoesList(plans);
+  if (session?.shoe && list.some(x => x.id === session.shoe)) return session.shoe;
+  const def = list.find(x => x.isDefault && !x.retired);
+  return def && paceGroup(session?.type) !== 'other' ? def.id : '';
+}
+
+/** Scarpe che con le nuove sedute hanno passato la soglia: [{ shoe, level: 'warn'|'over' }]. */
+export function shoeAlerts(before, after) {
+  const old = new Map(before.map(x => [x.id, x.state]));
+  const rank = { ok: 0, warn: 1, over: 2 };
+  return after.filter(x => !x.retired && rank[x.state] > rank[old.get(x.id) ?? 'ok']).map(x => ({ shoe: x, level: x.state }));
+}
+
+/** Aggiornamenti per creare/modificare una scarpa (id nuovo → creazione). */
+export function shoeUpdates(id, v, now = Date.now(), isNew = false) {
+  const u = {
+    [`shoes/${id}/name`]: String(v.name || '').trim().slice(0, 60) || 'Scarpe',
+    [`shoes/${id}/limit`]: Number(v.limit) > 0 ? Math.round(Number(v.limit)) : SHOE_LIMIT,
+    [`shoes/${id}/startKm`]: Number(v.startKm) > 0 ? Math.round(Number(v.startKm) * 10) / 10 : null,
+  };
+  if (isNew) u[`shoes/${id}/createdAt`] = now;
+  return u;
+}

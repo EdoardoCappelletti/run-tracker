@@ -6,7 +6,7 @@
 import { emptyPlanRecord, duplicatePlanRecord, sanitizeSession, sanitizeInfo, sanitizeExercise, addSessionUpdates, editSessionUpdates,
   deleteSessionUpdates, moveSessionUpdates, duplicateWeekUpdates, deleteWeekUpdates, nextWeekNumber, weekNumbers, typeSuggestions,
   addItemUpdates, editItemUpdates, deleteItemUpdates, newId, repeatWeekUpdates, nextPlanTitle } from '../src/logic/planEdit.js';
-import { groupByWeek, progress, nextSession, toggleDoneUpdates, undoUpdates, fatigueLabel, FATIGUE_SCALE, focusPlan, weekStrip, dayShort, skipUpdates, isClosed, resetUpdates, yearTotals, diaryEntries, filterDiary, groupDiaryByMonth, diaryDay, diaryToCsv, diaryFileName, applyDiaryFilter, emptyDiaryFilter, diaryTypes, diaryPlans, diaryFilterChips, removeDiaryFilter, periodRange, pinnedPlanId, pinUpdates, isExtraPlan, extraPlanId, extraSession, extraPlanRecord, dayName, personalRecords, yearTotals as yt2, sortDiary, DIARY_SORTS, weekBounds, weekTotals, weekGoal, goalProgress, recentWeeklyAverage, goalWrite, isHiddenPlan, settingsPlanId, monthGrid, entriesByDay, monthTotals, shiftMonth, monthLabel } from '../src/logic/planStats.js';
+import { groupByWeek, progress, nextSession, toggleDoneUpdates, undoUpdates, fatigueLabel, FATIGUE_SCALE, focusPlan, weekStrip, dayShort, skipUpdates, isClosed, resetUpdates, yearTotals, diaryEntries, filterDiary, groupDiaryByMonth, diaryDay, diaryToCsv, diaryFileName, applyDiaryFilter, emptyDiaryFilter, diaryTypes, diaryPlans, diaryFilterChips, removeDiaryFilter, periodRange, pinnedPlanId, pinUpdates, isExtraPlan, extraPlanId, extraSession, extraPlanRecord, dayName, personalRecords, yearTotals as yt2, sortDiary, DIARY_SORTS, weekBounds, weekTotals, weekGoal, goalProgress, recentWeeklyAverage, goalWrite, isHiddenPlan, settingsPlanId, monthGrid, entriesByDay, monthTotals, shiftMonth, monthLabel, shoesList, shoeForSession, shoeAlerts, shoeUpdates, settingsWrite } from '../src/logic/planStats.js';
 import { parsePlan, planToRecord, planToCsv, sortedList } from '../src/logic/csvPlan.js';
 import { applyPathUpdates } from '../src/data/LocalStore.js';
 
@@ -251,7 +251,7 @@ t('diario: ordine, ricerca, mesi', () => {
   const csv = diaryToCsv(e), lines = csv.slice(1).trim().split('\r\n');
   same([csv[0], lines.length, lines[0].split(';')[0], lines[1].split(';')[0], lines[4].split(';')[0]], ['﻿', 5, 'Data', '30/11/2026', '']);
   same(lines[2].split(';').slice(6, 9), ['3', '35', '11:40']);
-  same(lines[1].endsWith(";Ginocchio un po' dolorante"), true);
+  same(lines[1].endsWith(";Ginocchio un po' dolorante;"), true);
   same(diaryToCsv([{ ...e[0], notes: 'a; "b"' }]).includes(String.fromCharCode(34) + 'a; ' + String.fromCharCode(34,34) + 'b' + String.fromCharCode(34,34,34)), true);
   same(diaryFileName(new Date(2026, 0, 5)), 'diario-2026-01-05.csv');
   // filtri
@@ -374,6 +374,38 @@ t('calendario del diario', () => {
   same(monthTotals(e, '2026-12'), { sessions: 2, km: 4.5, min: 48, days: 1 });
   same([shiftMonth('2026-12', 1), shiftMonth('2026-01', -1), shiftMonth('2026-05', 0)], ['2027-01', '2025-12', '2026-05']);
   same(monthLabel('2026-12'), 'Dicembre 2026');
+});
+t('scarpe', () => {
+  same(settingsWrite({}, { 'shoes/a/name': 'Pegasus', 'shoes/a/limit': 700, 'shoes/a/startKm': null, defaultShoe: 'a' }),
+    { create: { title: 'Impostazioni', kind: 'settings', source: 'settings', shoes: { a: { name: 'Pegasus', limit: 700 } }, defaultShoe: 'a' } });
+  same(shoeUpdates('a', { name: '  Pegasus 40 ', limit: 650, startKm: 120.4 }, 5, true), { 'shoes/a/name': 'Pegasus 40', 'shoes/a/limit': 650, 'shoes/a/startKm': 120.4, 'shoes/a/createdAt': 5 });
+  same(shoeUpdates('a', { name: '', limit: 0, startKm: 0 })['shoes/a/name'], 'Scarpe');
+  const plans = {
+    s: { title: 'Impostazioni', kind: 'settings', defaultShoe: 'a', shoes: {
+      a: { name: 'Pegasus', limit: 100, startKm: 50, createdAt: 1 },
+      b: { name: 'Trail', limit: 700, createdAt: 2 },
+      c: { name: 'Vecchie', limit: 500, retired: true, createdAt: 0 },
+    } },
+    p: { title: 'P', sessions: {
+      x: { order: 0, week: 1, type: 'Corsa', done: true, date: '2026-12-01', distance: 30, shoe: 'a' },
+      y: { order: 1, week: 1, type: 'Corsa', done: true, date: '2026-12-03', distance: 6, shoe: 'b' },
+      z: { order: 2, week: 1, type: 'Corsa', done: false, distance: 99, shoe: 'a' },
+      w: { order: 3, week: 1, type: 'Corsa', done: true, distance: 5, shoe: 'sparita' },
+    } },
+  };
+  const L = shoesList(plans);
+  same(L.map(x => [x.id, x.km, x.pct, x.state, x.sessions, x.isDefault, x.retired]), [['a', 80, 80, 'ok', 1, true, false], ['b', 6, 1, 'ok', 1, false, false], ['c', 0, 0, 'ok', 0, false, true]]);
+  same([shoeForSession(plans, { type: 'Corsa' }), shoeForSession(plans, { type: 'Pesi' }), shoeForSession(plans, { type: 'Pesi', shoe: 'b' }), shoeForSession(plans, { type: 'Corsa', shoe: 'sparita' })], ['a', '', 'b', 'a']);
+  plans.p.sessions.v = { order: 4, week: 1, type: 'Corsa', done: true, date: '2026-12-05', distance: 8, shoe: 'a' };
+  const L2 = shoesList(plans);
+  same([L2[0].km, L2[0].state], [88, 'warn']);
+  same(shoeAlerts(L, L2).map(x => [x.shoe.id, x.level]), [['a', 'warn']]);
+  plans.p.sessions.v.distance = 25;
+  same(shoeAlerts(L, shoesList(plans)).map(x => [x.shoe.id, x.level, x.shoe.pct]), [['a', 'over', 100]]);
+  same(shoeAlerts(shoesList(plans), shoesList(plans)), []);
+  const e = diaryEntries(plans);
+  same(e.find(x => x.sid === 'y').shoeName, 'Trail');
+  same(diaryToCsv(e.filter(x => x.sid === 'y')).split('\r\n')[1].split(';').slice(-1)[0], 'Trail');
 });
 document.getElementById('summary').innerHTML = `<strong class="${fail ? 'ko' : 'ok'}" id="result">${fail ? 'FALLITI' : 'TUTTI OK'}: ${pass} ok, ${fail} falliti</strong>`;
 </script></body></html>

@@ -201,6 +201,7 @@ function entryHtml(e) {
   const pc = paceSec(e.distance, e.duration);
   if (pc != null) meta.push(['pace', `${formatPace(pc)} /km`]);
   if (e.fatigue != null) meta.push(['fat', `${icon('flame')} ${e.fatigue}/10 · ${esc(fatigueLabel(e.fatigue))}`]);
+  if (e.shoeName) meta.push(['shoe', `${icon('shoe')} ${esc(e.shoeName)}`]);
   const hasNote = !!e.notes;
   return `
     <li class="d-entry tone-${typeTone(e.type)}">

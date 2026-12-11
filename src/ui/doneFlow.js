@@ -7,6 +7,8 @@ import { state } from '../utils/state.js';
 import { toggleDoneUpdates, undoUpdates, skipUpdates, FATIGUE_SCALE, paceSec, formatPace, personalRecords, brokenRecords } from '../logic/planStats.js';
 import { parseDistance, parseDuration, formatDistance, formatDuration } from '../logic/csvPlan.js';
 import { watchGoal } from './weekGoal.js';
+import { shoePicker, bindShoePicker, watchShoes } from './shoes.js';
+import { shoeForSession } from '../logic/planStats.js';
 
 const NOTES_MAX = 2000;
 
@@ -15,6 +17,7 @@ const NOTES_MAX = 2000;
 export function doneSheet(session, prefill = {}) {
   const what = [session.day, session.type].filter(Boolean).join(' · ') || 'Seduta';
   let fat = Number.isInteger(session.fatigue) ? session.fatigue : null;
+  const shoe = shoeForSession(state.plans, session);
   return openCustom((body, done) => {
     body.innerHTML = `
       <h2 class="sheet-title">Com'è andata?</h2>
@@ -36,6 +39,7 @@ export function doneSheet(session, prefill = {}) {
             <input name="duration" inputmode="numeric" autocomplete="off" placeholder="40 o 1:05" value="${esc(session.duration ?? prefill.duration ?? '')}"></label>
         </div>
         <p class="pace-line" aria-live="polite" hidden></p>
+        ${shoePicker(shoe)}
         <label class="field"><span class="field-label">Note <span class="mute">(facoltative)</span></span>
           <textarea name="notes" rows="3" maxlength="${NOTES_MAX}" placeholder="Come è andata? Dolori, sensazioni…">${esc(session.notes || '')}</textarea></label>
         <p class="form-error" role="alert" hidden></p>
@@ -46,6 +50,7 @@ export function doneSheet(session, prefill = {}) {
         <p class="done-undo"><button class="link-btn" type="button" data-x="undo">Segnata per sbaglio? Annulla “Fatta”</button></p>
       </form>`;
     const form = body.querySelector('form');
+    const getShoe = bindShoePicker(body, shoe);
     const desc = body.querySelector('.fatigue-desc');
     const paint = () => {
       body.querySelectorAll('.fat-btn').forEach(b => {
@@ -75,7 +80,7 @@ export function doneSheet(session, prefill = {}) {
       const duration = parseDuration(form.elements.namedItem('duration').value);
       const bad = Number.isNaN(distance) ? 'Km: scrivi un numero, es. 4,2.' : Number.isNaN(duration) ? 'Durata: minuti, es. 40 oppure 1:05.' : '';
       if (bad) { err.textContent = bad; err.hidden = false; form.elements.namedItem(Number.isNaN(distance) ? 'distance' : 'duration').focus(); return; }
-      done({ fatigue: fat, distance, duration, notes: form.elements.namedItem('notes').value.trim().slice(0, NOTES_MAX) });
+      done({ fatigue: fat, distance, duration, notes: form.elements.namedItem('notes').value.trim().slice(0, NOTES_MAX), shoe: getShoe() });
     };
     form.addEventListener('keydown', (e) => {
       if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); form.requestSubmit(); }
@@ -96,11 +101,12 @@ export async function completeSession(sid, session, write, prefill = {}) {
   const planId = Object.keys(plansNow).find(id => plansNow[id]?.sessions?.[sid] === session);
   const recBefore = planId ? personalRecords(plansNow) : null;
   const goalCheck = watchGoal();
+  const shoeCheck = watchShoes();
   const u = toggleDoneUpdates(session);
   await write(paths(u));
   const r = await doneSheet(session, prefill);
   const back = { ...undoUpdates(session, u), fatigue: session.fatigue ?? null, notes: session.notes ?? null,
-    distance: session.distance ?? null, duration: session.duration ?? null };
+    distance: session.distance ?? null, duration: session.duration ?? null, shoe: session.shoe ?? null };
   if (r?.undo) {
     await write(paths(back));
     toast('Annullato: la seduta è di nuovo da fare');
@@ -112,12 +118,14 @@ export async function completeSession(sid, session, write, prefill = {}) {
     if ((r.notes || '') !== (session.notes || '')) extra.notes = r.notes || null;
     if ((r.distance ?? null) !== (session.distance ?? null)) extra.distance = r.distance ?? null;
     if ((r.duration ?? null) !== (session.duration ?? null)) extra.duration = r.duration ?? null;
+    if ((r.shoe || null) !== (session.shoe || null)) extra.shoe = r.shoe || null;
     if (Object.keys(extra).length) await write(paths(extra));
   }
   const what = [session.day, session.type].filter(Boolean).join(' · ') || 'seduta';
   toast(`Fatta: ${what}`, 'ok', { label: 'Annulla', run: () => write(paths(back)) });
   if (recBefore && r && (r.distance != null || r.duration != null)) announceRecords(recBefore, plansNow, planId, sid, { ...session, ...u, ...r });
   goalCheck();
+  shoeCheck();
 }
 
 const RECORD_TEXT = {

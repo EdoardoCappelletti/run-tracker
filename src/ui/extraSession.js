@@ -12,6 +12,8 @@ import {
 import { parseDistance, parseDuration, formatDistance } from '../logic/csvPlan.js';
 import { announceRecordsBetween } from './doneFlow.js';
 import { watchGoal } from './weekGoal.js';
+import { shoePicker, bindShoePicker, watchShoes } from './shoes.js';
+import { shoeForSession } from '../logic/planStats.js';
 
 const NOTES_MAX = 2000;
 
@@ -20,6 +22,7 @@ function extraSheet(s) {
   const editing = !!s;
   let fat = Number.isInteger(s?.fatigue) ? s.fatigue : null;
   let type = s?.type || 'Corsa';
+  const shoeSel = shoeForSession(state.plans, s || { type });
   return openCustom((body, done) => {
     body.innerHTML = `
       <h2 class="sheet-title">${editing ? 'Seduta fuori piano' : 'Aggiungi una seduta fuori piano'}</h2>
@@ -49,6 +52,7 @@ function extraSheet(s) {
             <input name="duration" inputmode="numeric" autocomplete="off" placeholder="40 o 1:05" value="${esc(s?.duration ?? '')}"></label>
         </div>
         <p class="pace-line" aria-live="polite" hidden></p>
+        ${shoePicker(shoeSel)}
         <label class="field"><span class="field-label">Note <span class="mute">(facoltative)</span></span>
           <textarea name="notes" rows="3" maxlength="${NOTES_MAX}" placeholder="Con chi, dove, sensazioni…">${esc(s?.notes || '')}</textarea></label>
         <p class="form-error" role="alert" hidden></p>
@@ -59,6 +63,7 @@ function extraSheet(s) {
       </form>`;
     const form = body.querySelector('form');
     const f = (n) => form.elements.namedItem(n);
+    const getShoe = bindShoePicker(body, shoeSel);
     const desc = body.querySelector('.fatigue-desc');
     const paint = () => {
       body.querySelectorAll('.fat-btn').forEach(b => {
@@ -100,7 +105,7 @@ function extraSheet(s) {
         f(bad.startsWith('Km') || bad.startsWith('Scrivi') ? 'distance' : bad.startsWith('Durata') ? 'duration' : 'date').focus();
         return;
       }
-      done({ date, type: f('type').value.trim() || type, distance, duration, fatigue: fat, notes: f('notes').value.trim().slice(0, NOTES_MAX) });
+      done({ date, type: f('type').value.trim() || type, distance, duration, fatigue: fat, notes: f('notes').value.trim().slice(0, NOTES_MAX), shoe: getShoe() });
     };
     paint(); paintTypes(); paintPace();
   }).then(v => v ?? null);
@@ -112,6 +117,7 @@ export async function addExtraSession() {
   if (!v) return;
   const before = personalRecords(state.plans);
   const goalCheck = watchGoal();
+  const shoeCheck = watchShoes();
   const sid = newId('x');
   const session = extraSession(v);
   const planId = extraPlanId(state.plans);
@@ -129,6 +135,7 @@ export async function addExtraSession() {
   });
   if (session.distance != null || session.duration != null) announceRecordsBetween(before, state.plans);
   goalCheck();
+  shoeCheck();
 }
 
 /** Modifica o elimina una seduta fuori piano. */
@@ -145,6 +152,8 @@ export async function editExtraSession(planId, sid) {
     toast('Seduta eliminata', 'ok', { label: 'Annulla', run: () => state.store.updatePlan(planId, { [`sessions/${sid}`]: s }) });
     return;
   }
+  const shoeCheck = watchShoes();
   await state.store.updatePlan(planId, { [`sessions/${sid}`]: extraSession(v, s.order) });
+  shoeCheck();
   toast('Seduta aggiornata', 'ok');
 }

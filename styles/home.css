@@ -291,7 +291,8 @@ button.next-up-open:hover { color: var(--c-accent); }
 .goal-day.today { box-shadow: 0 0 0 2px var(--c-text) inset; }
 .goal-day.today.on { box-shadow: 0 0 0 2px var(--c-surface), 0 0 0 4px var(--c-accent); }
 .home-adds { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 12px 0 22px; }
-.home-adds.one { grid-template-columns: 1fr; }
+.home-adds.n1 { grid-template-columns: 1fr; }
+.home-adds.n3 > :last-child { grid-column: 1 / -1; }
 .home-adds .extra-add { margin-top: 0; padding: 0 10px; text-align: center; }
 .stepper { display: flex; align-items: center; gap: 8px; }
 .stepper input { width: 110px; text-align: center; font: 700 1.3rem var(--f-display); }
@@ -321,3 +322,36 @@ button.next-up-open:hover { color: var(--c-accent); }
 .cal-sum .dot { color: var(--c-mute); }
 .f-day { border-color: var(--c-text); background: var(--c-surface-2); }
 @media (min-width: 720px) { .cal { padding: 14px 18px 12px; } .cal-grid { gap: 6px; } .cal-day { aspect-ratio: auto; height: 48px; max-height: none; } }
+
+/* scarpe */
+.shoes-card { margin-top: 12px; padding: 14px 16px; border-radius: var(--r); border: 1px solid var(--c-line); background: var(--c-surface); }
+.shoes-card .goal-head .ic { width: 17px; height: 17px; color: var(--c-accent); }
+.shoe-row { margin-top: 10px; }
+.shoe-top { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-bottom: 5px; }
+.shoe-top strong { font-size: .98rem; min-width: 0; overflow-wrap: anywhere; }
+.shoe-km { font-size: .88rem; color: var(--c-mute); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.shoe-km b { color: var(--c-text); }
+.shoe-bar { height: 8px; }
+.shoe-bar span { background: var(--c-ok); }
+.warn .shoe-bar span { background: #e0a100; }
+.over .shoe-bar span { background: var(--c-danger); }
+.shoe-msg { margin: 5px 0 0; font-size: .86rem; display: flex; gap: 5px; align-items: center; }
+.shoe-msg .ic { width: 15px; height: 15px; flex: none; }
+.warn .shoe-msg { color: #a36f00; } .over .shoe-msg { color: var(--c-danger); font-weight: 600; }
+[data-theme="dark"] .warn .shoe-msg { color: #f2c14e; }
+.shoe-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
+.shoe-item { display: flex; flex-direction: column; gap: 7px; width: 100%; text-align: left; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--c-line); background: var(--c-surface); color: var(--c-text); font: inherit; cursor: pointer; }
+.shoe-item:hover { border-color: var(--c-accent); }
+.shoe-item-main { display: flex; flex-direction: column; gap: 2px; }
+.shoe-item-main .mute { font-size: .86rem; }
+.shoe-def { font-size: .72rem; font-weight: 700; color: var(--c-accent); text-transform: uppercase; letter-spacing: .04em; }
+.shoe-retired { margin-top: 14px; }
+.shoe-retired summary { cursor: pointer; font-weight: 700; color: var(--c-mute); margin-bottom: 8px; }
+.shoe-limits { margin-top: 8px; }
+.shoe-limits .chip { min-height: 34px; }
+.shoe-stat { font-size: .88rem; margin: 10px 0 0; }
+.shoe-more { display: flex; justify-content: space-between; margin-top: 10px; }
+.shoe-pick .chip { display: inline-flex; align-items: center; gap: 6px; }
+.shoe-pick .chip .ic { width: 16px; height: 16px; }
+.d-meta .ic { flex: none; }
+.empty-note { margin: 6px 0 12px; }

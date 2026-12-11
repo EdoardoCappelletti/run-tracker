@@ -37,8 +37,25 @@
               },
               "notes": {
                 ".validate": "newData.isString() && newData.val().length <= 2000"
+              },
+              "shoe": {
+                ".validate": "newData.isString() && newData.val().length <= 40"
               }
             }
+          },
+          "shoes": {
+            "$shoeId": {
+              ".validate": "$shoeId.length <= 40 && newData.hasChildren(['name'])",
+              "name": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 60" },
+              "limit": { ".validate": "newData.isNumber() && newData.val() >= 50 && newData.val() <= 5000" },
+              "startKm": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 10000" },
+              "retired": { ".validate": "newData.isBoolean()" },
+              "createdAt": { ".validate": "newData.isNumber()" },
+              "$other": { ".validate": false }
+            }
+          },
+          "defaultShoe": {
+            ".validate": "newData.isString() && newData.val().length <= 40"
           },
           "shareId": {
             ".validate": "newData.isString() && newData.val().length <= 40"
