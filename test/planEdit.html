@@ -6,7 +6,7 @@
 import { emptyPlanRecord, duplicatePlanRecord, sanitizeSession, sanitizeInfo, sanitizeExercise, addSessionUpdates, editSessionUpdates,
   deleteSessionUpdates, moveSessionUpdates, duplicateWeekUpdates, deleteWeekUpdates, nextWeekNumber, weekNumbers, typeSuggestions,
   addItemUpdates, editItemUpdates, deleteItemUpdates, newId } from '../src/logic/planEdit.js';
-import { groupByWeek, progress, nextSession, toggleDoneUpdates, undoUpdates, fatigueLabel, FATIGUE_SCALE } from '../src/logic/planStats.js';
+import { groupByWeek, progress, nextSession, toggleDoneUpdates, undoUpdates, fatigueLabel, FATIGUE_SCALE, focusPlan, weekStrip, dayShort } from '../src/logic/planStats.js';
 import { parsePlan, planToRecord, planToCsv, sortedList } from '../src/logic/csvPlan.js';
 import { applyPathUpdates } from '../src/data/LocalStore.js';
 
@@ -135,6 +135,30 @@ t('annulla dopo Fatto: torna com\'era (data compresa)', () => {
 t('etichette fatica', () => {
   same(fatigueLabel(1), 'Molto facile'); same(fatigueLabel(10), 'Al limite'); same(fatigueLabel(0), ''); same(fatigueLabel(null), ''); same(fatigueLabel(5.5), '');
   for (let i = 1; i <= 10; i++) assert(FATIGUE_SCALE[i].label && FATIGUE_SCALE[i].hint, 'etichetta ' + i);
+});
+t('focusPlan: il piano usato più di recente con sedute da fare', () => {
+  const mk = (sessions, updatedAt) => ({ title: 'x', updatedAt, sessions: Object.fromEntries(sessions.map((s, i) => ['s' + i, { order: i, week: 1, day: 'Lun', ...s }])) });
+  const plans = {
+    a: mk([{ done: true, date: '2026-12-01' }, { done: false }], 100),
+    b: mk([{ done: true, date: '2026-12-10' }, { done: false, type: 'Corsa' }], 50),
+    c: mk([{ done: true, date: '2026-12-11' }], 999),          // completato: non scelto finché ce n'è uno con sedute da fare
+    v: { title: 'vuoto', updatedAt: 2000 },                    // senza sedute: ignorato
+  };
+  const f = focusPlan(plans); same(f.id, 'b'); same(f.next.type, 'Corsa');
+  same(focusPlan({ c: plans.c, v: plans.v }).id, 'c'); same(focusPlan({ c: plans.c }).next, null);
+  same(focusPlan({ v: plans.v }), null); same(focusPlan({}), null);
+  same(focusPlan({ a: mk([{ done: false }], 1), d: mk([{ done: false }], 5) }).id, 'd', 'a parità: ultima modifica');
+});
+t('weekStrip: settimana corrente con fatta / prossima / da fare', () => {
+  const p = { sessions: {
+    a: { order: 0, week: 1, day: 'Lunedì', done: true }, b: { order: 1, week: 1, day: 'Mercoledì', done: true },
+    c: { order: 2, week: 2, day: 'Lunedì', done: true }, d: { order: 3, week: 2, day: 'Mercoledì', done: false },
+    e: { order: 4, week: 2, day: 'Sab/Dom', type: 'Opzionale', done: false }, f: { order: 5, week: 2, day: 'Venerdì', done: false },
+  } };
+  const w = weekStrip(p); same(w.week, 2); same([w.done, w.total], [1, 4]);
+  same(w.items.map(i => i.state), ['done', 'next', 'todo', 'todo']); same(w.items.map(i => i.optional), [false, false, true, false]);
+  same(weekStrip({}), null);
+  same([dayShort('Lunedì'), dayShort('Sab/Dom'), dayShort(''), dayShort('Lun')], ['Lun', 'Sab/Dom', '·', 'Lun']);
 });
 t('newId diversi', () => { assert(newId('s') !== newId('s')); assert(/^s[a-z0-9]+$/.test(newId('s'))); });
 

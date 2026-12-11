@@ -152,3 +152,42 @@ export function undoUpdates(session, updates) {
   if ('done' in u && u.done === null) u.done = false;
   return u;
 }
+
+/**
+ * Piano da mostrare in home: tra quelli con una seduta da fare, il più usato di recente
+ * (ultima seduta fatta, poi ultima modifica). Ritorna { id, plan, next } oppure, se sono tutti
+ * completati, { id, plan, next: null } del più recente; null se non c'è nessuna seduta.
+ * plans: { id: plan }
+ */
+export function focusPlan(plans) {
+  const list = Object.entries(plans || {})
+    .map(([id, plan]) => ({ id, plan, next: nextSession(plan), total: progress(plan).total, last: lastActivity(plan) }))
+    .filter(x => x.total > 0)
+    .sort((a, b) => (b.last || '').localeCompare(a.last || '') || (b.plan.updatedAt || 0) - (a.plan.updatedAt || 0));
+  const pick = list.find(x => x.next) || list[0];
+  return pick ? { id: pick.id, plan: pick.plan, next: pick.next } : null;
+}
+
+/** Riga "questa settimana": sedute della settimana corrente con stato done / next / todo e opzionali. */
+export function weekStrip(plan) {
+  const week = currentWeek(plan);
+  const next = nextSession(plan);
+  const g = groupByWeek(plan).find(w => w.week === week);
+  if (!g) return null;
+  return {
+    week, done: g.done, total: g.total,
+    items: g.sessions.map(s => ({
+      id: s.id, day: s.day || '', type: s.type || '',
+      state: s.done ? 'done' : (next && s.id === next.id ? 'next' : 'todo'),
+      optional: isOptional(s),
+    })),
+  };
+}
+
+/** Etichetta corta del giorno per la riga settimana: "Lunedì" → "Lun", "Sab/Dom" resta. */
+export function dayShort(day) {
+  const d = String(day || '').trim();
+  if (!d) return '·';
+  if (d.includes('/')) return d.length <= 7 ? d : d.slice(0, 7);
+  return d.length <= 3 ? d : d.slice(0, 3);
+}

@@ -26,6 +26,7 @@ Struttura presa dal D&D Combat Tracker (`~/Documents/GitHub/dnd-tracker`, repo T
 | `src/data/LocalStore.js` | Stessa interfaccia su `localStorage` (`run-tracker:plans:v1`); `applyPathUpdates` imita `update()` di Firebase (null cancella) |
 | `src/views/home.js` | Accesso, carte dei piani, import da bottone e trascinamento |
 | `src/views/importPlan.js` | File → `parsePlan` → foglio di anteprima (titolo modificabile) → `createPlan` |
+| (home) | `#next-up`: riquadro "Prossima seduta" con Fatta + riga settimana (`focusPlan`, `weekStrip`, `dayShort` in planStats.js) |
 | `src/views/plan.js` | Vista piano (`state.ui.edit` = modalità Modifica: bottoni per sedute/settimane/promemoria/esercizi; `state.openInEdit` la attiva all'apertura di un piano appena creato): riepilogo, info, schede Sedute/Esercizi/Andamento, editor seduta, menu (rinomina, esporta, azzera, elimina). Non ridisegna mentre si scrive in una textarea/data (`pendingRender`, ridisegno al focusout); le note si salvano 0,7 s dopo l'ultimo tasto e all'uscita |
 | `src/ui/dialogs.js` | `askConfirm`, `askText`, `openCustom` (in coda, Promise). Un unico `<dialog>` riusato: l'evento `close` del foglio precedente può arrivare col nuovo già aperto, perciò `onclose` conta solo se `!dlg.open` |
 | `styles/base.css` | Variabili `--c-*`/`--f-*` per i due temi, colori dei tipi (`.tone-*` → `--tone`), bottoni, campi, fogli, toast |
