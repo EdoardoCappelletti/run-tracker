@@ -1,7 +1,7 @@
 // planForms.js — fogli per creare/modificare: piano nuovo, seduta, promemoria, esercizio.
 // Ritornano i valori già validati (logic/planEdit.js) oppure null se si annulla.
 import { openCustom } from './dialogs.js';
-import { esc } from '../utils/dom.js';
+import { esc, icon } from '../utils/dom.js';
 import { DAYS, DAY_SHORT, MAX_WEEK, sanitizeSession, sanitizeInfo, sanitizeExercise } from '../logic/planEdit.js';
 
 function formSheet(title, fieldsHtml, okLabel, validate) {
@@ -100,4 +100,76 @@ export function newPlanForm() {
       const days = [...f.querySelectorAll('input[name="days"]:checked')].map(x => +x.value);
       return { value: { title, weeks, days } };
     });
+}
+
+/**
+ * Scelta iniziale di "Nuovo piano". Ritorna 'manual' | 'example' | null.
+ * "Importa .csv" chiama pickFile() nel clic stesso (gesto dell'utente) e chiude; "Scarica modello" è un link download.
+ */
+export function newPlanChooser({ pickFile }) {
+  return openCustom((body, done) => {
+    const main = () => {
+      body.innerHTML = `
+        <div class="sheet-head">
+          <h2 class="sheet-title">Nuovo piano</h2>
+          <button class="icon-btn info-btn" type="button" data-x="info" aria-label="Informazioni sul file .csv" title="Informazioni sul file .csv">${icon('info')}</button>
+        </div>
+        <div class="choice-list">
+          <button class="choice" type="button" data-x="manual">
+            <span class="choice-ic">${icon('edit')}</span>
+            <span class="choice-text"><strong>Manuale</strong><span>Scegli settimane e giorni, poi scrivi le sedute.</span></span>
+            ${icon('chevron', 'choice-go')}
+          </button>
+          <button class="choice" type="button" data-x="import">
+            <span class="choice-ic">${icon('upload')}</span>
+            <span class="choice-text"><strong>Importa .csv</strong><span>Da Excel, Numbers o Google Fogli, con anteprima prima di salvare.</span></span>
+            ${icon('chevron', 'choice-go')}
+          </button>
+          <a class="choice" href="data/esempi/modello-piano.csv" download="modello-piano.csv" data-x="template">
+            <span class="choice-ic">${icon('download')}</span>
+            <span class="choice-text"><strong>Scarica modello .csv</strong><span>Un file già impostato da compilare e poi importare.</span></span>
+            ${icon('chevron', 'choice-go')}
+          </a>
+        </div>
+        <div class="sheet-actions"><button class="btn ghost" type="button" data-x="cancel">Annulla</button></div>`;
+      body.querySelector('[data-x="manual"]').onclick = () => done('manual');
+      body.querySelector('[data-x="import"]').onclick = () => { pickFile(); done(null); };
+      body.querySelector('[data-x="template"]').onclick = () => setTimeout(() => done(null), 0);   // il download parte, poi si chiude
+      body.querySelector('[data-x="info"]').onclick = info;
+      body.querySelector('[data-x="cancel"]').onclick = () => done(null);
+      body.querySelector('[data-x="manual"]').focus();
+    };
+    const info = () => {
+      body.innerHTML = `
+        <div class="sheet-head">
+          <button class="icon-btn" type="button" data-x="back" aria-label="Indietro">${icon('back')}</button>
+          <h2 class="sheet-title">Il file .csv</h2>
+        </div>
+        <div class="format-body">
+          <p>Lo stesso formato dell'Excel “Piano corsa”, salvato come <em>CSV UTF-8</em> (Excel: File → Salva con nome → CSV UTF-8; Google Fogli: File → Scarica → .csv). Virgola o punto e virgola vanno bene.</p>
+          <ol>
+            <li><strong>Promemoria</strong> (facoltativi): righe <code>Titolo,Testo</code> in cima, es. <code>Ritmo corsa,8-8,5 km/h…</code>.</li>
+            <li><strong>Intestazione delle sedute</strong>: <code>Sett.,Giorno,Tipo,Allenamento,Fatto,Data,Fatica (1-10),Note</code>. Le colonne si riconoscono dal nome, anche in un altro ordine; obbligatoria solo <code>Allenamento</code>.</li>
+            <li><strong>Una riga per seduta</strong>. <code>Fatto</code> = TRUE/FALSE (o VERO/FALSO, sì, x) · <code>Data</code> = gg/mm/aaaa · <code>Fatica</code> = 1–10. <code>Sett.</code> vuota = come la riga sopra.</li>
+            <li><strong>Esercizi</strong> (facoltativi): una riga vuota, poi <code>Esercizio,Serie,Ripetizioni,Note</code> e un esercizio per riga.</li>
+          </ol>
+          <pre class="csv-sample">Ritmo corsa,"8-8,5 km/h, devi riuscire a parlare"
+
+Sett.,Giorno,Tipo,Allenamento,Fatto,Data,Fatica (1-10),Note
+1,Lunedì,Corsa,"6 × (2' corsa / 2' camminata)",FALSE,,,
+1,Mercoledì,Camminata in salita,"35' al 10%",FALSE,,,
+
+Esercizio,Serie,Ripetizioni,Note
+Squat,3,10,</pre>
+          <p class="mute">Puoi anche trascinare un file .csv sulla pagina. “Esporta .csv” da un piano produce lo stesso formato, con i progressi.</p>
+        </div>
+        <div class="sheet-actions">
+          <button class="btn ghost wide" type="button" data-x="example">${icon('plus')} Prova il piano di esempio (Piano corsa – Mese 1)</button>
+        </div>`;
+      body.querySelector('[data-x="back"]').onclick = main;
+      body.querySelector('[data-x="example"]').onclick = () => done('example');
+      body.querySelector('[data-x="back"]').focus();
+    };
+    main();
+  }).then(v => v ?? null);
 }

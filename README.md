@@ -8,7 +8,8 @@ Stessa struttura del [D&D Combat Tracker](https://github.com/Teom99/dnd-tracker)
 
 ## Caratteristiche
 
-- **Crea un piano da zero** ("Nuovo piano": nome, settimane, giorni di allenamento) e **modificalo** quando vuoi: aggiungi/modifica/sposta/elimina sedute, duplica o elimina settimane, promemoria ed esercizi (bottone ✎ nel piano)
+- **Un solo bottone "Nuovo piano"** con tre scelte: **Manuale** (nome, settimane, giorni di allenamento), **Importa .csv**, **Scarica modello .csv**; il tasto **i** spiega il formato e offre il piano di esempio. Si può anche trascinare un .csv sulla pagina
+- **Piano manuale** e **modificalo** quando vuoi: aggiungi/modifica/sposta/elimina sedute, duplica o elimina settimane, promemoria ed esercizi (bottone ✎ nel piano)
 - **Duplica piano** (es. dal Mese 1 al Mese 2) con i progressi azzerati
 - **Import .csv** con anteprima (nome modificabile, settimane, sedute, tipi, avvisi sulle righe strane); trascina il file sulla pagina o usa "Importa .csv"
 - **Piano di esempio** già pronto (Piano corsa – Mese 1, con la tabella dei pesi) e **modello .csv** scaricabile

@@ -212,3 +212,4 @@ fieldset.field legend { padding: 0; margin-bottom: 6px; }
 .day-chip span { display: inline-grid; place-items: center; min-width: 48px; min-height: 40px; padding: 0 10px; border: 1px solid var(--c-line); border-radius: 999px; font-weight: 600; font-size: .9rem; background: var(--c-surface); }
 .day-chip input:checked + span { background: var(--c-accent); border-color: var(--c-accent); color: var(--c-on-accent); }
 .day-chip input:focus-visible + span { outline: 2px solid var(--c-focus); outline-offset: 2px; }
+.btn.wide { width: 100%; }

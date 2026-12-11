@@ -3,7 +3,7 @@ import { state } from '../utils/state.js';
 import { $, esc, icon, toast } from '../utils/dom.js';
 import { progress, nextSession, lastActivity, relativeDay } from '../logic/planStats.js';
 import { importFile, importExample } from './importPlan.js';
-import { newPlanForm } from '../ui/planForms.js';
+import { newPlanForm, newPlanChooser } from '../ui/planForms.js';
 import { emptyPlanRecord } from '../logic/planEdit.js';
 import { isPermissionError } from '../data/FirebaseStore.js';
 
@@ -15,9 +15,7 @@ export function initHome(nav) {
   $('#btn-guest').onclick = () => signIn('guest');
   $('#btn-upgrade').onclick = () => signIn('google');
   $('#btn-signout').onclick = () => state.store.signOut();
-  $('#btn-import').onclick = () => $('#file-input').click();
-  $('#btn-new').onclick = createPlan;
-  $('#btn-example').onclick = async () => { const id = await importExample(); if (id) navigate(id); };
+  $('#btn-new').onclick = choosePlan;
   $('#file-input').onchange = async (e) => {
     const f = e.target.files?.[0];
     e.target.value = '';
@@ -25,6 +23,16 @@ export function initHome(nav) {
     if (id) navigate(id);
   };
   initDropZone();
+}
+
+/**
+ * "Nuovo piano": foglio con Manuale / Importa .csv / Scarica modello (+ "i" col formato e il piano di esempio).
+ * Il selettore del file si apre DENTRO il clic (iPhone non lo apre da codice asincrono): lo fa il foglio stesso.
+ */
+async function choosePlan() {
+  const choice = await newPlanChooser({ pickFile: () => $('#file-input').click() });
+  if (choice === 'manual') return createPlan();
+  if (choice === 'example') { const id = await importExample(); if (id) navigate(id); }
 }
 
 /** Nuovo piano da zero: nome, settimane, giorni → si apre in modifica. */
@@ -107,7 +115,7 @@ export function renderHome() {
     list.innerHTML = `
       <div class="empty-state">
         <p><strong>Nessun piano ancora.</strong></p>
-        <p class="mute">Importa un file .csv oppure parti dal piano di esempio (Piano corsa – Mese 1).</p>
+        <p class="mute">Tocca “Nuovo piano” per crearne uno a mano o importarlo da un file .csv.</p>
       </div>`;
     return;
   }

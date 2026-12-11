@@ -35,12 +35,8 @@
 .ring-fill { stroke: var(--c-accent); stroke-linecap: round; transition: stroke-dashoffset .4s; }
 .ring text { transform: rotate(90deg); transform-origin: 20px 20px; font: 700 10px var(--f-body); fill: var(--c-text); text-anchor: middle; dominant-baseline: middle; }
 
-.drop-hint { margin-top: 16px; padding: 20px; border: 1.5px dashed var(--c-line); border-radius: var(--r); text-align: center; display: flex; flex-direction: column; gap: 12px; align-items: center; }
-.drop-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
 
-.format-help { margin-top: 16px; background: var(--c-surface); border: 1px solid var(--c-line); border-radius: var(--r); }
-.format-help summary { padding: 14px 16px; cursor: pointer; font-weight: 600; }
-.format-body { padding: 0 16px 16px; display: flex; flex-direction: column; gap: 10px; font-size: .95rem; }
+.format-body { display: flex; flex-direction: column; gap: 10px; font-size: .95rem; }
 .format-body ol { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; }
 
 .drop-overlay { position: fixed; inset: 0; z-index: 90; display: none; place-items: center; background: var(--c-veil); color: #fff; }
@@ -59,3 +55,23 @@ body.dragging .drop-overlay { display: grid; }
 .import-warn summary { cursor: pointer; color: var(--c-test); font-weight: 600; }
 .import-warn ul { margin: 6px 0 0; padding-left: 18px; font-size: .88rem; }
 @media (max-width: 420px) { .import-facts { grid-template-columns: repeat(2, 1fr); } }
+
+/* scelta di "Nuovo piano" */
+.sheet-head { display: flex; align-items: center; gap: 6px; margin-bottom: 12px; }
+.sheet-head .sheet-title { flex: 1; margin: 0; }
+.sheet-head .icon-btn:first-child { margin-left: -10px; }
+.info-btn { color: var(--c-accent); }
+.info-btn .ic { width: 24px; height: 24px; }
+.choice-list { display: flex; flex-direction: column; gap: 8px; }
+.choice {
+  display: flex; align-items: center; gap: 14px; width: 100%; padding: 14px; text-align: left;
+  border: 1px solid var(--c-line); border-radius: var(--r); background: var(--c-surface); color: var(--c-text);
+  font: inherit; text-decoration: none; cursor: pointer; transition: border-color .15s, background .15s;
+}
+.choice:hover { border-color: var(--c-accent); background: color-mix(in srgb, var(--c-accent) 6%, var(--c-surface)); }
+.choice-ic { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; background: color-mix(in srgb, var(--c-accent) 14%, transparent); color: var(--c-accent); }
+.choice-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.choice-text strong { font: 700 1.15rem/1.1 var(--f-display); text-transform: uppercase; letter-spacing: .02em; }
+.choice-text span { font-size: .88rem; color: var(--c-mute); }
+.choice-go { color: var(--c-mute); }
+.csv-sample { margin: 0; padding: 10px 12px; border-radius: var(--r-s); background: var(--c-surface-2); font: 12px/1.5 ui-monospace, Menlo, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }

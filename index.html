@@ -88,7 +88,6 @@
         <div class="section-head">
           <h1>I miei piani <span class="count" id="plans-count"></span></h1>
           <div class="section-actions">
-            <button class="btn ghost" id="btn-import" data-icon="upload">Importa .csv</button>
             <button class="btn primary" id="btn-new" data-icon="plus">Nuovo piano</button>
           </div>
         </div>
@@ -96,27 +95,6 @@
 
         <div id="plan-list" class="plan-list"></div>
 
-        <div class="drop-hint">
-          <p><strong>Crea un piano da zero</strong> con “Nuovo piano”, oppure <strong>trascina qui un file .csv</strong>.</p>
-          <div class="drop-actions">
-            <button class="btn ghost" id="btn-example" data-icon="plus">Aggiungi il piano di esempio</button>
-            <a class="btn ghost" href="data/esempi/modello-piano.csv" download="modello-piano.csv" data-icon="download">Scarica il modello .csv</a>
-          </div>
-        </div>
-
-        <details class="format-help">
-          <summary>Che formato deve avere il .csv?</summary>
-          <div class="format-body">
-            <p>Lo stesso dell'Excel “Piano corsa”, salvato come <em>CSV UTF-8</em> (Excel, Numbers e Google Fogli vanno bene; virgola o punto e virgola).</p>
-            <ol>
-              <li><strong>Righe di informazioni</strong> (facoltative): <code>Etichetta,Testo</code> — es. <code>Ritmo corsa,8-8,5 km/h…</code>. Compaiono come promemoria in cima al piano.</li>
-              <li><strong>Intestazione delle sedute</strong>: <code>Sett.,Giorno,Tipo,Allenamento,Fatto,Data,Fatica (1-10),Note</code>. Le colonne si riconoscono dal nome (anche in un altro ordine); serve almeno <code>Allenamento</code>.</li>
-              <li><strong>Una riga per seduta</strong>. <code>Fatto</code> = TRUE/FALSE (o VERO/FALSO, sì, x); <code>Data</code> = gg/mm/aaaa; <code>Fatica</code> = 1–10.</li>
-              <li><strong>Esercizi</strong> (facoltativi): una riga vuota, poi <code>Esercizio,Serie,Ripetizioni,Note</code> e un esercizio per riga.</li>
-            </ol>
-            <p class="mute">“Esporta .csv” da un piano produce lo stesso formato, con i progressi: puoi riaprirlo in Excel e reimportarlo.</p>
-          </div>
-        </details>
       </section>
     </main>
 
