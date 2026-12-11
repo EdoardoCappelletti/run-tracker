@@ -14,7 +14,7 @@ import { maybeStartTour, startTour } from './src/ui/tour.js';
 import { captureShareLink, hasPendingShare, importPendingShare } from './src/ui/sharePlan.js';
 
 // Versione del sito: alzarla a OGNI pubblicazione insieme a CACHE in sw.js (sw.js cambiato = aggiornamento automatico)
-export const APP_VERSION = '2026.12.11-35';
+export const APP_VERSION = '2026.12.11-36';
 
 applyTheme();
 watchSystemTheme();

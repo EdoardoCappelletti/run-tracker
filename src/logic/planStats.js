@@ -394,7 +394,43 @@ const WD = ['dom', 'lun', 'mar', 'mer', 'gio', 'ven', 'sab'];
 export function diaryDay(iso) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(String(iso || ''))) return null;
   const [y, m, d] = iso.split('-').map(Number);
-  return { wd: WD[new Date(Date.UTC(y, m - 1, d)).getUTCDay()], d };
+  return { wd: WD[new Date(Date.UTC(y, m - 1, d)).getUTCDay()], d, mon: MONTHS[m - 1].slice(0, 3), y };
+}
+
+// ── ordinamento del diario ──────────────────────────────────────
+
+export const DIARY_SORTS = [
+  { id: 'recent', label: 'Più recenti', short: 'più recenti' },
+  { id: 'oldest', label: 'Più vecchie', short: 'più vecchie' },
+  { id: 'km', label: 'Più km', short: 'più km' },
+  { id: 'time', label: 'Più lunghe (durata)', short: 'più lunghe' },
+  { id: 'pace', label: 'Passo più veloce', short: 'passo più veloce' },
+  { id: 'fatigue', label: 'Più faticose', short: 'più faticose' },
+  { id: 'easy', label: 'Più facili', short: 'più facili' },
+];
+
+/** Ordina le voci del diario (già in ordine "più recenti"). Chi non ha il valore va in fondo; a parità, la più recente prima. */
+export function sortDiary(entries, id = 'recent') {
+  const list = entries.slice();
+  if (id === 'recent' || !DIARY_SORTS.some(s => s.id === id)) return list;
+  if (id === 'oldest') {
+    const dated = list.filter(e => e.date).reverse();
+    return [...dated, ...list.filter(e => !e.date)];
+  }
+  const val = {
+    km: (e) => e.distance,
+    time: (e) => e.duration,
+    pace: (e) => paceSec(e.distance, e.duration),
+    fatigue: (e) => e.fatigue,
+    easy: (e) => e.fatigue,
+  }[id];
+  const asc = id === 'pace' || id === 'easy';
+  const idx = new Map(list.map((e, i) => [e, i]));
+  return list.sort((a, b) => {
+    const va = val(a), vb = val(b);
+    if (va == null || vb == null) return (va == null) - (vb == null) || idx.get(a) - idx.get(b);
+    return (asc ? va - vb : vb - va) || idx.get(a) - idx.get(b);
+  });
 }
 
 // ── esportazione del diario ─────────────────────────────────────

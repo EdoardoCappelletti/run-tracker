@@ -4,6 +4,7 @@
 import { state } from '../utils/state.js';
 import { $, esc, icon, toast, download } from '../utils/dom.js';
 import {
+  sortDiary, DIARY_SORTS,
   diaryEntries, filterDiary, groupDiaryByMonth, diaryDay, typeTone, paceSec, formatPace, fatigueLabel, diaryToCsv, diaryFileName,
   emptyDiaryFilter, applyDiaryFilter, diaryTypes, diaryPlans, diaryFilterChips, removeDiaryFilter, FATIGUE_BANDS, PERIODS, WEEKDAYS,
 } from '../logic/planStats.js';
@@ -13,7 +14,7 @@ import { addExtraSession, editExtraSession } from '../ui/extraSession.js';
 
 const NOTES_KEY = 'run-tracker:diary-notes';
 let goHome = () => {}, openSession = () => {};
-let query = '', filter = emptyDiaryFilter();
+let query = '', filter = emptyDiaryFilter(), sort = 'recent';
 let showNotes = (() => { try { return localStorage.getItem(NOTES_KEY) !== '0'; } catch { return true; } })();
 
 export function initDiary(nav) {
@@ -31,8 +32,10 @@ export function initDiary(nav) {
       renderTools(); renderList();
     }
     if (act === 'filter') openFilter();
+    if (act === 'sort') openSort();
+    if (act === 'unsort') { sort = 'recent'; renderTools(); renderList(); }
     if (act === 'unfilter') { filter = removeDiaryFilter(filter, b.dataset.key); renderTools(); renderList(); }
-    if (act === 'clear') { query = ''; filter = emptyDiaryFilter(); renderDiary(); }
+    if (act === 'clear') { query = ''; filter = emptyDiaryFilter(); sort = 'recent'; renderDiary(); }
     if (act === 'export') exportCsv();
     if (act === 'add') addExtraSession();
     if (act === 'entry') { if (b.dataset.extra) editExtraSession(b.dataset.plan, b.dataset.sid); else openSession(b.dataset.plan, b.dataset.sid); }
@@ -66,10 +69,11 @@ export function renderDiary() {
   renderList();
 }
 
-/** Sedute mostrate ora: ricerca + filtri. */
+/** Sedute mostrate ora: ricerca + filtri (ordine "più recenti"). */
 function shown() {
   return applyDiaryFilter(filterDiary(diaryEntries(state.plans), query), filter);
 }
+const sortInfo = () => DIARY_SORTS.find(s => s.id === sort) || DIARY_SORTS[0];
 
 /** Riga Filtra / Note / conteggio + filtri attivi rimovibili (non tocca il campo di ricerca, che resta a fuoco). */
 function renderTools() {
@@ -82,13 +86,16 @@ function renderTools() {
     <div class="diary-tools">
       <button class="chip diary-chip${chips.length ? ' on' : ''}" type="button" data-act="filter" aria-haspopup="dialog">
         ${icon('filter')} Filtra${chips.length ? ` <span class="badge">${chips.length}</span>` : ''}</button>
+      <button class="chip diary-chip${sort !== 'recent' ? ' on' : ''}" type="button" data-act="sort" aria-haspopup="dialog"
+        aria-label="Ordina: ${esc(sortInfo().label)}">${icon('sort')} Ordina</button>
       <button class="chip diary-chip${showNotes ? ' on' : ''}" type="button" data-act="notes" aria-pressed="${showNotes}"
         title="${showNotes ? 'Nascondi le note' : 'Mostra le note'}">${icon('note')} Note</button>
       <span class="diary-found mute" aria-live="polite">${n === all.length ? '' : `${n} di ${all.length}`}</span>
     </div>
-    ${chips.length ? `<div class="diary-active" aria-label="Filtri attivi">
+    ${chips.length || sort !== 'recent' ? `<div class="diary-active" aria-label="Ordine e filtri attivi">
+      ${sort !== 'recent' ? `<button class="f-chip f-sort" type="button" data-act="unsort" aria-label="Torna all'ordine per data">${icon('sort')} ${esc(sortInfo().label)} ${icon('x')}</button>` : ''}
       ${chips.map(c => `<button class="f-chip" type="button" data-act="unfilter" data-key="${esc(c.key)}" aria-label="Togli il filtro ${esc(c.label)}">${esc(c.label)} ${icon('x')}</button>`).join('')}
-      <button class="link-btn f-clear" type="button" data-act="clear">Azzera</button>
+      ${chips.length ? '<button class="link-btn f-clear" type="button" data-act="clear">Azzera</button>' : ''}
     </div>` : ''}`;
 }
 
@@ -118,7 +125,12 @@ function renderList() {
     return;
   }
   box.classList.toggle('compact', !showNotes);
-  box.innerHTML = groupDiaryByMonth(list).map(g => `
+  box.classList.toggle('flat', sort !== 'recent' && sort !== 'oldest');
+  if (sort !== 'recent' && sort !== 'oldest') {   // per km, durata…: lista unica con la data completa
+    box.innerHTML = `<ol class="diary-entries">${sortDiary(list, sort).map(entryHtml).join('')}</ol>`;
+    return;
+  }
+  box.innerHTML = groupDiaryByMonth(sortDiary(list, sort)).map(g => `
       <section class="diary-month">
         <h2 class="diary-month-title">${esc(g.label)}</h2>
         <ol class="diary-entries">${g.items.map(entryHtml).join('')}</ol>
@@ -127,21 +139,22 @@ function renderList() {
 
 function entryHtml(e) {
   const day = diaryDay(e.date);
-  const meta = [];
-  if (e.distance != null) meta.push(`${formatDistance(e.distance)} km`);
-  if (e.duration != null) meta.push(formatDuration(e.duration));
+  const meta = [];   // [chiave, html]
+  const hl = { km: 'km', time: 'time', pace: 'pace', fatigue: 'fat', easy: 'fat' }[sort];   // il valore usato per ordinare, in evidenza
+  if (e.distance != null) meta.push(['km', `${formatDistance(e.distance)} km`]);
+  if (e.duration != null) meta.push(['time', esc(formatDuration(e.duration))]);
   const pc = paceSec(e.distance, e.duration);
-  if (pc != null) meta.push(`${formatPace(pc)} /km`);
-  if (e.fatigue != null) meta.push(`${icon('flame')} ${e.fatigue}/10 · ${fatigueLabel(e.fatigue)}`);
+  if (pc != null) meta.push(['pace', `${formatPace(pc)} /km`]);
+  if (e.fatigue != null) meta.push(['fat', `${icon('flame')} ${e.fatigue}/10 · ${esc(fatigueLabel(e.fatigue))}`]);
   const hasNote = !!e.notes;
   return `
     <li class="d-entry tone-${typeTone(e.type)}">
       <button class="d-link" type="button" data-act="entry" data-plan="${esc(e.planId)}" data-sid="${esc(e.sid)}"${e.extra ? ' data-extra="1"' : ''}>
-        <span class="d-date">${day ? `<span class="d-wd">${day.wd}</span><strong>${day.d}</strong>` : '<span class="d-wd">—</span>'}</span>
+        <span class="d-date">${day ? `<span class="d-wd">${day.wd}</span><strong>${day.d}</strong>${sort !== 'recent' && sort !== 'oldest' ? `<span class="d-mon">${day.mon}${day.y !== new Date().getFullYear() ? ` ’${String(day.y).slice(2)}` : ''}</span>` : ''}` : '<span class="d-wd">—</span>'}</span>
         <span class="d-body">
           <span class="d-top"><strong>${esc(e.type || e.day || 'Seduta')}</strong>${hasNote && !showNotes ? `<span class="d-has-note" title="Ha una nota">${icon('note')}<span class="sr-only">ha una nota</span></span>` : ''}</span>
           <span class="d-plan">${e.extra ? `<span class="extra-tag">Fuori piano</span>${e.day ? ' · ' + esc(e.day) : ''}` : `${esc(e.planTitle)} · Sett. ${esc(e.week)}${e.day ? ' · ' + esc(e.day) : ''}`}</span>
-          ${meta.length ? `<span class="d-meta">${meta.map(m => `<span class="nowrap">${m.includes('<svg') ? m : esc(m)}</span>`).join('<span class="dot">·</span>')}</span>` : ''}
+          ${meta.length ? `<span class="d-meta">${meta.map(([k, m]) => `<span class="nowrap${k === hl ? ' hl' : ''}">${m}</span>`).join('<span class="dot">·</span>')}</span>` : ''}
           ${hasNote && showNotes ? `<span class="d-notes">${esc(e.notes)}</span>` : ''}
         </span>
         ${icon('chevron', 'd-go')}
@@ -237,5 +250,24 @@ function openFilter() {
     if (res.period === 'custom' && !res.from && !res.to) res.period = 'all';
     filter = res;
     renderTools(); renderList();
+  });
+}
+
+// ── foglio "Ordina" ────────────────────────────────────────────
+
+function openSort() {
+  return openCustom((body, done) => {
+    body.innerHTML = `
+      <h2 class="sheet-title">Ordina il diario</h2>
+      <div class="sort-list" role="radiogroup" aria-label="Ordine">
+        ${DIARY_SORTS.map(s => `<button class="sort-opt${s.id === sort ? ' on' : ''}" type="button" role="radio" aria-checked="${s.id === sort}" data-sort="${s.id}"${s.id === sort ? ' autofocus' : ''}>
+          <span>${esc(s.label)}</span>${s.id === sort ? icon('check') : ''}</button>`).join('')}
+      </div>`;
+    body.addEventListener('click', (e) => { const b = e.target.closest('[data-sort]'); if (b) done(b.dataset.sort); });
+  }).then((id) => {
+    if (typeof id !== 'string' || id === sort) return;
+    sort = id;
+    renderTools(); renderList();
+    window.scrollTo({ top: 0 });
   });
 }

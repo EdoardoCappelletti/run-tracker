@@ -6,7 +6,7 @@
 import { emptyPlanRecord, duplicatePlanRecord, sanitizeSession, sanitizeInfo, sanitizeExercise, addSessionUpdates, editSessionUpdates,
   deleteSessionUpdates, moveSessionUpdates, duplicateWeekUpdates, deleteWeekUpdates, nextWeekNumber, weekNumbers, typeSuggestions,
   addItemUpdates, editItemUpdates, deleteItemUpdates, newId, repeatWeekUpdates, nextPlanTitle } from '../src/logic/planEdit.js';
-import { groupByWeek, progress, nextSession, toggleDoneUpdates, undoUpdates, fatigueLabel, FATIGUE_SCALE, focusPlan, weekStrip, dayShort, skipUpdates, isClosed, resetUpdates, yearTotals, diaryEntries, filterDiary, groupDiaryByMonth, diaryDay, diaryToCsv, diaryFileName, applyDiaryFilter, emptyDiaryFilter, diaryTypes, diaryPlans, diaryFilterChips, removeDiaryFilter, periodRange, pinnedPlanId, pinUpdates, isExtraPlan, extraPlanId, extraSession, extraPlanRecord, dayName, personalRecords, yearTotals as yt2 } from '../src/logic/planStats.js';
+import { groupByWeek, progress, nextSession, toggleDoneUpdates, undoUpdates, fatigueLabel, FATIGUE_SCALE, focusPlan, weekStrip, dayShort, skipUpdates, isClosed, resetUpdates, yearTotals, diaryEntries, filterDiary, groupDiaryByMonth, diaryDay, diaryToCsv, diaryFileName, applyDiaryFilter, emptyDiaryFilter, diaryTypes, diaryPlans, diaryFilterChips, removeDiaryFilter, periodRange, pinnedPlanId, pinUpdates, isExtraPlan, extraPlanId, extraSession, extraPlanRecord, dayName, personalRecords, yearTotals as yt2, sortDiary, DIARY_SORTS } from '../src/logic/planStats.js';
 import { parsePlan, planToRecord, planToCsv, sortedList } from '../src/logic/csvPlan.js';
 import { applyPathUpdates } from '../src/data/LocalStore.js';
 
@@ -247,7 +247,7 @@ t('diario: ordine, ricerca, mesi', () => {
   same(filterDiary(e, 'lunedi').length, 2);
   same(filterDiary(e, '  ').length, 4);
   same(groupDiaryByMonth(e).map(g => [g.label, g.items.length]), [['Dicembre 2026', 2], ['Novembre 2026', 1], ['Senza data', 1]]);
-  same([diaryDay('2026-12-08'), diaryDay('x')], [{ wd: 'mar', d: 8 }, null]);
+  same([diaryDay('2026-12-08')?.wd, diaryDay('x')], ['mar', null]);
   const csv = diaryToCsv(e), lines = csv.slice(1).trim().split('\r\n');
   same([csv[0], lines.length, lines[0].split(';')[0], lines[1].split(';')[0], lines[4].split(';')[0]], ['﻿', 5, 'Data', '30/11/2026', '']);
   same(lines[2].split(';').slice(6, 9), ['3', '35', '11:40']);
@@ -314,6 +314,22 @@ t('sedute fuori piano', () => {
   const r = personalRecords(plans);
   same([r.longestRun.sid, r.longestRun.extra, r.bestWeek.planId, r.bestWeek.value], ['e1', true, 'p', 5]);   // la settimana record resta dei piani
   same([yt2(plans, 2026).sessions, yt2(plans, 2026).km], [2, 15]);
+});
+t('ordina il diario', () => {
+  const E = (sid, date, distance, duration, fatigue) => ({ sid, date, distance, duration, fatigue });
+  const e = [E('a', '2026-12-10', 5, 30, 6), E('b', '2026-12-08', 10, 70, 8), E('c', '2026-12-05', null, 40, null), E('d', '2026-12-01', 3, 15, 8), E('z', '', 7, null, 2)];
+  const ids = (id) => sortDiary(e, id).map(x => x.sid).join('');
+  same(ids('recent'), 'abcdz');
+  same(ids('oldest'), 'dcbaz');
+  same(ids('km'), 'bzadc');
+  same(ids('time'), 'bcadz');
+  same(ids('pace'), 'dabcz');   // 5:00, 6:00, 7:00 /km; senza passo in fondo
+  same(ids('fatigue'), 'bdazc');  // a parità (8) resta la più recente
+  same(ids('easy'), 'zabdc');
+  same(ids('boh'), 'abcdz');
+  same(e.map(x => x.sid).join(''), 'abcdz');   // non modifica l'originale
+  same(DIARY_SORTS[0].id, 'recent');
+  same(diaryDay('2026-12-08'), { wd: 'mar', d: 8, mon: 'dic', y: 2026 });
 });
 document.getElementById('summary').innerHTML = `<strong class="${fail ? 'ko' : 'ok'}" id="result">${fail ? 'FALLITI' : 'TUTTI OK'}: ${pass} ok, ${fail} falliti</strong>`;
 </script></body></html>

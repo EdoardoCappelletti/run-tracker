@@ -258,3 +258,14 @@ button.next-up-open:hover { color: var(--c-accent); }
 .dot-tone { width: 9px; height: 9px; border-radius: 50%; background: var(--tone, var(--c-mute)); }
 .x-type-in { margin-top: 8px; }
 .danger-text { color: var(--c-danger, #c0392b); }
+
+/* ordina */
+.d-mon { font-size: .7rem; font-weight: 700; text-transform: uppercase; color: var(--c-mute); margin-top: 2px; white-space: nowrap; }
+.d-meta .hl { font-weight: 800; color: var(--c-accent); }
+.flat .diary-entries { margin-top: 4px; }
+.f-sort { border-color: var(--c-text); background: var(--c-surface-2); }
+.f-sort .ic:first-child { color: var(--c-text); }
+.sort-list { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
+.sort-opt { display: flex; align-items: center; justify-content: space-between; min-height: 50px; padding: 0 16px; border-radius: 12px; border: 1px solid var(--c-line); background: var(--c-surface); color: var(--c-text); font: 600 1rem var(--f-body); cursor: pointer; text-align: left; }
+.sort-opt.on { border-color: var(--c-accent); background: color-mix(in srgb, var(--c-accent) 10%, var(--c-surface)); }
+.sort-opt .ic { width: 20px; height: 20px; color: var(--c-accent); }
