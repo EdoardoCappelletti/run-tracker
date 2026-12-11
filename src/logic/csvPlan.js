@@ -208,7 +208,7 @@ export function parsePlan(text, fileName = '') {
     if (!workout && !day && !type) continue;
     const wRaw = get(r, 'week');
     const wNum = parseInt(wRaw, 10);
-    const week = Number.isFinite(wNum) && wNum > 0 ? wNum : lastWeek;
+    const week = Number.isFinite(wNum) && wNum > 0 ? Math.min(wNum, 99) : lastWeek;
     lastWeek = week;
     const fatigueRaw = get(r, 'fatigue');
     const fatigue = parseFatigue(fatigueRaw);

@@ -142,3 +142,30 @@
 .wb-track span { width: 100%; background: var(--c-accent); border-radius: 4px 4px 0 0; transition: height .4s; }
 .wb-val { font-weight: 600; font-size: .85rem; font-variant-numeric: tabular-nums; }
 .wb-lab { font-size: .78rem; color: var(--c-mute); }
+
+/* ── modifica del piano ── */
+.small-btn { min-height: 38px; padding: 0 14px; font-size: .9rem; }
+.btn.tiny { min-height: 34px; padding: 0 12px; font-size: .85rem; gap: 6px; }
+.btn.tiny .ic { width: 16px; height: 16px; }
+.danger-text { color: var(--c-danger); }
+.edit-banner { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; margin-bottom: 12px; border-radius: var(--r); border: 1.5px dashed var(--c-accent); background: color-mix(in srgb, var(--c-accent) 8%, var(--c-surface)); font-size: .92rem; }
+.edit-banner .ic { color: var(--c-accent); margin-top: 1px; }
+.week-actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.session-tools { display: flex; flex-direction: column; justify-content: center; padding: 4px 6px; border-left: 1px solid var(--c-line); }
+.session-tools .icon-btn.small { width: 34px; height: 34px; }
+.session-tools .ic { width: 18px; height: 18px; }
+@media (min-width: 561px) { .session-tools { flex-direction: row; align-items: center; } }
+.add-tile {
+  display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 52px; margin: 4px 0 18px;
+  border: 1.5px dashed var(--c-line); border-radius: var(--r); background: transparent; color: var(--c-text);
+  font: 600 .95rem var(--f-body); cursor: pointer; padding: 8px 12px; flex-wrap: wrap;
+}
+.add-tile:hover { border-color: var(--c-accent); color: var(--c-accent); }
+.info-grid .add-tile { margin: 0; min-height: 100%; }
+
+.info-label .row-actions { margin-left: auto; display: inline-flex; }
+.row-actions .icon-btn.small { width: 32px; height: 32px; }
+.row-actions .ic { width: 16px; height: 16px; }
+td.row-actions { white-space: nowrap; text-align: right; padding: 4px 8px; }
+.next-card.empty-plan { --tone: var(--c-accent); }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

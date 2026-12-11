@@ -12,11 +12,14 @@ function openSheet(build) {
     const done = (v) => {
       if (settled) return;
       settled = true;
-      dlg.close();
+      dlg.onclose = null; dlg.oncancel = null; dlg.onclick = null;
+      if (dlg.open) dlg.close();
       resolve(v);
     };
     build(body, done);
-    dlg.onclose = () => done(undefined);
+    dlg.oncancel = (e) => { e.preventDefault(); done(undefined); };   // Esc
+    // un "close" vecchio (del foglio precedente) può arrivare quando questo è già aperto: conta solo se è chiuso davvero
+    dlg.onclose = () => { if (!dlg.open) done(undefined); };
     dlg.onclick = (e) => { if (e.target === dlg) done(undefined); };   // clic sullo sfondo
     dlg.showModal();
     const f = body.querySelector('[autofocus]') || body.querySelector('input, textarea, button.primary');

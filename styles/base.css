@@ -197,3 +197,18 @@ input:focus, textarea:focus { outline: 2px solid var(--c-focus); outline-offset:
 .empty-state { text-align: center; padding: 36px 16px; border: 1.5px dashed var(--c-line); border-radius: var(--r); display: flex; flex-direction: column; gap: 6px; align-items: center; }
 
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+
+/* ── moduli dei fogli ── */
+.field-row { display: flex; gap: 10px; }
+.field-row .field { flex: 1; min-width: 0; }
+.field.narrow { max-width: 140px; }
+.field-row .field.narrow { flex: 0 0 110px; }
+.form-error { color: var(--c-danger); font-weight: 600; font-size: .92rem; }
+.hint { font-size: .85rem; }
+fieldset.field { border: 0; padding: 0; margin: 0; min-width: 0; }
+fieldset.field legend { padding: 0; margin-bottom: 6px; }
+.day-chip { position: relative; cursor: pointer; }
+.day-chip input { position: absolute; opacity: 0; width: 1px; height: 1px; min-height: 0; }
+.day-chip span { display: inline-grid; place-items: center; min-width: 48px; min-height: 40px; padding: 0 10px; border: 1px solid var(--c-line); border-radius: 999px; font-weight: 600; font-size: .9rem; background: var(--c-surface); }
+.day-chip input:checked + span { background: var(--c-accent); border-color: var(--c-accent); color: var(--c-on-accent); }
+.day-chip input:focus-visible + span { outline: 2px solid var(--c-focus); outline-offset: 2px; }

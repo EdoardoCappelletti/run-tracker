@@ -3,6 +3,8 @@ import { state } from '../utils/state.js';
 import { $, esc, icon, toast } from '../utils/dom.js';
 import { progress, nextSession, lastActivity, relativeDay } from '../logic/planStats.js';
 import { importFile, importExample } from './importPlan.js';
+import { newPlanForm } from '../ui/planForms.js';
+import { emptyPlanRecord } from '../logic/planEdit.js';
 import { isPermissionError } from '../data/FirebaseStore.js';
 
 let navigate = () => {};
@@ -14,6 +16,7 @@ export function initHome(nav) {
   $('#btn-upgrade').onclick = () => signIn('google');
   $('#btn-signout').onclick = () => state.store.signOut();
   $('#btn-import').onclick = () => $('#file-input').click();
+  $('#btn-new').onclick = createPlan;
   $('#btn-example').onclick = async () => { const id = await importExample(); if (id) navigate(id); };
   $('#file-input').onchange = async (e) => {
     const f = e.target.files?.[0];
@@ -22,6 +25,20 @@ export function initHome(nav) {
     if (id) navigate(id);
   };
   initDropZone();
+}
+
+/** Nuovo piano da zero: nome, settimane, giorni → si apre in modifica. */
+async function createPlan() {
+  const v = await newPlanForm();
+  if (!v) return;
+  try {
+    const id = await state.store.createPlan(emptyPlanRecord(v));
+    state.openInEdit = true;
+    navigate(id);
+  } catch (err) {
+    console.error(err);
+    toast('Creazione non riuscita: ' + (err.message || err), 'error');
+  }
 }
 
 async function signIn(kind) {
@@ -107,9 +124,11 @@ export function renderHome() {
         </div>
         <div class="plan-card-bar"><span style="width:${pr.pct}%"></span></div>
         <p class="plan-card-meta"><strong>${pr.done}</strong> / ${pr.total} sedute${last ? ` · ultima ${esc(relativeDay(last))}` : ''}</p>
-        <p class="plan-card-next">${next
-          ? `<span class="mute">Prossima</span> Sett. ${esc(next.week)} · ${esc(next.day)} — ${esc(next.type || next.workout)}`
-          : `<span class="done-tag">${icon('check')} Piano completato</span>`}</p>
+        <p class="plan-card-next">${!pr.total
+          ? '<span class="mute">Piano vuoto: aggiungi le sedute</span>'
+          : next
+            ? `<span class="mute">Prossima</span> Sett. ${esc(next.week)} · ${esc(next.day)} — ${esc(next.type || next.workout || 'da definire')}`
+            : `<span class="done-tag">${icon('check')} Piano completato</span>`}</p>
       </a>`;
   }).join('');
 }

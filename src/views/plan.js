@@ -7,6 +7,12 @@ import {
   typeTone, isOptional, toggleDoneUpdates, resetUpdates, relativeDay, todayIso,
 } from '../logic/planStats.js';
 import { askConfirm, askText, openCustom } from '../ui/dialogs.js';
+import {
+  addSessionUpdates, editSessionUpdates, deleteSessionUpdates, moveSessionUpdates,
+  duplicateWeekUpdates, deleteWeekUpdates, nextWeekNumber, typeSuggestions,
+  addItemUpdates, editItemUpdates, deleteItemUpdates, duplicatePlanRecord,
+} from '../logic/planEdit.js';
+import { sessionForm, infoForm, exerciseForm } from '../ui/planForms.js';
 
 let goHome = () => {};
 let pendingRender = false;
@@ -53,7 +59,8 @@ export function renderPlan() {
   if (isEditing()) { pendingRender = true; renderSummary(p); return; }
   pendingRender = false;
 
-  const hasEx = sortedList(p.exercises).length > 0;
+  const edit = !!state.ui.edit;
+  const hasEx = sortedList(p.exercises).length > 0 || edit;
   if (state.ui.tab === 'exercises' && !hasEx) state.ui.tab = 'sessions';
   document.title = `${p.title} · Run Tracker`;
 
@@ -61,16 +68,22 @@ export function renderPlan() {
     <header class="plan-head">
       <button class="icon-btn" data-act="home" aria-label="Torna ai piani">${icon('back')}</button>
       <h1 class="plan-title" data-act="rename" title="Rinomina">${esc(p.title)}</h1>
+      ${edit
+        ? `<button class="btn primary small-btn" data-act="edit-toggle">${icon('check')} Fine</button>`
+        : `<button class="icon-btn" data-act="edit-toggle" aria-label="Modifica piano" title="Modifica piano">${icon('edit')}</button>`}
       <div class="menu-wrap">
         <button class="icon-btn" data-act="menu" aria-label="Altre azioni" aria-haspopup="true">${icon('more')}</button>
         <div class="menu" id="plan-menu" hidden>
+          <button data-act="edit-toggle">${icon('edit')} ${edit ? 'Fine modifica' : 'Modifica piano'}</button>
           <button data-act="rename">${icon('edit')} Rinomina</button>
+          <button data-act="duplicate">${icon('copy')} Duplica piano</button>
           <button data-act="export">${icon('download')} Esporta .csv</button>
           <button data-act="reset">${icon('reset')} Azzera progressi</button>
           <button data-act="delete" class="danger">${icon('trash')} Elimina piano</button>
         </div>
       </div>
     </header>
+    ${edit ? `<div class="edit-banner">${icon('edit')}<p><strong>Modifica del piano.</strong> Tocca una seduta per cambiarla; usa i bottoni per aggiungere, spostare o eliminare.</p></div>` : ''}
     <section id="plan-summary"></section>
     ${infoBlock(p)}
     <nav class="tabs" role="tablist">
@@ -123,12 +136,14 @@ function renderSummary(p) {
         <span class="stat-value">${avg ?? '–'}${avg != null ? '<small> / 10</small>' : ''}</span>
       </div>
     </div>
-    ${next ? `
+    ${!pr.total ? `
+    <div class="next-card empty-plan"><div class="next-text"><strong>Piano vuoto</strong><span>Aggiungi la prima seduta per iniziare.</span></div>
+      <button class="btn primary" data-act="add-session" data-week="1">${icon('plus')} Seduta</button></div>` : next ? `
     <div class="next-card tone-${typeTone(next.type)}">
       <div class="next-text">
         <span class="next-label">Prossima seduta · Sett. ${esc(next.week)} · ${esc(next.day)}</span>
-        <strong>${esc(next.type)}</strong>
-        <span>${esc(next.workout)}</span>
+        <strong>${esc(next.type || next.day || 'Seduta')}</strong>
+        <span>${next.workout ? esc(next.workout) : '<em class="mute">Allenamento da definire</em>'}</span>
       </div>
       <button class="btn primary" data-act="toggle" data-sid="${esc(next.id)}">${icon('check')} Fatta</button>
     </div>` : `
@@ -137,13 +152,25 @@ function renderSummary(p) {
 
 function infoBlock(p) {
   const info = sortedList(p.info);
-  if (!info.length) return '';
+  const edit = !!state.ui.edit;
+  if (!info.length && !edit) return '';
   return `<section class="info-grid">${info.map(i => `
-    <div class="info-card"><span class="info-label">${icon('info')} ${esc(i.label)}</span><p>${esc(i.value)}</p></div>`).join('')}</section>`;
+    <div class="info-card">
+      <span class="info-label">${icon('info')} ${esc(i.label)}
+        ${edit ? `<span class="row-actions">
+          <button class="icon-btn small" data-act="edit-info" data-id="${esc(i.id)}" aria-label="Modifica promemoria">${icon('edit')}</button>
+          <button class="icon-btn small" data-act="del-info" data-id="${esc(i.id)}" aria-label="Elimina promemoria">${icon('trash')}</button></span>` : ''}</span>
+      <p>${esc(i.value)}</p></div>`).join('')}
+    ${edit ? `<button class="add-tile" data-act="add-info">${icon('plus')} Aggiungi promemoria <span class="mute">(es. ritmo, riscaldamento)</span></button>` : ''}</section>`;
 }
 
 function sessionsBlock(p) {
-  const f = state.ui.filter;
+  const edit = !!state.ui.edit;
+  const f = edit ? 'all' : state.ui.filter;
+  if (!sortedList(p.sessions).length) {
+    return `<div class="empty-state"><p><strong>Nessuna seduta.</strong></p><p class="mute">Aggiungi la prima: settimana, giorno, tipo e allenamento.</p>
+      <button class="btn primary" data-act="add-session" data-week="1">${icon('plus')} Aggiungi seduta</button></div>`;
+  }
   const cw = currentWeek(p);
   const weeks = groupByWeek(p);
   const filterBtn = (id, label) => `<button class="chip${f === id ? ' on' : ''}" data-act="filter" data-filter="${id}">${label}</button>`;
@@ -154,20 +181,29 @@ function sessionsBlock(p) {
     return `
       <section class="week${w.week === cw ? ' current' : ''}${w.done === w.total ? ' complete' : ''}">
         <header class="week-head">
-          <h2>Settimana ${esc(w.week)}${w.week === cw ? ' <span class="now-tag">in corso</span>' : ''}</h2>
+          <h2>Settimana ${esc(w.week)}${w.week === cw && !edit ? ' <span class="now-tag">in corso</span>' : ''}</h2>
           <span class="week-count">${w.done}/${w.total}</span>
           <div class="bar thin"><span style="width:${pct}%"></span></div>
+          ${edit ? `<div class="week-actions">
+            <button class="btn ghost tiny" data-act="add-session" data-week="${esc(w.week)}">${icon('plus')} Seduta</button>
+            <button class="btn ghost tiny" data-act="dup-week" data-week="${esc(w.week)}">${icon('copy')} Duplica settimana</button>
+            <button class="btn ghost tiny danger-text" data-act="del-week" data-week="${esc(w.week)}">${icon('trash')} Elimina</button>
+          </div>` : ''}
         </header>
         <ol class="sessions">${list.map(sessionCard).join('')}</ol>
       </section>`;
   }).join('');
+  if (edit) {
+    return `${html}<button class="add-tile" data-act="add-session" data-week="${nextWeekNumber(p)}">${icon('plus')} Aggiungi settimana ${nextWeekNumber(p)}</button>`;
+  }
   return `
     <div class="filter-row">${filterBtn('all', 'Tutte')}${filterBtn('todo', 'Da fare')}${filterBtn('done', 'Fatte')}</div>
     ${html || `<p class="empty mute">${f === 'done' ? 'Nessuna seduta fatta ancora.' : 'Niente da fare: piano completato.'}</p>`}`;
 }
 
 function sessionCard(s) {
-  const open = state.ui.openSession === s.id;
+  const edit = !!state.ui.edit;
+  const open = !edit && state.ui.openSession === s.id;
   const meta = [];
   if (s.date) meta.push(`${icon('calendar')} ${esc(relativeDay(s.date))}`);
   if (Number.isFinite(s.fatigue)) meta.push(`${icon('flame')} ${esc(s.fatigue)}/10`);
@@ -177,11 +213,16 @@ function sessionCard(s) {
       <div class="session-row">
         <button class="check" data-act="toggle" data-sid="${esc(s.id)}" role="checkbox" aria-checked="${!!s.done}"
           aria-label="${s.done ? 'Segna come da fare' : 'Segna come fatta'}: ${esc(s.day)} ${esc(s.type)}">${icon('check')}</button>
-        <button class="session-main" data-act="open" data-sid="${esc(s.id)}" aria-expanded="${open}">
-          <span class="session-top"><span class="day">${esc(s.day)}</span>${s.type ? `<span class="type-chip tone-${typeTone(s.type)}">${esc(s.type)}</span>` : ''}</span>
-          <span class="workout">${esc(s.workout)}</span>
+        <button class="session-main" data-act="${edit ? 'edit-session' : 'open'}" data-sid="${esc(s.id)}" ${edit ? 'aria-label="Modifica seduta"' : `aria-expanded="${open}"`}>
+          <span class="session-top"><span class="day">${esc(s.day || 'Giorno?')}</span>${s.type ? `<span class="type-chip tone-${typeTone(s.type)}">${esc(s.type)}</span>` : ''}</span>
+          <span class="workout">${s.workout ? esc(s.workout) : '<em class="mute">Allenamento da definire</em>'}</span>
           ${meta.length ? `<span class="session-meta">${meta.join('<span class="dot">·</span>')}</span>` : ''}
         </button>
+        ${edit ? `<div class="session-tools">
+          <button class="icon-btn small" data-act="move" data-dir="-1" data-sid="${esc(s.id)}" aria-label="Sposta su">${icon('up')}</button>
+          <button class="icon-btn small" data-act="move" data-dir="1" data-sid="${esc(s.id)}" aria-label="Sposta giù">${icon('down')}</button>
+          <button class="icon-btn small danger-text" data-act="del-session" data-sid="${esc(s.id)}" aria-label="Elimina seduta">${icon('trash')}</button>
+        </div>` : ''}
       </div>
       ${open ? editor(s) : ''}
     </li>`;
@@ -207,10 +248,15 @@ function editor(s) {
 
 function exercisesBlock(p) {
   const ex = sortedList(p.exercises);
-  return `<div class="table-wrap"><table class="ex-table">
-    <thead><tr><th>Esercizio</th><th>Serie</th><th>Ripetizioni</th><th>Note</th></tr></thead>
-    <tbody>${ex.map(e => `<tr><td><strong>${esc(e.name)}</strong></td><td>${esc(e.sets)}</td><td>${esc(e.reps)}</td><td class="mute">${esc(e.notes)}</td></tr>`).join('')}</tbody>
-  </table></div>`;
+  const edit = !!state.ui.edit;
+  const table = ex.length ? `<div class="table-wrap"><table class="ex-table">
+    <thead><tr><th>Esercizio</th><th>Serie</th><th>Ripetizioni</th><th>Note</th>${edit ? '<th><span class="sr-only">Azioni</span></th>' : ''}</tr></thead>
+    <tbody>${ex.map(e => `<tr><td><strong>${esc(e.name)}</strong></td><td>${esc(e.sets)}</td><td>${esc(e.reps)}</td><td class="mute">${esc(e.notes)}</td>
+      ${edit ? `<td class="row-actions">
+        <button class="icon-btn small" data-act="edit-ex" data-id="${esc(e.id)}" aria-label="Modifica ${esc(e.name)}">${icon('edit')}</button>
+        <button class="icon-btn small danger-text" data-act="del-ex" data-id="${esc(e.id)}" aria-label="Elimina ${esc(e.name)}">${icon('trash')}</button></td>` : ''}</tr>`).join('')}</tbody>
+  </table></div>` : '<p class="empty mute">Nessun esercizio: aggiungi quelli di forza o di mobilità che fai nelle sedute.</p>';
+  return table + (edit ? `<button class="add-tile" data-act="add-ex">${icon('plus')} Aggiungi esercizio</button>` : '');
 }
 
 // ── andamento: una serie (fatica), linea 2px + punti, griglia tenue, tooltip al passaggio ──
@@ -325,6 +371,96 @@ async function onClick(e) {
       const s = p?.sessions?.[sid];
       const v = +btn.dataset.val;
       await write({ [`sessions/${sid}/fatigue`]: s?.fatigue === v ? null : v });
+      return;
+    }
+    case 'edit-toggle':
+      if (menu) menu.hidden = true;
+      saveNotes.flush();
+      state.ui.edit = !state.ui.edit;
+      state.ui.openSession = null;
+      renderPlan();
+      return;
+    case 'add-session': {
+      const week = parseInt(btn.dataset.week, 10) || 1;
+      const last = sortedList(p.sessions).filter(x => x.week === week).pop();
+      const v = await sessionForm({ initial: { week, type: last?.type || '' }, types: typeSuggestions(p) });
+      if (!v) return;
+      if (!state.ui.edit) state.ui.edit = true;
+      await write(addSessionUpdates(p, v));
+      return;
+    }
+    case 'edit-session': {
+      const s = p?.sessions?.[sid];
+      if (!s) return;
+      const v = await sessionForm({ title: 'Modifica seduta', ok: 'Salva', initial: s, types: typeSuggestions(p) });
+      if (v) await write(editSessionUpdates(sid, v));
+      return;
+    }
+    case 'move': {
+      const u = moveSessionUpdates(p, sid, +btn.dataset.dir);
+      if (Object.keys(u).length) await write(u);
+      return;
+    }
+    case 'del-session': {
+      const s = p?.sessions?.[sid];
+      if (!s) return;
+      if (s.done || s.notes || s.workout) {
+        const ok = await askConfirm({ title: 'Eliminare la seduta?', message: `${s.day || ''} ${s.type ? '· ' + s.type : ''}${s.done ? ' — è già segnata come fatta.' : ''}`.trim(), ok: 'Elimina', danger: true });
+        if (!ok) return;
+      }
+      await write(deleteSessionUpdates(sid));
+      return;
+    }
+    case 'dup-week': {
+      const w = parseInt(btn.dataset.week, 10);
+      await write(duplicateWeekUpdates(p, w));
+      toast(`Settimana ${w} copiata come settimana ${nextWeekNumber(p)}`, 'ok');
+      return;
+    }
+    case 'del-week': {
+      const w = parseInt(btn.dataset.week, 10);
+      const n = sortedList(p.sessions).filter(x => x.week === w).length;
+      const ok = await askConfirm({ title: `Eliminare la settimana ${w}?`, message: `Spariscono le sue ${n} sedute, con i progressi segnati.`, ok: 'Elimina', danger: true });
+      if (ok) await write(deleteWeekUpdates(p, w));
+      return;
+    }
+    case 'add-info': {
+      const v = await infoForm();
+      if (v) await write(addItemUpdates(p, 'info', v));
+      return;
+    }
+    case 'edit-info': {
+      const it = p.info?.[btn.dataset.id];
+      const v = it && await infoForm({ title: 'Modifica promemoria', ok: 'Salva', initial: it });
+      if (v) await write(editItemUpdates('info', btn.dataset.id, v));
+      return;
+    }
+    case 'del-info':
+      await write(deleteItemUpdates('info', btn.dataset.id));
+      return;
+    case 'add-ex': {
+      const v = await exerciseForm();
+      if (v) await write(addItemUpdates(p, 'exercises', v));
+      return;
+    }
+    case 'edit-ex': {
+      const it = p.exercises?.[btn.dataset.id];
+      const v = it && await exerciseForm({ title: 'Modifica esercizio', ok: 'Salva', initial: it });
+      if (v) await write(editItemUpdates('exercises', btn.dataset.id, v));
+      return;
+    }
+    case 'del-ex':
+      await write(deleteItemUpdates('exercises', btn.dataset.id));
+      return;
+    case 'duplicate': {
+      menu.hidden = true;
+      const t = await askText({ title: 'Duplica piano', label: 'Nome della copia', value: `${p.title} (copia)`, ok: 'Duplica' });
+      if (!t) return;
+      try {
+        const id = await state.store.createPlan(duplicatePlanRecord(p, t));
+        toast('Piano duplicato, progressi azzerati', 'ok');
+        location.hash = '#/piano/' + encodeURIComponent(id);
+      } catch (err) { toast('Duplicazione non riuscita: ' + (err.message || err), 'error'); }
       return;
     }
     case 'rename': {

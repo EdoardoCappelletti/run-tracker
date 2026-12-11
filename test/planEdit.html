@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="UTF-8"><title>Test · planEdit</title>
+<style>body{font:14px/1.4 system-ui;margin:20px} .ok{color:#2f7d4f} .ko{color:#b42318;font-weight:600}</style></head>
+<body><h1>Test planEdit</h1><div id="out"></div><p id="summary"></p>
+<script type="module">
+import { emptyPlanRecord, duplicatePlanRecord, sanitizeSession, sanitizeInfo, sanitizeExercise, addSessionUpdates, editSessionUpdates,
+  deleteSessionUpdates, moveSessionUpdates, duplicateWeekUpdates, deleteWeekUpdates, nextWeekNumber, weekNumbers, typeSuggestions,
+  addItemUpdates, editItemUpdates, deleteItemUpdates, newId } from '../src/logic/planEdit.js';
+import { groupByWeek, progress, nextSession } from '../src/logic/planStats.js';
+import { parsePlan, planToRecord, planToCsv, sortedList } from '../src/logic/csvPlan.js';
+import { applyPathUpdates } from '../src/data/LocalStore.js';
+
+const out = document.getElementById('out'); let pass = 0, fail = 0;
+const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+function t(name, fn) { try { fn(); pass++; out.insertAdjacentHTML('beforeend', `<div class="ok">✓ ${name}</div>`); }
+  catch (e) { fail++; const d = document.createElement('div'); d.className = 'ko'; d.textContent = `✗ ${name}: ${e.message}`; out.append(d); } }
+function assert(c, m = 'assert') { if (!c) throw new Error(m); }
+function same(a, b, m = '') { if (!eq(a, b)) throw new Error(`${m} atteso ${JSON.stringify(b)}, ottenuto ${JSON.stringify(a)}`); }
+let n = 0; const ids = () => 'x' + (n++);
+
+t('emptyPlanRecord: 4 settimane × Lun/Mer/Ven', () => {
+  const r = emptyPlanRecord({ title: ' Mese 2 ', weeks: 4, days: [4, 0, 2, 2], now: 1 });
+  same(r.title, 'Mese 2'); same(Object.keys(r.sessions).length, 12);
+  same(sortedList(r.sessions).slice(0, 4).map(s => [s.week, s.day]), [[1, 'Lunedì'], [1, 'Mercoledì'], [1, 'Venerdì'], [2, 'Lunedì']]);
+  same(r.sessions.s000.workout, ''); same(r.sessions.s000.done, false);
+});
+t('emptyPlanRecord: nessun giorno = piano senza sedute', () => {
+  const r = emptyPlanRecord({ title: 'Vuoto', weeks: 3, days: [] });
+  assert(!('sessions' in r)); same(progress(r).total, 0); same(nextSession(r), null); same(groupByWeek(r), []);
+  same(nextWeekNumber(r), 1);
+});
+t('emptyPlanRecord: limiti', () => {
+  same(Object.keys(emptyPlanRecord({ title: 'x', weeks: 999, days: [0] }).sessions).length, 52);
+  same(emptyPlanRecord({ title: '', weeks: 1, days: [9] }).title, 'Nuovo piano');
+});
+t('sanitizeSession', () => {
+  same(sanitizeSession({ week: '2', day: ' Lun ', type: '', workout: 'Corsa 20\'' }).value, { week: 2, day: 'Lun', type: '', workout: "Corsa 20'" });
+  assert(sanitizeSession({ week: '0', day: 'Lun' }).error); assert(sanitizeSession({ week: '100', day: 'Lun' }).error);
+  assert(sanitizeSession({ week: '1', day: ' ', workout: '' }).error);
+});
+t('sanitizeInfo / sanitizeExercise', () => {
+  assert(sanitizeInfo({ label: 'a', value: '' }).error); same(sanitizeInfo({ label: 'a', value: 'b' }).value, { label: 'a', value: 'b' });
+  assert(sanitizeExercise({ name: '' }).error); same(sanitizeExercise({ name: 'Plank', sets: '3' }).value, { name: 'Plank', sets: '3', reps: '', notes: '' });
+});
+
+const base = () => planToRecord(parsePlan(`Sett.,Giorno,Tipo,Allenamento\n1,Lun,Corsa,a\n1,Mer,Salita,b\n1,Ven,Corsa,c\n2,Lun,Corsa,d`, 'x.csv'), 1);
+
+t('addSessionUpdates: in fondo, da fare, nella sua settimana', () => {
+  const p = base();
+  const u = addSessionUpdates(p, { week: 1, day: 'Sab', type: 'Opzionale', workout: 'e' }, 'new1');
+  same(u['sessions/new1'], { week: 1, day: 'Sab', type: 'Opzionale', workout: 'e', order: 4, done: false });
+  applyPathUpdates(p, u);
+  same(groupByWeek(p)[0].sessions.map(s => s.day), ['Lun', 'Mer', 'Ven', 'Sab']);
+  same(groupByWeek(p)[1].sessions.map(s => s.day), ['Lun']);
+});
+t('addSessionUpdates su piano vuoto', () => {
+  const p = emptyPlanRecord({ title: 'v', days: [] });
+  applyPathUpdates(p, addSessionUpdates(p, { week: 1, day: 'Lun', type: '', workout: 'x' }, 'a'));
+  same(progress(p).total, 1); same(nextSession(p).id, 'a');
+});
+t('editSessionUpdates / deleteSessionUpdates (progressi restano)', () => {
+  const p = base(); p.sessions.s001.done = true; p.sessions.s001.notes = 'ok';
+  applyPathUpdates(p, editSessionUpdates('s001', { week: 2, day: 'Gio', type: 'Salita', workout: 'bb' }));
+  same([p.sessions.s001.week, p.sessions.s001.day, p.sessions.s001.done, p.sessions.s001.notes], [2, 'Gio', true, 'ok']);
+  applyPathUpdates(p, deleteSessionUpdates('s000'));
+  assert(!p.sessions.s000);
+});
+t('moveSessionUpdates: dentro la settimana, non oltre i bordi', () => {
+  const p = base();
+  same(moveSessionUpdates(p, 's000', -1), {});
+  same(moveSessionUpdates(p, 's002', 1), {}, 'ultima della settimana 1');
+  applyPathUpdates(p, moveSessionUpdates(p, 's002', -1));
+  same(groupByWeek(p)[0].sessions.map(s => s.id), ['s000', 's002', 's001']);
+  applyPathUpdates(p, moveSessionUpdates(p, 's000', 1));
+  same(groupByWeek(p)[0].sessions.map(s => s.id), ['s002', 's000', 's001']);
+});
+t('moveSessionUpdates con order uguali', () => {
+  const p = { sessions: { a: { order: 0, week: 1 }, b: { order: 0, week: 1 } } };
+  const first = sortedList(p.sessions)[0].id, second = sortedList(p.sessions)[1].id;
+  applyPathUpdates(p, moveSessionUpdates(p, second, -1));
+  same(sortedList(p.sessions).map(s => s.id), [second, first]);
+});
+t('duplicateWeekUpdates: nuova settimana in fondo, senza progressi', () => {
+  const p = base(); p.sessions.s000.done = true; p.sessions.s000.fatigue = 6;
+  const u = duplicateWeekUpdates(p, 1, ids);
+  same(Object.keys(u).length, 3);
+  applyPathUpdates(p, u);
+  same(weekNumbers(p), [1, 2, 3]);
+  const w3 = groupByWeek(p)[2].sessions;
+  same(w3.map(s => [s.day, s.workout, s.done]), [['Lun', 'a', false], ['Mer', 'b', false], ['Ven', 'c', false]]);
+  assert(!('fatigue' in w3[0]));
+});
+t('deleteWeekUpdates', () => {
+  const p = base(); applyPathUpdates(p, deleteWeekUpdates(p, 1));
+  same(weekNumbers(p), [2]); same(progress(p).total, 1);
+});
+t('typeSuggestions: prima quelli del piano, senza doppioni', () => {
+  const s = typeSuggestions(base());
+  same(s.slice(0, 2), ['Corsa', 'Salita']); same(s.filter(x => x.toLowerCase() === 'corsa').length, 1);
+});
+t('promemoria ed esercizi', () => {
+  const p = base();
+  applyPathUpdates(p, addItemUpdates(p, 'info', { label: 'Ritmo', value: 'lento' }, 'i1'));
+  applyPathUpdates(p, addItemUpdates(p, 'info', { label: 'Riscaldamento', value: '5\'' }, 'i2'));
+  same(sortedList(p.info).map(i => i.label), ['Ritmo', 'Riscaldamento']);
+  applyPathUpdates(p, editItemUpdates('info', 'i1', { label: 'Ritmo corsa', value: '8 km/h' }));
+  same(p.info.i1, { label: 'Ritmo corsa', value: '8 km/h', order: 0 });
+  applyPathUpdates(p, deleteItemUpdates('info', 'i2')); same(Object.keys(p.info), ['i1']);
+  applyPathUpdates(p, addItemUpdates(p, 'exercises', { name: 'Plank', sets: '3', reps: '30"', notes: '' }, 'e1'));
+  same(p.exercises.e1.order, 0);
+});
+t('duplicatePlanRecord: stesso piano, progressi azzerati', () => {
+  const p = base(); p.sessions.s000.done = true; p.sessions.s000.notes = 'x'; p.info = { i0: { order: 0, label: 'a', value: 'b' } };
+  const d = duplicatePlanRecord(p, 'Copia', 5);
+  same(d.title, 'Copia'); same(progress(d).done, 0); same(progress(d).total, 4); same(d.info, p.info);
+  assert(!('notes' in d.sessions.s000)); assert(d.info !== p.info, 'copia, non riferimento');
+});
+t('piano creato a mano → csv → reimport', () => {
+  const p = emptyPlanRecord({ title: 'Mano', weeks: 2, days: [0] });
+  applyPathUpdates(p, editSessionUpdates('s000', { week: 1, day: 'Lunedì', type: 'Corsa', workout: '20\' facile' }));
+  applyPathUpdates(p, editSessionUpdates('s001', { week: 2, day: 'Lunedì', type: 'Corsa', workout: '25\' facile' }));
+  const q = parsePlan(planToCsv(p), 'Mano.csv');
+  same(q.sessions.map(s => [s.week, s.workout]), [[1, "20' facile"], [2, "25' facile"]]);
+});
+t('newId diversi', () => { assert(newId('s') !== newId('s')); assert(/^s[a-z0-9]+$/.test(newId('s'))); });
+
+document.getElementById('summary').innerHTML = `<strong class="${fail ? 'ko' : 'ok'}" id="result">${fail ? 'FALLITI' : 'TUTTI OK'}: ${pass} ok, ${fail} falliti</strong>`;
+</script></body></html>

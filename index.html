@@ -88,7 +88,8 @@
         <div class="section-head">
           <h1>I miei piani <span class="count" id="plans-count"></span></h1>
           <div class="section-actions">
-            <button class="btn primary" id="btn-import" data-icon="upload">Importa .csv</button>
+            <button class="btn ghost" id="btn-import" data-icon="upload">Importa .csv</button>
+            <button class="btn primary" id="btn-new" data-icon="plus">Nuovo piano</button>
           </div>
         </div>
         <input type="file" id="file-input" accept=".csv,.tsv,.txt,text/csv" hidden>
@@ -96,7 +97,7 @@
         <div id="plan-list" class="plan-list"></div>
 
         <div class="drop-hint">
-          <p><strong>Trascina qui un file .csv</strong> oppure usa “Importa .csv”.</p>
+          <p><strong>Crea un piano da zero</strong> con “Nuovo piano”, oppure <strong>trascina qui un file .csv</strong>.</p>
           <div class="drop-actions">
             <button class="btn ghost" id="btn-example" data-icon="plus">Aggiungi il piano di esempio</button>
             <a class="btn ghost" href="data/esempi/modello-piano.csv" download="modello-piano.csv" data-icon="download">Scarica il modello .csv</a>

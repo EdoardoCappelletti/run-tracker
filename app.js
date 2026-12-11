@@ -13,7 +13,9 @@ watchSystemTheme();
 hydrateIcons();
 
 async function createStore() {
-  if (!FIREBASE_CONFIG?.apiKey) return new LocalStore();
+  // ?locale su localhost: salvataggio nel browser anche con Firebase configurato (sviluppo e test)
+  const forceLocal = ['localhost', '127.0.0.1'].includes(location.hostname) && new URLSearchParams(location.search).has('locale');
+  if (!FIREBASE_CONFIG?.apiKey || forceLocal) return new LocalStore();
   try {
     const { FirebaseStore } = await import('./src/data/FirebaseStore.js');
     return new FirebaseStore(FIREBASE_CONFIG);
@@ -39,7 +41,8 @@ function route() {
   const prev = state.route;
   state.route = parseRoute();
   if (state.route.view === 'plan' && prev.planId !== state.route.planId) {
-    state.ui = { filter: 'all', tab: 'sessions', openSession: null, scrollToNext: true };
+    state.ui = { filter: 'all', tab: 'sessions', openSession: null, scrollToNext: true, edit: !!state.openInEdit };
+    state.openInEdit = false;
   }
   const onPlan = state.route.view === 'plan' && !!state.user;
   $('#view-home').hidden = onPlan;

@@ -8,6 +8,8 @@ Stessa struttura del [D&D Combat Tracker](https://github.com/Teom99/dnd-tracker)
 
 ## Caratteristiche
 
+- **Crea un piano da zero** ("Nuovo piano": nome, settimane, giorni di allenamento) e **modificalo** quando vuoi: aggiungi/modifica/sposta/elimina sedute, duplica o elimina settimane, promemoria ed esercizi (bottone ✎ nel piano)
+- **Duplica piano** (es. dal Mese 1 al Mese 2) con i progressi azzerati
 - **Import .csv** con anteprima (nome modificabile, settimane, sedute, tipi, avvisi sulle righe strane); trascina il file sulla pagina o usa "Importa .csv"
 - **Piano di esempio** già pronto (Piano corsa – Mese 1, con la tabella dei pesi) e **modello .csv** scaricabile
 - **Vista per settimane**: settimana in corso evidenziata, prossima seduta in cima con il bottone "Fatta", filtri Tutte / Da fare / Fatte
@@ -73,6 +75,7 @@ plans/{uid}/{planId}/
 ```sh
 python3 -m http.server 8000     # poi apri http://localhost:8000
 sh test/run.sh                  # test in pagina con Chrome headless (niente Node)
+# http://localhost:8000/?locale  → salvataggio nel browser invece di Firebase (solo su localhost)
 ```
 
 ## Pubblicazione

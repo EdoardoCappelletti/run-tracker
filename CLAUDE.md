@@ -18,18 +18,20 @@ Struttura presa dal D&D Combat Tracker (`~/Documents/GitHub/dnd-tracker`, repo T
 | `src/utils/dom.js` | `esc` (OGNI testo da csv/database passa da qui o da `textContent`), `toast`, `download`, `debounce` (con `flush` solo se c'è un'attesa), `readTextFile` (UTF-8, ripiego windows-1252), `icon`/`hydrateIcons` |
 | `src/utils/theme.js` | Tema chiaro/scuro (`data-theme`), duplicato minimo nello script inline di `index.html` |
 | `src/logic/csvPlan.js` | PURO: `parseCsv`, `parsePlan` (colonne per nome via alias, info, sedute, esercizi, avvisi), `planToRecord` (mappe `iNNN`/`sNNN`/`eNNN` con `order`), `planToCsv` (rileggibile da `parsePlan`), `parseDate`/`parseFatigue`/`parseBool`, `sortedList` |
+| `src/logic/planEdit.js` | PURO: creazione/modifica manuale. `emptyPlanRecord` (settimane × giorni), `duplicatePlanRecord`, `sanitizeSession/Info/Exercise`, `add/edit/delete/moveSessionUpdates` (move = scambio di `order` nella settimana), `duplicateWeekUpdates`, `deleteWeekUpdates`, `add/edit/deleteItemUpdates` (info, exercises), `typeSuggestions`, `newId` — test in `test/planEdit.html` |
+| `src/ui/planForms.js` | Fogli `sessionForm`, `infoForm`, `exerciseForm`, `newPlanForm` (ritornano valori validati o null) |
 | `src/logic/planStats.js` | PURO: `progress`, `groupByWeek`, `nextSession` (salta le opzionali), `currentWeek`, `avgFatigue`, `fatigueSeries`, `typeTone` (colore per tipo), `toggleDoneUpdates`, `resetUpdates`, `relativeDay`, `todayIso` (data locale, non UTC) |
 | `src/data/FirebaseStore.js` | Auth (ospite, Google con `linkWithPopup` per non perdere i piani dell'ospite) + `listenPlans`, `createPlan`, `updatePlan(planId, {"sessions/s000/done": true})`, `deletePlan` |
 | `src/data/LocalStore.js` | Stessa interfaccia su `localStorage` (`run-tracker:plans:v1`); `applyPathUpdates` imita `update()` di Firebase (null cancella) |
 | `src/views/home.js` | Accesso, carte dei piani, import da bottone e trascinamento |
 | `src/views/importPlan.js` | File → `parsePlan` → foglio di anteprima (titolo modificabile) → `createPlan` |
-| `src/views/plan.js` | Vista piano: riepilogo, info, schede Sedute/Esercizi/Andamento, editor seduta, menu (rinomina, esporta, azzera, elimina). Non ridisegna mentre si scrive in una textarea/data (`pendingRender`, ridisegno al focusout); le note si salvano 0,7 s dopo l'ultimo tasto e all'uscita |
-| `src/ui/dialogs.js` | `askConfirm`, `askText`, `openCustom` (in coda, Promise) |
+| `src/views/plan.js` | Vista piano (`state.ui.edit` = modalità Modifica: bottoni per sedute/settimane/promemoria/esercizi; `state.openInEdit` la attiva all'apertura di un piano appena creato): riepilogo, info, schede Sedute/Esercizi/Andamento, editor seduta, menu (rinomina, esporta, azzera, elimina). Non ridisegna mentre si scrive in una textarea/data (`pendingRender`, ridisegno al focusout); le note si salvano 0,7 s dopo l'ultimo tasto e all'uscita |
+| `src/ui/dialogs.js` | `askConfirm`, `askText`, `openCustom` (in coda, Promise). Un unico `<dialog>` riusato: l'evento `close` del foglio precedente può arrivare col nuovo già aperto, perciò `onclose` conta solo se `!dlg.open` |
 | `styles/base.css` | Variabili `--c-*`/`--f-*` per i due temi, colori dei tipi (`.tone-*` → `--tone`), bottoni, campi, fogli, toast |
 | `styles/home.css`, `styles/plan.css` | Home/import e vista piano (grafico compreso) |
 | `database.rules.json`, `firebase.json` | Regole del Realtime Database (`plans/$uid` solo al proprietario) |
 | `data/esempi/` | `piano-corsa-mese-1.csv` (dall'Excel, con la tabella Pesi in fondo), `modello-piano.csv` |
-| `test/csvPlan.html` + `test/run.sh` | Test in pagina, eseguiti con Chrome headless (`sh test/run.sh`) |
+| `test/csvPlan.html`, `test/planEdit.html` + `test/run.sh` | Test in pagina, eseguiti con Chrome headless (`sh test/run.sh`). `?locale` su localhost forza LocalStore per le prove nel browser |
 | `manifest.webmanifest`, `sw.js`, `icons/` | PWA, service worker "prima la rete" come nel D&D Tracker. Cambiando file statici importanti, alzare `CACHE` in `sw.js` |
 
 ## Regole
