@@ -64,6 +64,11 @@ async function start() {
   window.addEventListener('beforeunload', flushPending);
   document.addEventListener('visibilitychange', () => { if (document.hidden) flushPending(); });
 
+  state.store.finishRedirect().catch((err) => {
+    console.error(err);
+    toast('Accesso con Google non riuscito: ' + (err?.message || err), 'error');
+  });
+
   state.store.onUser((user) => {
     state.unlistenPlans?.();
     state.unlistenPlans = null;

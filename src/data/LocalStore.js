@@ -40,6 +40,7 @@ export class LocalStore {
   signInGuest() { return Promise.resolve(); }
   signInGoogle() { return Promise.reject(new Error('Accesso Google non configurato (manca config.js)')); }
   signOut() { return Promise.resolve(); }
+  finishRedirect() { return Promise.resolve(); }
 
   listenPlans(cb) {
     this._subs.add(cb);

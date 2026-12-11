@@ -2,7 +2,9 @@
 
 ## Cos'è
 Tracker dei piani di allenamento (corsa + pesi). Si importa un piano in .csv (formato dell'Excel "Piano corsa – Mese 1"), si segnano sedute fatte, data, fatica 1–10, note.
-**Stack**: HTML + CSS + ES6 modules (no bundler, no framework) · Firebase Realtime Database + Auth (Google + anonimo) · GitHub Pages · PWA.
+**Stack**: HTML + CSS + ES6 modules (no bundler, no framework) · Firebase Realtime Database + Auth (Google + anonimo) · Firebase Hosting · PWA.
+**Pubblicare**: `git push` E `firebase deploy --only hosting` (progetto `run-tracker-1464ef`, `.firebaserc`). Il sito vero è https://run-tracker-1464ef.firebaseapp.com — deve coincidere con `authDomain`, altrimenti il login Google su iPhone fallisce ("missing initial state"). GitHub Pages e `web.app` rimandano lì (script in testa a `index.html`); `web.app` non è un redirect URI autorizzato del client OAuth.
+Login Google: popup sul computer, redirect (`signInWithRedirect`/`linkWithRedirect` + `finishRedirect` all'avvio) se aperto come app installata o se il popup è bloccato.
 Struttura presa dal D&D Combat Tracker (`~/Documents/GitHub/dnd-tracker`, repo Teom99/dnd-tracker). Interfaccia e commenti in italiano.
 
 ## Architettura file

@@ -7,6 +7,7 @@ import {
 } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js';
 import {
   getAuth, onAuthStateChanged, signInAnonymously, signInWithPopup, linkWithPopup,
+  signInWithRedirect, linkWithRedirect, getRedirectResult,
   signInWithCredential, GoogleAuthProvider, signOut,
 } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js';
 
@@ -37,19 +38,41 @@ export class FirebaseStore {
 
   signInGuest() { return signInAnonymously(this._auth); }
 
-  /** Da ospite collega l'account Google (stesso uid, i piani restano); altrimenti accesso normale. */
+  /**
+   * Da ospite collega l'account Google (stesso uid, i piani restano); altrimenti accesso normale.
+   * Popup sul computer; redirect quando il sito è aperto come app installata (iPhone: i popup lì non tornano
+   * indietro) o se il popup viene bloccato. Il redirect funziona solo perché il sito è servito dallo stesso
+   * dominio di authDomain (Firebase Hosting, vedi index.html): da github.io Safari perderebbe lo stato.
+   */
   async signInGoogle() {
     const current = this._auth.currentUser;
-    if (!current || !current.isAnonymous) return signInWithPopup(this._auth, this._provider);
-    try {
-      return await linkWithPopup(current, this._provider);
-    } catch (err) {
-      if (err?.code === 'auth/credential-already-in-use') {
-        const cred = GoogleAuthProvider.credentialFromError(err);
-        if (cred) return signInWithCredential(this._auth, cred);
-      }
-      throw err;
+    const guest = !!current?.isAnonymous;
+    if (useRedirect()) {
+      return guest ? linkWithRedirect(current, this._provider) : signInWithRedirect(this._auth, this._provider);
     }
+    try {
+      return guest ? await linkWithPopup(current, this._provider) : await signInWithPopup(this._auth, this._provider);
+    } catch (err) {
+      if (err?.code === 'auth/popup-blocked') {
+        return guest ? linkWithRedirect(current, this._provider) : signInWithRedirect(this._auth, this._provider);
+      }
+      return this._recover(err);
+    }
+  }
+
+  /** Esito di un accesso con redirect (da chiamare all'avvio). */
+  async finishRedirect() {
+    try { await getRedirectResult(this._auth); }
+    catch (err) { await this._recover(err); }
+  }
+
+  /** L'account Google era già usato altrove: si entra con quello (i piani dell'ospite restano sull'ospite). */
+  _recover(err) {
+    if (err?.code === 'auth/credential-already-in-use') {
+      const cred = GoogleAuthProvider.credentialFromError(err);
+      if (cred) return signInWithCredential(this._auth, cred);
+    }
+    throw err;
   }
 
   signOut() { return signOut(this._auth); }
@@ -75,6 +98,10 @@ export class FirebaseStore {
   }
 
   deletePlan(planId) { return remove(ref(this._db, `plans/${this.uid}/${planId}`)); }
+}
+
+function useRedirect() {
+  return window.matchMedia?.('(display-mode: standalone)').matches || window.navigator.standalone === true;
 }
 
 export function isPermissionError(err) {
