@@ -132,3 +132,6 @@ body.dragging .drop-overlay { display: grid; }
 .next-up { margin-bottom: 26px; }
 @media (max-width: 639px) { .next-up.finished .next-up-actions { flex-direction: column; } }
 .next-up-actions .btn { white-space: nowrap; }
+.next-up-open { align-self: flex-start; display: inline-flex; align-items: center; gap: 2px; min-height: 40px; margin-top: 4px; font-size: .9rem; font-weight: 600; color: var(--c-mute); text-decoration: none; }
+.next-up-open .ic { width: 16px; height: 16px; }
+.next-up-open:hover { color: var(--c-accent); }

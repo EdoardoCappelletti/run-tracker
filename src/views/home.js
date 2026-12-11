@@ -6,6 +6,7 @@ import {
 } from '../logic/planStats.js';
 import { completeSession } from '../ui/doneFlow.js';
 import { createNextPlan } from '../ui/nextPlan.js';
+import { openTimer } from '../ui/timer.js';
 import { nextPlanTitle } from '../logic/planEdit.js';
 import { importFile, importExample } from './importPlan.js';
 import { newPlanForm, newPlanChooser } from '../ui/planForms.js';
@@ -192,14 +193,17 @@ function nextUpCard(f) {
         <a class="next-up-plan" href="${href}">${esc(plan.title)}</a>
         ${strip}
         <div class="next-up-actions">
-          <button class="btn primary" type="button" data-act="home-done" data-plan="${esc(id)}" data-sid="${esc(next.id)}">${icon('check')} Fatta</button>
-          <a class="btn ghost" href="${href}">Apri piano</a>
+          <button class="btn primary" type="button" data-act="home-timer" data-plan="${esc(id)}" data-sid="${esc(next.id)}">${icon('play')} Avvia</button>
+          <button class="btn ghost" type="button" data-act="home-done" data-plan="${esc(id)}" data-sid="${esc(next.id)}">${icon('check')} Fatta</button>
         </div>
+        <a class="next-up-open" href="${href}">Apri piano ${icon('chevron')}</a>
       </section>`;
 }
 
 /** "Fatta" dalla home: segna fatta, poi fatica e note (stesso flusso del piano), con Annulla. */
 async function onNextUp(e) {
+  const tm = e.target.closest('[data-act="home-timer"]');
+  if (tm) return openTimer(tm.dataset.plan, tm.dataset.sid);
   const np = e.target.closest('[data-act="next-plan"]');
   if (np) return createNextPlan(state.plans?.[np.dataset.plan]);
   const btn = e.target.closest('[data-act="home-done"]');

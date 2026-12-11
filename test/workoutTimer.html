@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="UTF-8"><title>Test · workoutTimer</title>
+<style>body{font:14px/1.4 system-ui;margin:20px} .ok{color:#2f7d4f} .ko{color:#b42318;font-weight:600}</style></head>
+<body><h1>Test workoutTimer</h1><div id="out"></div><p id="summary"></p>
+<script type="module">
+import { parseWorkout, buildPhases, timerAt, skipSeconds, clock, warmupFromInfo, findDuration, phaseKind, totalSeconds } from '../src/logic/workoutTimer.js';
+const out = document.getElementById('out'); let pass = 0, fail = 0;
+const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+function t(name, fn) { try { fn(); pass++; out.insertAdjacentHTML('beforeend', `<div class="ok">✓ ${name}</div>`); }
+  catch (e) { fail++; const d = document.createElement('div'); d.className = 'ko'; d.textContent = `✗ ${name}: ${e.message}`; out.append(d); } }
+function assert(c, m = 'assert') { if (!c) throw new Error(m); }
+function same(a, b, m = '') { if (!eq(a, b)) throw new Error(`${m} atteso ${JSON.stringify(b)}, ottenuto ${JSON.stringify(a)}`); }
+const brief = (blocks) => blocks.map(b => b.type === 'reps' ? `${b.n}x[${b.items.map(i => i.label + ' ' + i.sec).join(' / ')}]` : `${b.label} ${b.sec}`);
+
+t('durate', () => {
+  same(["1'", "1'30\"", '90"', '2 min', '1:30', '1h05', '30 sec', '45s'].map(x => findDuration(x)?.sec), [60, 90, 90, 120, 90, 3900, 30, 45]);
+  same(['4,5 km/h', '10-12%', 'pendenza 1%', 'Lunedì'].map(x => findDuration(x)), [null, null, null, null]);
+});
+t('intervalli del piano corsa', () => {
+  same(brief(parseWorkout("8 × (1' corsa / 2' camminata). Poi pesi 25'", 'Corsa + pesi')), ['8x[Corsa 60 / Camminata 120]', 'Pesi 1500']);
+  same(brief(parseWorkout("6 × (3' corsa / 1'30\" camminata). Poi pesi 25'")), ['6x[Corsa 180 / Camminata 90]', 'Pesi 1500']);
+  same(brief(parseWorkout("5 x (4’ corsa / 1’30” camminata)")), ['5x[Corsa 240 / Camminata 90]']);
+});
+t('blocco unico e sequenze', () => {
+  same(brief(parseWorkout("35' al 10-12%, 4,5 km/h", 'Camminata in salita')), ['Camminata in salita 2100']);
+  same(brief(parseWorkout("40' camminata in salita al 10-12%", 'Opzionale')), ['Camminata in salita 2400']);
+  same(brief(parseWorkout("10' camminata + 20' corsa lenta + 5' camminata")), ['Camminata 600', 'Corsa lenta 1200', 'Camminata 300']);
+  same(brief(parseWorkout("Corsa continua 30 min")), ['Corsa continua 1800']);
+  same(parseWorkout('Riposo'), []); same(parseWorkout(''), []);
+});
+t('tipo di fase', () => { same(['Corsa', 'Camminata', 'Recupero', 'Pesi'].map(phaseKind), ['run', 'walk', 'walk', 'other']); });
+t('riscaldamento dai promemoria', () => {
+  same(warmupFromInfo({ a: { label: 'Ogni corsa', value: "5' di camminata prima; 5' di camminata + stretching dopo. Se fatichi…" } }), { warmup: 5, cooldown: 5 });
+  same(warmupFromInfo({ a: { label: 'Ritmo', value: '8 km/h' } }), { warmup: 0, cooldown: 0 });
+  same(warmupFromInfo({ a: { label: 'Riscaldamento', value: '10 min di camminata' } }).warmup, 10);
+});
+t('fasi e stato del timer', () => {
+  const ph = buildPhases(parseWorkout("2 × (1' corsa / 2' camminata)"), { warmup: 5, cooldown: 0 });
+  same(ph.map(p => [p.label, p.sec, p.rep ?? 0]), [['Riscaldamento', 300, 0], ['Corsa', 60, 1], ['Camminata', 120, 1], ['Corsa', 60, 2], ['Camminata', 120, 2]]);
+  same(totalSeconds(ph), 660);
+  let s = timerAt(ph, 0); same([s.index, s.remaining, s.next.label], [0, 300, 'Corsa']);
+  s = timerAt(ph, 330); same([s.index, s.phase.label, s.phase.rep, s.remaining], [1, 'Corsa', 1, 30]);
+  same(skipSeconds(ph, 330), 30); same(timerAt(ph, 360).phase.label, 'Camminata');
+  s = timerAt(ph, 659); same([s.index, s.next, s.finished], [4, null, false]);
+  s = timerAt(ph, 9999); same([s.finished, s.elapsed], [true, 660]);
+});
+t('defaticamento dopo la corsa, prima dei pesi', () => {
+  const ph = buildPhases(parseWorkout("1 × (1' corsa / 1' camminata). Poi pesi 25'"), { warmup: 5, cooldown: 5 });
+  same(ph.map(p => p.label), ['Riscaldamento', 'Corsa', 'Camminata', 'Defaticamento', 'Pesi']);
+  same(buildPhases(parseWorkout("Pesi 20'"), { cooldown: 5 }).map(p => p.label), ['Pesi', 'Defaticamento']);
+});
+t('orologio', () => { same([clock(0), clock(59.2), clock(75), clock(3725)], ['0:00', '1:00', '1:15', '1:02:05']); });
+
+document.getElementById('summary').innerHTML = `<strong class="${fail ? 'ko' : 'ok'}" id="result">${fail ? 'FALLITI' : 'TUTTI OK'}: ${pass} ok, ${fail} falliti</strong>`;
+</script></body></html>

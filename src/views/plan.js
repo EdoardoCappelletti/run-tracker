@@ -9,6 +9,7 @@ import {
 import { askConfirm, askText, openCustom } from '../ui/dialogs.js';
 import { completeSession } from '../ui/doneFlow.js';
 import { createNextPlan } from '../ui/nextPlan.js';
+import { openTimer } from '../ui/timer.js';
 import {
   addSessionUpdates, editSessionUpdates, deleteSessionUpdates, moveSessionUpdates,
   duplicateWeekUpdates, deleteWeekUpdates, repeatWeekUpdates, nextWeekNumber, typeSuggestions,
@@ -147,7 +148,10 @@ function renderSummary(p) {
         <strong>${esc(next.type || next.day || 'Seduta')}</strong>
         <span>${next.workout ? esc(next.workout) : '<em class="mute">Allenamento da definire</em>'}</span>
       </div>
-      <button class="btn primary" data-act="done-next" data-sid="${esc(next.id)}">${icon('check')} Fatta</button>
+      <div class="next-btns">
+        <button class="btn primary" data-act="timer" data-sid="${esc(next.id)}">${icon('play')} Avvia</button>
+        <button class="btn ghost" data-act="done-next" data-sid="${esc(next.id)}">${icon('check')} Fatta</button>
+      </div>
     </div>` : `
     <div class="next-card finished"><div class="next-text"><strong>Piano completato!</strong><span>Tutte le sedute sono fatte. Continua con una copia senza progressi.</span></div>
       <button class="btn primary" data-act="next-plan">${icon('plus')} Crea il successivo</button></div>`}`;
@@ -261,7 +265,8 @@ function editor(s) {
       <div class="editor-actions">
         ${s.done
           ? `<button class="btn ghost" type="button" data-act="open" data-sid="${esc(s.id)}">Chiudi</button>`
-          : `<button class="btn primary" type="button" data-act="done-close" data-sid="${esc(s.id)}">${icon('check')} Fatta</button>`}
+          : `<button class="btn ghost" type="button" data-act="timer" data-sid="${esc(s.id)}">${icon('play')} Timer</button>
+             <button class="btn primary" type="button" data-act="done-close" data-sid="${esc(s.id)}">${icon('check')} Fatta</button>`}
       </div>
     </div>`;
 }
@@ -408,6 +413,10 @@ async function onClick(e) {
       });
       return;
     }
+    case 'timer':
+      saveNotes.flush();
+      openTimer(state.route.planId, sid);
+      return;
     case 'next-plan':
       await createNextPlan(p);
       return;

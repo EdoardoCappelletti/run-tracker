@@ -9,7 +9,8 @@ import { parseDistance, parseDuration, formatDistance } from '../logic/csvPlan.j
 const NOTES_MAX = 2000;
 
 /** Foglio "Com'è andata?". Ritorna { fatigue|null, notes } | { undo: true } | null (Salta / chiuso). */
-export function doneSheet(session) {
+/** prefill: valori proposti (es. { duration } dal timer) se la seduta non li ha già. */
+export function doneSheet(session, prefill = {}) {
   const what = [session.day, session.type].filter(Boolean).join(' · ') || 'Seduta';
   let fat = Number.isInteger(session.fatigue) ? session.fatigue : null;
   return openCustom((body, done) => {
@@ -30,7 +31,7 @@ export function doneSheet(session) {
           <label class="field"><span class="field-label">Km <span class="mute">(facolt.)</span></span>
             <input name="distance" inputmode="decimal" autocomplete="off" placeholder="es. 4,2" value="${esc(Number.isFinite(session.distance) ? formatDistance(session.distance) : '')}"></label>
           <label class="field"><span class="field-label">Durata <span class="mute">(min)</span></span>
-            <input name="duration" inputmode="numeric" autocomplete="off" placeholder="40 o 1:05" value="${esc(session.duration ?? '')}"></label>
+            <input name="duration" inputmode="numeric" autocomplete="off" placeholder="40 o 1:05" value="${esc(session.duration ?? prefill.duration ?? '')}"></label>
         </div>
         <label class="field"><span class="field-label">Note <span class="mute">(facoltative)</span></span>
           <textarea name="notes" rows="3" maxlength="${NOTES_MAX}" placeholder="Come è andata? Dolori, sensazioni…">${esc(session.notes || '')}</textarea></label>
@@ -75,12 +76,12 @@ export function doneSheet(session) {
  * Flusso completo. write(updates) salva aggiornamenti relativi al piano ("sessions/sid/done": true…)
  * e deve rifiutare (o gestire da sé) gli errori.
  */
-export async function completeSession(sid, session, write) {
+export async function completeSession(sid, session, write, prefill = {}) {
   if (!session || session.done) return;
   const paths = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [`sessions/${sid}/${k}`, v]));
   const u = toggleDoneUpdates(session);
   await write(paths(u));
-  const r = await doneSheet(session);
+  const r = await doneSheet(session, prefill);
   const back = { ...undoUpdates(session, u), fatigue: session.fatigue ?? null, notes: session.notes ?? null,
     distance: session.distance ?? null, duration: session.duration ?? null };
   if (r?.undo) {

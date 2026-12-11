@@ -188,3 +188,82 @@ td.row-actions { white-space: nowrap; text-align: right; padding: 4px 8px; }
 .vol-track span { display: block; height: 100%; border-radius: inherit; background: var(--c-accent); }
 .vol-v { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .session-editor .field-row input { font-size: 16px; }
+
+/* ── timer guidato (schermo intero, solo visivo) ── */
+body.timer-open { overflow: hidden; }
+.timer-ov {
+  position: fixed; inset: 0; z-index: 90; background: var(--c-bg); color: var(--c-text);
+  overflow-y: auto; -webkit-overflow-scrolling: touch;
+  padding: calc(14px + env(safe-area-inset-top)) 18px calc(18px + env(safe-area-inset-bottom));
+}
+.t-wrap { --k: var(--c-accent); max-width: 560px; min-height: 100%; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+.t-wrap[data-kind="run"] { --k: var(--c-run); }
+.t-wrap[data-kind="walk"] { --k: var(--c-walk); }
+.t-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.t-eyebrow { font-size: .78rem; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--c-mute); }
+.t-title { font-size: 1.8rem; text-transform: uppercase; margin-top: 2px; }
+.t-x { flex: none; }
+.t-workout { font-size: 1.05rem; padding: 12px 14px; border-radius: var(--r); background: var(--c-surface-2); }
+.t-blocks { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.t-blocks li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.t-n { font: 700 1.2rem/1 var(--f-display); margin-right: 2px; }
+.t-plus { color: var(--c-mute); }
+.t-chip { padding: 6px 10px; border-radius: 999px; font-weight: 600; font-size: .92rem; background: color-mix(in srgb, var(--kc, var(--c-accent)) 16%, var(--c-surface)); border: 1px solid color-mix(in srgb, var(--kc, var(--c-accent)) 40%, transparent); }
+.k-run { --kc: var(--c-run); } .k-walk { --kc: var(--c-walk); } .k-other { --kc: var(--c-accent); }
+.t-toggles { display: flex; flex-direction: column; gap: 4px; }
+.t-toggle { display: flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; }
+.t-toggle input { width: 22px; height: 22px; min-height: 0; accent-color: var(--c-accent); }
+.t-simple { display: flex; flex-direction: column; gap: 10px; }
+.t-simple input { max-width: 140px; font-size: 16px; }
+.t-total { font-size: 1.05rem; }
+.t-total strong { font: 700 1.5rem/1 var(--f-display); margin-left: 4px; }
+.t-hint, .t-awake { font-size: .85rem; color: var(--c-mute); }
+.t-actions { display: flex; gap: 10px; margin-top: auto; }
+.t-actions .btn { flex: 1; justify-content: center; }
+.t-col { flex-direction: column; }
+
+/* in corso */
+.t-run { background: transparent; transition: background .3s; }
+.t-rep { font-weight: 700; margin-top: 2px; }
+.t-end { flex: none; }
+.t-main { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 8px; padding: 10px 0; }
+.t-phase {
+  font: 700 clamp(2.2rem, 11vw, 3.6rem)/1 var(--f-display); text-transform: uppercase; letter-spacing: .02em;
+  color: var(--k); padding: 6px 18px; border-radius: 16px; background: color-mix(in srgb, var(--k) 14%, transparent);
+}
+.t-clock { font: 700 clamp(5.5rem, 30vw, 11rem)/1 var(--f-display); font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
+.t-pbar { width: 100%; height: 14px; border-radius: 999px; background: var(--c-surface-2); overflow: hidden; }
+.t-pbar span { display: block; height: 100%; background: var(--k); border-radius: inherit; transition: width .25s linear; }
+.t-next { font-size: 1.1rem; color: var(--c-mute); }
+.t-next strong { color: var(--c-text); }
+.t-overall { display: flex; flex-direction: column; gap: 6px; }
+.t-segs { display: flex; gap: 2px; height: 10px; }
+.t-seg { position: relative; min-width: 3px; border-radius: 3px; background: color-mix(in srgb, var(--kc) 22%, var(--c-surface-2)); overflow: hidden; }
+.t-seg i { position: absolute; inset: 0 auto 0 0; width: 0; background: var(--kc); }
+.t-times { display: flex; justify-content: space-between; font-size: .9rem; color: var(--c-mute); font-variant-numeric: tabular-nums; }
+.t-ctrl .btn { min-height: 64px; font-size: 1.15rem; }
+.t-ctrl .btn.primary { flex: 1.4; }
+.t-paused .t-clock { opacity: .45; animation: t-blink 1.2s steps(2) infinite; }
+@keyframes t-blink { 50% { opacity: .2; } }
+.t-last .t-clock { color: var(--k); animation: t-pulse .5s ease-in-out infinite alternate; }
+@keyframes t-pulse { to { transform: scale(1.06); } }
+.t-flash { animation: t-flash .9s ease-out; }
+@keyframes t-flash { 0% { background: color-mix(in srgb, var(--k) 45%, transparent); } 100% { background: transparent; } }
+.t-confirm { position: fixed; left: 0; right: 0; bottom: 0; padding: 18px 18px calc(18px + env(safe-area-inset-bottom)); background: var(--c-surface); border-top: 1px solid var(--c-line); box-shadow: 0 -10px 30px var(--c-shadow); display: flex; flex-direction: column; gap: 12px; }
+.t-confirm[hidden] { display: none; }
+.t-confirm p { font-weight: 700; font-size: 1.1rem; text-align: center; }
+.t-confirm .t-actions { max-width: 560px; width: 100%; margin: 0 auto; }
+.t-big-check { width: 96px; height: 96px; border-radius: 50%; display: grid; place-items: center; background: var(--c-ok); color: #fff; }
+.t-big-check .ic { width: 56px; height: 56px; stroke-width: 2.6; }
+@media (min-height: 760px) { .t-ctrl .btn { min-height: 72px; } }
+@media (prefers-reduced-motion: reduce) { .t-flash, .t-last .t-clock, .t-paused .t-clock { animation: none; } }
+
+/* bottoni Avvia/Fatta nella prossima seduta del piano */
+.next-btns { display: flex; gap: 8px; flex: none; }
+@media (max-width: 640px) { .next-btns { width: 100%; } .next-btns .btn { flex: 1; justify-content: center; } }
+.editor-actions { gap: 10px; }
+.timer-ov { transition: background .4s; }
+.timer-ov[data-kind="run"] { background: color-mix(in srgb, var(--c-run) 11%, var(--c-bg)); }
+.timer-ov[data-kind="walk"] { background: color-mix(in srgb, var(--c-walk) 11%, var(--c-bg)); }
+.timer-ov[data-kind="other"] { background: color-mix(in srgb, var(--c-accent) 9%, var(--c-bg)); }
+.t-pbar { background: color-mix(in srgb, var(--k) 18%, var(--c-surface-2)); }

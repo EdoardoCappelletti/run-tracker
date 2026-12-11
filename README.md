@@ -15,6 +15,7 @@ Stessa struttura del [D&D Combat Tracker](https://github.com/Teom99/dnd-tracker)
 - **Ripeti settimana**: il bottone "Ripeti" accanto a ogni settimana la copia subito dopo (senza progressi) e sposta avanti le successive, con Annulla
 - **Funziona senza rete**: le modifiche vanno in una coda salvata sul telefono e partono appena torna la connessione, anche se nel frattempo chiudi l'app; in alto compare "Offline · N da sincronizzare". L'app si apre anche senza campo con l'ultima copia dei piani (serve la rete solo al primissimo avvio)
 - **Km e durata** facoltativi per seduta (in "Com'è andata?" e nei dettagli; durata come 40 o 1:05), mostrati nella seduta e in Andamento con i totali per settimana; colonne `Km` e `Minuti` nel .csv
+- **Timer guidato** (solo a schermo, niente suoni): "Avvia" sulla prossima seduta o "Timer" nei dettagli legge l'allenamento (es. `8 × (1' corsa / 2' camminata)`), aggiunge riscaldamento/defaticamento se i promemoria li indicano, e mostra fase colorata, conto alla rovescia, ripetizione, prossima fase e avanzamento; Pausa/Salta/Termina; schermo sempre acceso; riprende se l'app si chiude; alla fine "Segna come fatta" con la durata già compilata
 - **Annulla** subito dopo aver segnato una seduta come fatta (o da fare): compare per qualche secondo in basso
 - **Fatica con etichette** (1 Molto facile … 10 Al limite) e il "test della parola" per votare sempre allo stesso modo
 - **Crea il successivo** a piano completato (home e piano): copia senza progressi con il nome che continua la serie (Mese 1 → Mese 2), aperta in modifica

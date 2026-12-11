@@ -8,9 +8,10 @@ import { LocalStore } from './src/data/LocalStore.js';
 import { initHome, renderHome, renderAuth, plansErrorMessage } from './src/views/home.js';
 import { authMessage, isCancelled } from './src/ui/authForms.js';
 import { initPlan, renderPlan, flushPending } from './src/views/plan.js';
+import { resumeTimer } from './src/ui/timer.js';
 
 // Versione del sito: alzarla a OGNI pubblicazione insieme a CACHE in sw.js (sw.js cambiato = aggiornamento automatico)
-export const APP_VERSION = '2026.12.11-16';
+export const APP_VERSION = '2026.12.11-17';
 
 applyTheme();
 watchSystemTheme();
@@ -142,6 +143,7 @@ async function start() {
         state.plansLoaded = true;
         state.plansError = '';
         render();
+        resumeTimer();
       }, (err) => {
         console.error(err);
         state.plansError = plansErrorMessage(err);
